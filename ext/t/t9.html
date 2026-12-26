@@ -5913,7 +5913,7 @@ class Player {
   get busy() { if (this.c.on === false) return false; const t = this.env.ctx.currentTime; if (this.on) return true; if (!this.kicks.length) return false; return t - this.offAt < tailOf(this.c) * .6 || isNew(this.c.move) && t - this.kicks.at(-1).t < this.shownFor; }
   kick(t, h) {
     this.kicks.push({ t, h }); if (this.kicks.length > 5) this.kicks.shift(); this.offAt = t;
-    const a = this.env.sound(this.sndId); if (!a) return;
+    const a = this.env.sound(this.sndId); if (this.again && this.run && !this.run.done) this.run.end = Math.max(this.run.end, t + clamp(a?.duration || 1, 1, 12)); if (!a) return; // 組の途中で鳴らし直したら、その音が終わるまで次の組へ進まない
     this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= 3) this.voices.shift().kill(t);
     if (isNew(this.c.move)) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
     const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again }); v.until = t + 30; this.voices.push(v); this.env.onPlay && this.env.onPlay();
@@ -6730,7 +6730,7 @@ const envAt = (buf, t) => { if (!buf || t < 0) return 0; const e = envOf(buf), i
 function shapeOf(c, t, hit, buf, kicks) { // t：反応してからの秒数　kicks：ぽよんの、鳴らし直しの重なり [{age, h}]
   const s = c.speed, P = mix(.35, 1, c.power) * mix(.6, 1, hit); if (t < 0) return 0;
   switch (c.move) {
-    case 'none': return buf ? envAt(buf, t) : .6; // 音の大きさのとおり。音がなければ一定
+    case 'none': return (buf ? envAt(buf, t) : .6) * (c.again ? mix(.35, 1, kicks?.length ? kicks.at(-1).h : hit) : 1); // 音の大きさのとおり。音がなければ一定
     case 'poyon': { let b = 0; for (const k of kicks || [{ age: t, h: hit }]) b += k.h * bounce(k.age, s); return clamp((b < 0 ? -b : b * .35) * 1.35 * mix(.5, 1, c.power)); } // 着地でつぶれた瞬間に強く、はね上がりは弱く
     case 'torori': return P * (.3 + .6 * torori(t, s)) * (.8 + .2 * Math.sin(2 * Math.PI * .7 * t));
     case 'suu': return P * .5 * suu(t, s) * mix(1, .6, smooth(t / (suuRise(s) * 3)));
