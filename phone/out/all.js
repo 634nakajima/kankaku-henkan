@@ -1580,7 +1580,7 @@ class Device {
   }
   beat(v, t, names) { // 1コマぶん
     if (!v) { this.off(); this.J?.reset(); return; } names.forEach((n, i) => { const c = this.chans.get(n); if (!c) return; c.hist.push(v[i]); if (c.hist.length > 250) c.hist.shift(); }); if (this.rec) { this.rec(v, names); return; }
-    const on = this.J?.on; this.guard.look(t, this.real ? this.level : 0, this.M, this.guard.blind && !!on || this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague)); this.now = t;
+    const on = this.J?.on; this.guard.look(t, this.real ? this.level : 0, this.M, this.guard.blind && !!on || this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague), this.softShake, this.J?.on ? this.J.sure : undefined); this.now = t;
     if (this.J) for (const e of this.J.push(v, names, t, this.guard.blind, this.guard.deaf)) this.tell(e, t);
     for (const q of S.trigs) if (q.kind === 'act' && q.how === 'line' && q.line) { const i = names.indexOf(q.line.ch); let g = this.gates.get(q.id); if (!g) this.gates.set(q.id, g = new Gate()); if (i < 0 || lineLost(q.line)) continue; const e = g.push(v[i], q, this.guard.shaky, btnOf(q.line)); if (e) this.tell({ ...e, id: q.id }, t); if (g.on) g.sure = t; }
   }
@@ -1798,6 +1798,14 @@ function openPhone() {
   const box = joinBox(D.phone, { done: () => { $('#dlg').close(); say(S.trigs.some(t => t.kind === 'act' && !D.ready(t)) ? 'スマホとつながりました。次に、カードの「あと1つ」を押して、覚えさせてください。' : 'スマホとつながりました'); } }); openDialog('pick phone', el('h2', { textContent: 'スマホをつなぐ' }), box);
 }
 const cutPhone = () => S.dev.phone.close(), cutAll = async () => { if (S.dev.handy) cutPhone(); if (S.dev.wired) await unplug(); }, phoneKnobs = () => el('div', { className: 'row gap' }, ...PHONE_SET.map(([k, name]) => { const i = el('input', { type: 'checkbox', checked: S.dev.phone.want[k] }); i.onchange = () => { S.dev.phone.choose({ [k]: i.checked }); if (!i.checked) setTimeout(() => S.dev.forget(c => PHONE_CH.test(c)), 400); }; return el('label', { className: 'pick1' }, i, name); }));
+/* スマホだけが震えているときの番人：モーターの番人（4秒ごとに1.1秒の休み）より、短い間隔で確かめる */
+//   振りつづける間は「1.2秒ふるえる → 短く休んで、まだ振っているかを見る」をくり返す。手を止めれば、長くて2秒ほどで震えも止まる。まだ振っていると分かったら、休みはそこで終わる
+//   soft：いま震えているのがスマホだけか　sure：最後に手の動きを確かめた時刻
+const PHONE_PACE = { settle: .28, after: 1.2, gap: .95 }, MOTOR_PACE = { settle: SETTLE, after: GAP_AFTER, gap: GAP };
+Guard.prototype.look = function (t, level, M, on, soft, sure = -1e9) {
+  const dt = this.last === null ? 0 : clamp(t - this.last, 0, .2); this.last = t; if (level > .03) { this.at = t; this.soft = !!soft; } const P = this.soft ? PHONE_PACE : MOTOR_PACE; this.shaky = t - this.at < P.settle; this.blind = this.shaky && !M?.safe; this.deaf = t - this.at < P.settle && !M?.hitSafe;
+  if (this.soft && t < this.gap && sure > this.at) this.gap = t; if (on) this.busy += dt; else if (t > this.gap) this.busy = 0; if (this.busy > P.after) { this.busy = 0; this.gap = t + P.gap; } return this.blind;
+};
 /* ---------- スマホを出力にも使う：振動と画面の色 ---------- */
 //   色の決め方と、速い点滅のおさえ方は、NeoPixel と同じ部品（Pixels、Calm、Blinks）を使う。画面は目の近くにあるので、おさえるのを切る設定は出さない
 //   振動は「センサに響くおそれのある出力」に数える。番人（Guard）が、震えている間の動きを手の動きと取り違えないようにする。さわった値（pt など）は、震えても変わらないので、そのまま読む
@@ -1816,6 +1824,7 @@ Object.assign(Device.prototype, {
   },
   phoneStop() { if (this.phone?.state === 'on') for (let i = 0; i < 3; i++) this.phone.out('b0 c000000.0'); this.outKey = ''; },
 });
+Object.defineProperty(Device.prototype, 'softShake', { get() { let n = 0; for (const [k, o] of this.outs) if (!isLamp(k) && o.v > .03) { if (outDef(k)?.kind !== 'phonebuzz') return false; n++; } return n > 0; } }); // いま震えているのが、スマホだけか
 Object.defineProperty(Device.prototype, 'canBuzz', { get() { return this.phone.state === 'on' && this.phone.info?.buzz !== false; } });
 function addPhoneOuts() { for (const [n, kind] of [['buzz', 'phonebuzz'], ['screen', 'phonescreen']]) { if (S.act.outs.length >= 6 || S.act.outs.some(o => o.kind === kind)) continue; let m = n, i = 2; while (S.act.outs.some(o => o.n === m)) m = n + i++; const { rest, lo, hi } = OUT_KIND[kind]; S.act.outs.push({ n: m, kind, rest, lo, hi }); } }
 const phoneNote = o => { const D = S.dev, t = !D.handy ? 'スマホをつなぐと動きます。' : o.kind === 'phonebuzz' ? D.phone.info?.buzz === false ? 'このスマホは振動できません（iPhoneなど）。画面の色だけが出ます。' : 'スマホをサイレントにしていると、震えないことがあります。' : 'スマホの画面いっぱいに色が出ます。速い点滅は、おさえて出します。'; return el('p', { className: 'fine', textContent: t }); };

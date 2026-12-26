@@ -37,6 +37,7 @@ if OUT:
      ("    if (S.hue) { const tint = new Map();","    this.phoneSend(now);\n    if (S.hue) { const tint = new Map();"),
      ("if (this.real && outDef(k)?.kind !== 'hue') this.usb.put(","if (this.real && !/^(hue|phone.*)$/.test(outDef(k)?.kind)) this.usb.put("),
      ("S.hue?.rest(); }\n  imitate()","S.hue?.rest(); this.phoneStop(); }\n  imitate()"),
+     ("this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague));","this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague), this.softShake, this.J?.on ? this.J.sure : undefined);"),
      ("for (const [k, o] of this.outs) if (!isLamp(k)) m =","for (const [k, o] of this.outs) if (!isLamp(k) && (outDef(k)?.kind !== 'phonebuzz' || this.canBuzz)) m ="),
      ("/^(light|hue|neopixel)$/.test(outDef(k)?.kind)","/^(light|hue|neopixel|phonescreen)$/.test(outDef(k)?.kind)"),
      (" other: { name: 'そのほか'"," phonebuzz: { name: 'スマホの振動', rest: 0, lo: .1, hi: 1 }, phonescreen: { name: 'スマホの画面の色', short: 'スマホの画面', rest: 0, lo: .15, hi: 1 }, other: { name: 'そのほか'")]
@@ -62,7 +63,7 @@ for f,L in E.items():
 css=R(src('src/style.css')); mark='/* スマホ入力 */'
 if mark in css: sys.exit('もう足してあります')
 new['src/style.css']=css.rstrip()+'\n'+mark+'\n'+R(os.path.join(here,'src/join.css'))+"#dlg.phone{width:min(820px,calc(100vw - 24px))}.pick1{display:inline-flex;gap:8px;align-items:center;min-height:36px;font-weight:700}.pick1 input{width:20px;height:20px;accent-color:var(--ink)}\n"+(".pface{position:relative;width:24px;height:40px;border:2.500px solid var(--ink);border-radius:7px;background:#000;overflow:hidden;flex:none;margin:2px 4px}.pface i{position:absolute;left:0;right:0;bottom:0;height:0}.pface.buzz{animation:pbuzz .08s infinite alternate}@keyframes pbuzz{from{transform:translateX(-1.500px)}to{transform:translateX(1.500px)}}@media(prefers-reduced-motion:reduce){.pface.buzz{animation:none;outline:3px solid var(--ink);outline-offset:2px}}\n" if OUT else '')
-new['src/phone.js']=R(os.path.join(here,'out/phone-in-app.js'))+R(os.path.join(here,'src/app.js'))+(R(os.path.join(here,'src/app-out.js')) if OUT else '')
+new['src/phone.js']=R(os.path.join(here,'out/phone-in-app.js'))+R(os.path.join(here,'src/app.js'))+(R(os.path.join(here,'src/app-guard.js'))+R(os.path.join(here,'src/app-out.js')) if OUT else '')
 new['src/licenses.txt']=R(src('src/licenses.txt')).rstrip()+"\n- QR Code Generator for JavaScript 2.0.4（QRコードを作る） … MIT License  Copyright (c) 2009 Kazuhiko Arase https://github.com/kazuhikoarase/qrcode-generator\n"+R(os.path.join(here,'vendor/MIT.txt')).strip()+"\n- jsQR 1.4.0（QRコードを読む） … Apache License 2.0  https://github.com/cozmo/jsQR\nQRコードは、株式会社デンソーウェーブの登録商標です。\n"
 for f,s in new.items(): open(src(f),'w',encoding='utf8').write(s)
 print('足しました：'+'、'.join(new))
