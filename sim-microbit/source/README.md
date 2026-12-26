@@ -1,0 +1,27 @@
+# 模擬ボード（micro:bit のプログラム用）の元のプログラム
+
+Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どちらも MIT License）を、画面の中の板として使えるようにしたものです。
+
+- `fw/` … 用意したプログラム。`app.ts`（アプリとつなぐ）、`guide.ts`（つなぎ方のページと同じもの）、`solo.ts`（ひとりで動く）
+- `src/` … ページの元のプログラム
+- `test/` … 画面なしの試験
+
+## 組み立て
+
+`vendor/` に、npm の次の2つから4つのファイルを置きます。
+
+- `pxt-core@13.3.3` の `built/web/pxtsim.js` と `built/web/pxtworker.js`
+- `pxt-microbit@9.1.3` の `built/sim.js` と `built/target.json`
+
+`node src/target.js vendor/target.json vendor/target-small.json` のあと、`python3 src/bundle.py out` で `out/index.html` ができます。
+
+## 試験
+
+`node test/behave.js` は、値、合図、時間切れ、ボタン、サーボ、書きまちがいなどを確かめます。`node test/page.js` は、組み立てたページの中身だけで動くかを確かめます。
+
+## もとのシミュレータから変えた所
+
+- 時計を、ページの負荷で狂わない模擬の時計に替えた（`clock.js`）
+- シリアル通信の受信は、もとは空なので作った。文字の速さ、受信の箱の大きさ、送り終わるまでの待ちも、micro:bit V2 の公開プログラム（codal）に合わせた（`board.js`、`target.js`）
+- 端子の読み書きを、画面の部品につないだ（`board.js`、`parts.js`）
+- 板の絵は使わず、描き直した（`look.js`）
