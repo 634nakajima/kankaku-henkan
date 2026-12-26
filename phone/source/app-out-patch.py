@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-# CrossCue 試作版22のソースに「スマホの振動」と「スマホの画面の色」を足す： python3 -I app-out-patch.py アプリのソースの場所 [版の名前]
+# CrossCue 試作版23のソースに「スマホの振動」と「スマホの画面の色」を足す： python3 -I app-out-patch.py アプリのソースの場所 [版の名前]
 # 書きかえる所が1つでも見つからなければ、何も書かずに止まる。スマホのページ（phone/）は、別に公開する
 import sys,os
 here=os.path.dirname(os.path.abspath(__file__)); root=sys.argv[1]; VER=sys.argv[2] if len(sys.argv)>2 else None
 R=lambda p:open(p,encoding='utf8').read(); src=lambda f:os.path.join(root,f); E={}
 E['src/link.js']=[
+ ("add = (c, v) => { for (const [k, max] of outsOn(c)) if (outDef(k).kind === 'switch') {","add = (c, v0) => { for (const [k, m] of outsOn(c)) { const kind = outDef(k).kind, v = /^(hue|neopixel|phone.*)$/.test(kind) ? lampLevel(c, v0, now) : v0, max = kind === 'phonebuzz' ? 1 : m; if (kind === 'switch') {"),
+ ("want.set(k, 1); } else if (v * max > (want.get(k) || 0)) { want.set(k, v * max); by.set(k, c); } };","want.set(k, 1); } else if (v * max > (want.get(k) || 0)) { want.set(k, v * max); by.set(k, c); } } };"),
  ("if (d.kind === 'neopixel') {","if (/^phone/.test(d.kind)) { this.phoneStep(d, o.v, by.get(k) || (o.v ? S.cards.find(c => outsOn(c).some(([q]) => q === k)) : null), now); continue; } if (d.kind === 'neopixel') {"),
  ("    if (S.hue) { const tint = new Map();","    this.phoneSend(now);\n    if (S.hue) { const tint = new Map();"),
  ("if (this.real && outDef(k)?.kind !== 'hue') this.usb.put(","if (this.real && !/^(hue|phone.*)$/.test(outDef(k)?.kind)) this.usb.put("),
@@ -28,9 +30,12 @@ E['src/ext.js']=[
 E['src/light.js']=[("function hsOf(hex)","const litFor = (o, q) => { const L = litOf(q); if (o.kind === 'phonescreen' && !Number.isFinite(q?.lit?.bri)) L.bri = 1; return L; }; // スマホの画面は、はじめから選んだ色どおりの明るさ\nfunction hsOf(hex)"),("const L = litOf(outsOf(c)[o.n]), put","const L = litFor(o, outsOf(c)[o.n]), put"),("o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : LIT_MODE","o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : o.kind === 'phonescreen' ? [...LIT_MODE, ['bar', '光る高さ']] : LIT_MODE")]
 E['src/pixel.js']=[("if (c) { p.lit = litOf(outsOf(c)[o.n]);","if (c) { p.lit = litFor(o, outsOf(c)[o.n]);")]
 E['src/hue.js']=[("P = pixOuts(); box.hidden = !L.length && !P.length;","P = pixOuts(), F = phoneOuts(); box.hidden = !L.length && !P.length && !F.length;"),("key = [...L, '/', ...P].map","key = [...L, '/', ...P, '/', ...F].map"),("...P.map(pixStrip), ...(L.length","...P.map(pixStrip), ...(F.length ? [phoneFace()] : []), ...(L.length")]
-E['guide.py']=[("<h3>つながらないとき</h3><ol><li>上の「Androidの許可」","""<h3>スマホを震わせる、光らせる</h3><ol><li>「機器の設定」の「出力」で、「スマホの振動と画面を足す」を押します。</li><li>カードの「エフェクト」の列で、「スマホの振動」と「スマホの画面」にチェックを入れます。</li></ol><p>スマホは、出力のバーが強い所だけ震えます。ブラウザからは強さを変えられないので、強弱は画面の色、明るさ、光る高さで見せます。エフェクトのいちばん強い所で、選んだ色がそのまま出ます。暗く感じるときは、スマホの画面の明るさを上げてください。サイレントにしていると、震えないことがあります。iPhoneは振動できず、画面の色だけが出ます。</p>
+E['guide.py']=[("<li><b>明るさ：</b>色はそのままで、強いほど明るくなります。</li>","<li><b>明るさ：</b>色はそのままで、強いほど明るくなります。エフェクトのいちばん強い所で、選んだ色と明るさがそのまま出ます。</li>"),
+ ("線の高さがそのまま色になります。","線のいちばん高い所が、強いときの色になります。"),
+ ("明るさ、色、明るさと色、光る粒の数から選びます。色の決め方は","明るさ、色、明るさと色、光る粒の数から選びます。エフェクトのいちばん強い所で、選んだ色と明るさがそのまま出ます。色の決め方は"),
+ ("<h3>つながらないとき</h3><ol><li>上の「Androidの許可」","""<h3>スマホを震わせる、光らせる</h3><ol><li>「機器の設定」の「出力」で、「スマホの振動と画面を足す」を押します。</li><li>カードの「エフェクト」の列で、「スマホの振動」と「スマホの画面」にチェックを入れます。</li></ol><p>スマホは、出力のバーが強い所だけ震えます。ブラウザからは強さを変えられないので、強弱は画面の色、明るさ、光る高さで見せます。エフェクトのいちばん強い所で、選んだ色がそのまま出ます。暗く感じるときは、スマホの画面の明るさを上げてください。サイレントにしていると、震えないことがあります。iPhoneは振動できず、画面の色だけが出ます。</p>
 <h3>つながらないとき</h3><ol><li>上の「Androidの許可」""")]
-if VER: E['build.py']=[("VER='試作版22'",f"VER='{VER}'")]
+if VER: E['build.py']=[("VER='試作版23'",f"VER='{VER}'")]
 new={}
 for f,L in E.items():
     s=R(src(f))

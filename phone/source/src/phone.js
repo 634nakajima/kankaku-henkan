@@ -7,19 +7,15 @@ function change(s) {
   if (s === 'on') { show('pad'); $('#pad').classList.remove('lost'); $('#state').textContent = 'つながっています'; hello(); awake(); fit(); } else if (s === 'lost') { show('pad'); $('#pad').classList.add('lost'); $('#state').textContent = '切れました。つなぎ直しています…'; } else if (s === 'bye') { show('p-end'); $('#endname').textContent = 'パソコンの側で切れました'; sleepy(); }
 }
 function order(s) { if (s[0] === '~') { if (canBuzz() && use.includes('buzz') && !document.hidden) { shownAt2 = nowT(); B.run(s); } return; } if (s[0] === '=') return play(readOut(s)); if (s.startsWith('outs')) return outs(s.split(' ').slice(1)); if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
-const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz(), way }));
+const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz()}));
 /* 出力：振動と画面の色 */
 const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && G.me?.os === 2, B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
-function outs(L) { use = L; outN = 0; B.id = 0; $('#feel').hidden = !L.includes('buzz') || !canBuzz(); const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
+function outs(L) { use = L; outN = 0; B.id = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
 function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o); $('#pad').classList.toggle('lit', lit); }
 function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); if (use.includes('screen')) glow(o); }
 const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { if (nowT() - shownAt2 > 300) { if (shown) glow(null); B.stop(); } }, 30); // パソコンの便りが途切れたら、色も震えも自分で止める
 /* 震えを頼んでいる間だけ、画面の上に印を出す。印が消えても震えていれば、スマホの側の止まり方が原因 */
 (function mark() { requestAnimationFrame(mark); const m = $('#mark'); if (m.hidden === B.on) m.hidden = !B.on; })();
-/* 震え方をくらべる。way：1と2は出力のバーにその場で合わせる、3と4は先に決めた並びを渡す。奇数はすーっなどを粒で表し、偶数は震わせない。選んだものは、このスマホに覚えて、パソコンに知らせる */
-const FEEL = 'kankaku-phone-way', FEELS = [['すーっなど、ゆるやかなもの', ['1 つぶで震える', '2 震えない'], () => (way - 1) % 2, i => (way > 2 ? 3 : 1) + i], ['震えのタイミング', ['3 バーに合わせる', '4 先にまとめて送る'], () => way > 2 ? 1 : 0, i => i * 2 + 1 + (way - 1) % 2]]; var way = 1; try { way = [1, 2, 3, 4].find(n => n === +localStorage.getItem(FEEL)) || 1; } catch (e) { }
-for (const [title, names, at, to] of FEELS) { const h = document.createElement('span'); h.textContent = title; $('#feel').append(h); names.forEach((name, i) => { const b = document.createElement('button'); b.textContent = name; b.at = () => at() === i; b.onclick = () => { way = to(i); try { localStorage.setItem(FEEL, way); } catch (e) { } feelMark(); if (G.state === 'on') hello(); }; $('#feel').append(b); }); }
-function feelMark() { for (const b of $('#feel').querySelectorAll('button')) b.setAttribute('aria-pressed', b.at()); } feelMark();
 /* センサ */
 let rate = 0, prev = 0; const onMotion = (a, r) => { const t = nowT(); if (a && a.x !== null) moveAt = t; if (prev) rate += (1000 / Math.max(1, t - prev) - rate) * .05; prev = t; S.motion(a, r); if (t - moveAt < 500) send(t); };
 function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = S.row(t); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
