@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>スマホ入力｜感覚変換アプリ</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><style>/*CSS*/</style></head><body>
+<main class="page" id="p-none" hidden><h1>スマホ入力</h1><p>このページは、パソコンの画面に出たQRコードを、スマホのカメラで読んで開きます。</p><p><a href="pc/">パソコンで開くページはこちら</a></p></main>
+<main class="page" id="p-start" hidden><h1>スマホを、センサとして使います</h1><p>傾き、振り、回転と、画面をさわった場所を、QRコードを出したパソコンへ送ります。ほかの所へは送りません。</p><button class="btn" id="go">はじめる</button><p class="fine">「動作と方向へのアクセス」をたずねられたら、「許可」を押してください。</p></main>
+<main class="page" id="p-qr" hidden><h1>この画面を、パソコンのカメラに見せる</h1><p>20cmくらいまで近づけます。読めないときは、画面を明るくします。</p><canvas id="qr" role="img" aria-label="パソコンに読ませるQRコード"></canvas><p class="warn" id="note" hidden></p><button class="link" id="copy">文字でコピー</button></main>
+<div id="pad" hidden><canvas id="dots"></canvas><div class="mid"><span id="padname">傾ける、振る、さわる</span><p id="padnote">画面のどこをさわっても、場所が伝わります。</p></div><div class="top"><span id="state" role="status">つながっています</span><button id="stop">切る</button></div></div>
+<main class="page" id="p-end" hidden><h1 id="endname">切りました</h1><p id="endnote">もう一度つなぐときは、パソコンに出たQRコードを、スマホのカメラで読んでください。</p></main>
+<details class="page" id="lic" style="min-height:0"><summary class="fine">使っている部品</summary><pre class="fine" style="white-space:pre-wrap">/*LIC*/</pre></details>
+<script>/*JS*/</script></body></html>

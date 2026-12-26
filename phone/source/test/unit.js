@@ -1,0 +1,24 @@
+const fs = require('fs'), path = require('path'), vm = require('vm'); const src = ['pack', 'sense', 'give', 'take'].map(f => fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8')).join('\n');
+module.exports = new Function(src + ';return{pack,unpack,sdpOf,cands,hosts,toB,fromB,toUrl,fromUrl,Sense,upOf,Giver,PhoneLink,v6bytes,v6text}')();
+if (require.main === module) {
+  const M = module.exports; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok ' : 'NG ', n, x); };
+  for (let n = 0; n < 60; n++) { const u = Uint8Array.from({ length: n }, () => Math.random() * 256); if (Buffer.compare(Buffer.from(M.fromUrl(M.toUrl(u))), Buffer.from(u))) ok('b64 ' + n, false); }
+  const fp = Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0').toUpperCase()).join(':'), S = (uf, pw, C) => `v=0\r\na=ice-ufrag:${uf}\r\na=ice-pwd:${pw}\r\na=fingerprint:sha-256 ${fp}\r\n` + C.map((c, i) => `a=candidate:${i} 1 ${c[2] || 'udp'} ${2122260223 - i} ${c[0]} ${c[1]} typ ${c[3] || 'host'} generation 0`).join('\r\n') + '\r\n';
+  const go = (n, uf, pw, C, want) => { const t = M.pack(S(uf, pw, C), 4660, true), q = M.unpack(t); ok(n, q.uf === uf && q.pw === pw && q.fp === fp && q.sid === 4660 && q.answer && JSON.stringify(q.host.map(h => h.ip)) === JSON.stringify(want), t.length + '文字'); };
+  go('Chrome型 IPv4', 'aB+/', 'abcdefghijklmnopqrstuv+/', [['192.168.1.5', 50000], ['10.0.0.2', 50001]], ['192.168.1.5', '10.0.0.2']);
+  go('Safari型 mDNS', 'x/Yz', 'abcdefghijklmnopqrstuv+/', [['0f8fad5b-d9cb-469f-a165-70867728950e.local', 61000]], ['0f8fad5b-d9cb-469f-a165-70867728950e.local']);
+  go('Firefox型の長い合言葉', '1a2b3c4d', '0123456789abcdef0123456789abcdef', [['0f8fad5b-d9cb-469f-a165-70867728950e.local', 61000]], ['0f8fad5b-d9cb-469f-a165-70867728950e.local']);
+  go('半端な長さ', 'abcde', 'abcdefghijklmnopqrstuvw!', [['10.1.2.3', 9999]], ['10.1.2.3']);
+  go('TCP・外の番地・自分だけの番地は捨てる', 'aB+/', 'abcdefghijklmnopqrstuv+/', [['127.0.0.1', 1], ['169.254.3.3', 2], ['10.1.2.3', 9, 'tcp'], ['1.2.3.4', 4, 'udp', 'srflx'], ['10.1.2.3', 5]], ['10.1.2.3']);
+  go('IPv6だけ', 'aB+/', 'abcdefghijklmnopqrstuv+/', [['fd00::1:2', 7], ['fe80::1', 8]], ['fd00:0:0:0:0:0:1:2']);
+  for (const x of ['', 'QUJD', 'https://example.com', M.toUrl(Uint8Array.from([0x41, 1, 2]))]) { let e = 0; try { M.unpack(x); } catch (z) { e = 1; } ok('壊れた文字をはじく ' + x.slice(0, 12), e); }
+  let slip = 0; const good = M.pack(S('aB+/', 'abcdefghijklmnopqrstuv+/', [['192.168.1.5', 50000]]), 1, false); for (let i = 1; i < good.length; i++) { try { const q = M.unpack(good.slice(0, i)); if (q.host.some(h => h.ip === '192.168.1.5') && i < good.length - 1) slip++; } catch (e) { } } ok('途中で切れたものをはじく', slip === 0);
+  // 向き：4つの姿勢で、iPhone型とAndroid型が同じ値になり、micro:bit と同じ符号になる
+  const pose = { 平ら: [0, 0, [0, 0, -1000]], 立てる: [90, 0, [0, -1000, 0]], 右を下げる: [0, 40, [Math.sin(40 * Math.PI / 180) * 1000, 0, -Math.cos(40 * Math.PI / 180) * 1000]], 伏せる: [180, 0, [0, 0, 1000]] };
+  for (const [n, [b, g, want]] of Object.entries(pose)) for (const apple of [true, false]) for (const guess of [true, false]) { const s = new M.Sense(guess), up = M.upOf(b, g), k = apple ? -9.80665 : 9.80665; s.orient(b, g); for (let i = 0; i < 30; i++) s.motion({ x: up[0] * k, y: up[1] * k, z: up[2] * k }, { alpha: 1, beta: 2, gamma: 3 }); const m = Object.fromEntries(s.row(0).split(',').map(x => x.split(':'))); ok(`${n} ${apple ? 'iPhone型' : 'Android型'} 初めの見立て${guess === apple ? '合' : '違'}`, Math.abs(m.pax - want[0]) < 2 && Math.abs(m.pay - want[1]) < 2 && Math.abs(m.paz - want[2]) < 2, `${m.pax},${m.pay},${m.paz}`); }
+  { const s = new M.Sense(true), up = M.upOf(20, 10); s.orient(20, 10); let f = 0; for (let i = 0; i < 400; i++) { const w = 15 * Math.sin(i / 4); s.motion({ x: -up[0] * 9.8 + w, y: -up[1] * 9.8 - w, z: -up[2] * 9.8 + w * .5 }, null); if (s.sign !== 1) f++; } ok('振っている間に符号がひっくり返らない', f === 0); }
+  // 画面を回しても、さわった所の値はスマホの体の向き
+  ok('縦', String(M.Sense.place(1, .5, 0)) === '1000,0'); ok('左に倒した横（90）：画面の上は、体の右', String(M.Sense.place(.5, 0, 90)) === '1000,0', M.Sense.place(.5, 0, 90)); ok('右に倒した横（270/-90）：画面の上は、体の左', String(M.Sense.place(.5, 0, -90)) === '-1000,0', M.Sense.place(.5, 0, -90));
+  { const s = new M.Sense(true); s.touch(1, .5, .5, 0, 0); s.lift(1); const a = s.row(5), b = s.row(25); ok('短いタップを落とさない', /pt:1/.test(a) && /pt:0/.test(b), a + ' → ' + b); s.touch(1, .5, 0, 100, 0); for (let i = 1; i <= 50; i++) s.touch(1, .5, i / 50, 100 + i * 20, 0); ok('なぞる速さ：画面の高さを1秒で 1000', Math.abs(+/pv:(\d+)/.exec(s.row(1100))[1] - 1000) < 40, s.row(1100)); s.touch(2, .1, .1, 1100, 0); ok('指の数', /pn:2/.test(s.row(1101))); s.lift(1); ok('1本目を離したら、2本目の位置', /px:-800,py:800/.test(s.row(1102)), s.row(1102)); s.lift(2); ok('離したら0', /pt:0,pn:0,px:0,py:0,pv:0/.test(s.row(1103)), s.row(1103)); }
+  console.log(bad ? bad + ' 件の失敗' : 'すべて合格'); process.exit(bad ? 1 : 0);
+}
