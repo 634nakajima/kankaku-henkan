@@ -2,7 +2,7 @@
 const NS_ = 'http://www.w3.org/2000/svg', $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (t, o = {}, ...k) => { const e = document.createElement(t); for (const n in o) n === 'on' ? Object.entries(o.on).forEach(([a, f]) => e.addEventListener(a, f)) : n in e && n !== 'list' ? e[n] = o[n] : e.setAttribute(n, o[n]); e.append(...k.filter(x => x != null)); return e; };
 const svg = (t, o = {}, ...k) => { const e = document.createElementNS(NS_, t); for (const n in o) e.setAttribute(n, o[n]); e.append(...k); return e; };
-const PWM = [3, 5, 6, 9, 10, 11], INK = '#1d1a26', COLS = ['#d6336c', '#1c7ed6', '#2b8a3e', '#e8590c'], SCOL = ['#1d1a26', '#7048e8', '#0b7285', '#a61e4d'];
+const PWM = [3, 5, 6, 9, 10, 11], INK = '#1d1a26', COLS = ['#d6336c', '#1c7ed6', '#2b8a3e', '#e8590c', '#7048e8', '#0b7285'], SCOL = ['#1d1a26', '#7048e8', '#0b7285', '#a61e4d'];
 const topX = p => p >= 8 ? 236 + (13 - p) * 21 : 414 + (7 - p) * 21, botX = i => 456 + i * 21; // ピンの位置（板の絵の中の座標）
 function drawBoard() {
   const g = svg('svg', { viewBox: '0 0 620 236', id: 'uno', role: 'img', 'aria-label': 'Arduino Uno の模擬' }), hole = (x, y) => svg('rect', { x: x - 5, y: y - 5, width: 10, height: 10, rx: 2, fill: '#3a3646' }), txt = (x, y, s, o = {}) => { const e = svg('text', { x, y, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fff', ...o }); e.textContent = s; return e; };

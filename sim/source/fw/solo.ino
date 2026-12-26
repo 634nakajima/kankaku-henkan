@@ -5,7 +5,7 @@
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
 const int OUT[] = {5, 6};          // 出力のピン（～の印のピン）
-const char KIND[] = {'P', 'P'};    // P＝モーターやLED（強さ）、S＝サーボ（角度）
+const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
 const int LIMIT = 500;             // この値をこえたら動かす（0〜1023）
 const int BACK = 40;               // しきい値よりこれだけ下がったら止める

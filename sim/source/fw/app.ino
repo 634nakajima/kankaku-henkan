@@ -9,7 +9,7 @@
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
-const char KIND[] = {'P', 'P'};    // P＝モーターやLED（強さ）、S＝サーボ（角度）
+const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
 const int EVERY = 10;              // 何ミリ秒ごとに送るか
 // 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
@@ -18,7 +18,7 @@ const int EVERY = 10;              // 何ミリ秒ごとに送るか
 
 Servo servo[NO];
 int power[NO];
-unsigned long lastWord = 0, nextSend = 0, lastLook = 0;
+unsigned long lastWord = 0, nextSend = 0, lastLook = 0, lastTell = 0;
 char line[48];
 byte len = 0;
 byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
@@ -118,6 +118,18 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
   }
 }
 
+void tell() {                      // 出力の種類をアプリに知らせる「# out o1=motor,o2=light」
+  Serial.print(F("# out "));
+  for (int i = 0; i < NO; i++) {
+    if (i) Serial.print(',');
+    Serial.print('o');
+    Serial.print(i + 1);
+    Serial.print('=');
+    Serial.print(KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
+  }
+  Serial.println();
+}
+
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < NO; i++) {
@@ -169,5 +181,9 @@ void loop() {
       findImu();
     }
     Serial.println();
+    if (millis() - lastTell > 2000) { // 2秒ごと。あとからつないだアプリにも伝わる
+      lastTell = millis();
+      tell();
+    }
   }
 }
