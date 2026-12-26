@@ -6571,20 +6571,20 @@ class Pad {
   constructor(rand = Math.random) { this.r = rand; this.x = this.y = this.vx = this.vy = 0; this.tx = this.ty = 0; this.down = 0; this.p = 0; this.t = 0; this.key = 0; }
   grab(on) { this.held = !!on; if (on) { this.down = 1; this.least = this.t + .09; } } // ちょんと押しただけでも、0.09秒は押したことにする
   next(dt) { // 1コマ進めて、機器から届くのと同じ形の値を返す
-    this.t += dt; if (this.held === false && this.t >= (this.least || 0)) { this.down = 0; this.held = null; } const auto = this.key, dn = auto || this.down, tx = auto ? 95 * Math.sin(this.t * 2 * Math.PI * 1.9) : dn ? this.tx : 0, ty = auto ? 10 * Math.sin(this.t * 5) : dn ? this.ty : 0, k = dn ? 900 : 260, c = dn ? 52 : 26, n = () => (this.r() + this.r() - 1);
+    this.t += dt; if (this.held === false && this.t >= (this.least || 0)) { this.down = 0; this.held = null; } const auto = this.key, dn = auto || this.down, tx = auto ? 90 * Math.sin(this.t * 2 * Math.PI * 2.4) : dn ? this.tx : 0, ty = auto ? 26 * Math.cos(this.t * 2 * Math.PI * 2.4) : dn ? this.ty : 0, k = dn ? 900 : 260, c = dn ? 52 : 26, n = () => (this.r() + this.r() - 1);
     const ax = (tx - this.x) * k - this.vx * c, ay = (ty - this.y) * k - this.vy * c; this.vx += ax * dt; this.vy += ay * dt; this.x += this.vx * dt; this.y += this.vy * dt; const v = Math.hypot(this.vx, this.vy); this.p += ((dn ? 430 + Math.min(260, v * .16) : 0) - this.p) * (1 - Math.exp(-dt / .02));
     return [['s1', Math.round(clamp(12 + this.p + n() * (4 + v * .03), 0, 1023))], ['ax', Math.round(clamp(ax * .06, -2000, 2000) + n() * 9)], ['ay', Math.round(clamp(ay * .06, -2000, 2000) + n() * 9)]];
   }
 }
 // 見本の作品と、何もない状態のための、つもりの記録。手の動きを式で作り、同じ物の計算に通す
 const TRY = { // t 秒での、手の [触れているか, 横, 縦]
-  rub: (a, f) => t => [1, 70 * a * Math.sin(6.283 * 1.7 * f * t), 16 * a * Math.sin(6.283 * 1.1 * f * t)],
-  shake: (a, f) => t => [1, 90 * a * Math.sin(6.283 * 3.2 * f * t), 30 * a * Math.cos(6.283 * 3.2 * f * t)],
+  rub: (a, f) => t => [1, 70 * a * Math.sin(6.283 * 1.95 * f * t), 16 * a * Math.sin(6.283 * 1.1 * f * t)],
+  shake: (a, f) => t => [1, 90 * a * Math.sin(6.283 * 2.85 * f * t), 30 * a * Math.cos(6.283 * 2.85 * f * t)],
   tap: () => t => [(t % 1.05) < .09, 0, 0],
   press: () => () => [1, 0, 0],
 };
 function tryTake(move, sec = 3, seed = 7) { let s = seed; const p = new Pad(() => (s = s * 16807 % 2147483647) / 2147483647), rows = [], g = new Grid(v => v && rows.push(v)); let t = 0; const n = Math.round(sec * 100); for (let i = 0; i < 40; i++) p.next(.01); for (let i = 0; i < n; i++) { const u = i / 100 - .3; if (move && u >= 0) { const [d, x, y] = move(u); p.down = +d; p.tx = x; p.ty = y; } g.push(p.next(.01), t += .01); } return { names: ['s1', 'ax', 'ay'], rows, src: 'try' }; }
-const tryTakes = kind => [[1, 1], [.75, .85], [1.25, 1.2]].map(([a, f], i) => tryTake(TRY[kind](a, f), 3, 11 + i * 7));
+const TRY_VARY = { rub: [[1, 1], [.85, .8], [1.15, 1.35], [1, .84, 'shake'], [.85, 1, 'shake']], shake: [[1, 1], [.8, .8], [1.2, 1.2]] }, tryTakes = kind => (TRY_VARY[kind] || [[1, 1], [1, 1], [1, 1]]).map(([a, f, as], i) => tryTake(TRY[as || kind](a, f), 3, 11 + i * 7));
 
 /* ===== shape.js ===== */
 // 動き方 → 出力。絵と音を動かしている式を、そのまま出力の強さ（0〜1）にする。モーターでも、サーボでも、明かりでも同じ
