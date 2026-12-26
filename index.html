@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版15）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版15.1）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をオノマトペ（ぽよん・ふるふる・きらきらなど）で動かす体験型作品をつくるアプリの試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・動き方の3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -94,7 +94,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 .strip{display:flex;gap:3px;padding:5px 7px;background:var(--ink);border-radius:12px}.strip i{width:9px;height:9px;border-radius:50%;opacity:0}.calm{min-height:34px}
 .slim .c1 b{min-width:0;flex:1;text-align:left;line-height:1.25}.slim .c1 .sw{flex:none}
 </style></head><body>
-<header><h1>感覚変換アプリ <small>試作版15</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
+<header><h1>感覚変換アプリ <small>試作版15.1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
@@ -5104,6 +5104,7 @@ return a / b;`,FW=`
 // 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
 // 本体のセンサと、端子につないだ物の値を送り、アプリから届いた強さで出力を動かす
 //   送る      ax:-12,ay:30,az:-998,a:0,b:1,touch:0,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
+//             c1:ff8800（NeoPixel の色。明るさもこの中に入っている）
 
 // ---- ここを、使う物に合わせて書きかえる ----
 const MOTION = true        // 傾きと振り（ax ay az。1000 で 1g）
@@ -5117,12 +5118,22 @@ const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。�
 const KIND = ["pwm", "light"]
 const PIN = [2, 8]
 // "pwm"＝強さ（モーター、ペルチェなど）　"switch"＝入/切（リレーなど）　"servo"＝サーボ　"light"＝LEDや明かり
+// "neopixel"＝NeoPixel（WS2812 など。1本だけ。下の「NeoPixel を使うとき」も書きかえる）
 // "stepper"＝ステッピングモーターを回し続ける　"stepangle"＝その角度を決める。前に - を付けると逆回り
 // 使える端子は 2、8、13、14、15、16。センサをつながなければ 0 と 1 も使える
 // 強さ・サーボ・LED は、合わせて4つまで。入/切は、残りの端子ならいくつでも
 // ステッピングモーターは端子を4本使う。13 と書くと P13〜P16、0 と書くと P0・P1・P2・P8 を IN1〜IN4 へ
 const FAST = 500           // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const TURN = 360           // "stepangle" のとき、100 で何度まで回すか
+// NeoPixel を使うとき：MakeCode の「拡張機能」で neopixel を足し、下の4行の頭の // を消す
+let shine: (i: number, color: number) => void = null
+let send: () => void = null
+//const strip = neopixel.create(100 + PIN[KIND.indexOf("neopixel")], 16, NeoPixelMode.RGB)
+//strip.setBrightness(255)
+//shine = (i, color) => strip.setPixelColor(i, color)
+//send = () => strip.show()
+const PIXELS = 16          // 粒の数。上の行の 16 も、同じ数にする
+const AMPS = 400           // NeoPixel に使ってよい電流（mA）。超えそうなときは暗くする。電源に合わせる
 // ------------------------------------------------
 
 const V2 = control.hardwareVersion().charAt(0) != "1"
@@ -5236,6 +5247,21 @@ function runMotors() {
 }
 // ----------------------------------------------------------------
 
+let tint = 0xffffff          // NeoPixel のいまの色
+function paint(value: number) {  // value％ぶんの粒を、いまの色で光らせる
+    if (!send) return
+    const lit = Math.idiv(256 * PIXELS * value, 100)
+    const r = (tint >> 16) & 255, g = (tint >> 8) & 255, b = tint & 255
+    const need = Math.idiv((r + g + b) * 20 * Math.idiv(lit + 255, 256), 255)  // 1粒の1色で約20mA
+    const room = Math.max(AMPS - PIXELS, 0)                                   // 消えていても、1粒に約1mA使う
+    const k = need > room ? Math.idiv(256 * room, need) : 256
+    for (let i = 0; i < PIXELS; i++) {
+        const q = (Math.constrain(lit - 256 * i, 0, 256) * k) >> 8            // 端の粒は、途中の明るさにする
+        shine(i, (((r * q) >> 8) << 16) | (((g * q) >> 8) << 8) | ((b * q) >> 8))
+    }
+    send()
+}
+
 function drive(i: number, value: number) {
     power[i] = Math.constrain(value, 0, 100)
     const kind = KIND[i]
@@ -5246,6 +5272,8 @@ function drive(i: number, value: number) {
         pins.servoWritePin(pin, Math.round(power[i] * 1.8))
     } else if (kind == "switch") {
         pins.digitalWritePin(pin, power[i] >= 50 ? 1 : 0)  // 50以上で入
+    } else if (kind == "neopixel") {
+        paint(power[i])
     } else if (kind != "none") {
         pins.analogWritePin(pin, Math.round(power[i] * 10.23))
     }
@@ -5295,6 +5323,7 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     for (let part of line.split(",")) {
         let kv = part.split(":")
         let i = parseInt(kv[0].substr(1)) - 1
+        if (kv.length == 2 && kv[0].charAt(0) == "c") tint = parseInt(kv[1], 16)  // 色は、すぐ後ろの o1 などといっしょに届く
         if (kv.length == 2 && kv[0].charAt(0) == "o" && i >= 0 && i < KIND.length) {
             drive(i, parseInt(kv[1]))
             heard = input.runningTime()
