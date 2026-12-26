@@ -19,7 +19,16 @@ E={'src/link.js':[
  ("go: () => plug() }, { id: 'arduino'","go: () => plug() }, { id: 'phone', name: 'スマホ', note: 'スマホの傾き、振り、画面のタッチを使います。スマホのカメラでQRコードを読んでつなぎます。', go: () => openPhone() }, { id: 'arduino'"),
  ("const no = w.at && (!SIM_HERE || off), b = el('button', { className: 'way', disabled: !!no }, el('b', { textContent: w.name }), el('span', { textContent: w.note }));","const D = S.dev, ph = w.id === 'phone', busy = ph ? D.handy : D.wired, no = busy || w.at && (!SIM_HERE || off), b = el('button', { className: 'way', disabled: !!no }, el('b', { textContent: w.name }), el('span', { textContent: !busy ? w.note : ph || (D.via?.id || 'usb') === w.id ? 'つないでいます。' : 'いまつないでいる機器を切ると、選べます。' }));"),
  ("覚え直してください。' }), late);","覚え直してください。' }), S.dev.wired ? null : late);"),
+ ("S.dev.via = w; S.dev.use('usb');","simWatch(f, n, w); S.dev.via = w; S.dev.use('usb');"),
+ ("function dropSim() {","""function simWatch(f, n, w) { // 小窓の中だけが再読み込みされたとき：前の口は中身ごと消えて、閉じる返事も来ない。待たずに手放し、読み込みが終わったらつなぎ直す
+  const L = S.dev.usb, mine = () => n === SIM.turn && SIM.frame === f; f.contentWindow.addEventListener('pagehide', () => { if (mine()) L.drop(); });
+  f.onload = async () => { if (!mine()) return; L.drop(); try { const b = f.contentWindow.SIM_BRIDGE; if (!b?.serial) throw Error('模擬の口がありません'); SIM.bridge = b; L.use(b.serial); simWatch(f, n, w); layoutSim(); await L.ask(); } catch (e) { if (!mine()) return; console.error(e); await unplug(); say(w.name + 'が閉じました。もう一度使うときは、「機器をつなぐ」から選んでください。'); } finally { showDev(); } };
+}
+function dropSim() {"""),
  ("if (S.dev.real || SIM.frame) await unplug();","if (S.dev.wired || SIM.frame) await unplug();")],
+'guide.py':[
+ ('<section id="hue">',R(os.path.join(here,'guide-phone.html')).strip()+'\n<section id="hue">'),
+ ('<h4>機器がないとき</h4>','<h4>スマホをつなぐとき</h4><p>「機器をつなぐ」で「スマホ」を選びます。Androidでは、はじめに1回だけ許可が要ります。くわしくは、<a href="#phone">スマホ</a>。</p><h4>機器がないとき</h4>')],
 'build.py':[("'link','light'","'link','phone','light'")]}
 new={}
 for f,L in E.items():
