@@ -30,3 +30,4 @@ Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どち�
 - 出力は、模擬Arduino と同じく信号の種類（強さ、入/切、サーボ、ステッピング、LED）で分ける。`src/board.js` の `Pwm` は、V2 の「同時に4本まで、くり返しの長さは共通」をまねる（codal-nrf52 の `NRF52Pin.cpp`）
 - `test/step.js` はステッピングモーターの試験。`COST=1.5 FAST=500,600 node test/step.js` で、1行送るたびの計算が重いときも見られる
 - NeoPixel は、本物の拡張機能（pxt-neopixel）をそのまま組み込み、最後の「テープへ送る」だけを `src/board.js` の `sendBufferAsm` で受ける。送る間は割りこみが止まることと、そのときのシリアルの受けとり方も、V2 の公開プログラムに合わせた。`test/neo.js` で試す
+- CrossCue の小窓（`?with=crosscue`）の中では、`window.SIM_BRIDGE`（`v`、`kind`、`serial`、`view('side'|'bar')`、`gone()`）でつながる。模擬Arduino と共通の決まり（版1）。単独のページの「CrossCue を並べる」は、小窓を開ける版の CrossCue が公開されていれば `../?sim=microbit` へ移り、まだなら、これまでどおりこのページの中に並べる
