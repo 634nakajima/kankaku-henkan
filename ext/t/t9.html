@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版11.1）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版12）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をオノマトペ（ぽよん・ふるふる・きらきらなど）で動かす体験型作品をつくるアプリの試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・動き方の3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -91,7 +91,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 .c2{container-type:inline-size}@container (max-width:290px){.outline{grid-template-columns:auto 1fr}.outline .follow{grid-column:1/-1}}.sw{white-space:nowrap}.sw i{flex:none}
 @media(max-height:620px) and (min-width:701px){.teach[open]{overflow:auto}.teach .viewer{position:sticky;top:0;align-self:start;height:min(100%,92vh)}.act .big-cam{min-height:220px}}
 </style></head><body>
-<header><h1>感覚変換アプリ <small>試作版11.1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
+<header><h1>感覚変換アプリ <small>試作版12</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
