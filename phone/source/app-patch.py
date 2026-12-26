@@ -43,7 +43,7 @@ if OUT:
      (" other: { name: 'そのほか'"," phonebuzz: { name: 'スマホの振動', rest: 0, lo: .1, hi: 1 }, phonescreen: { name: 'スマホの画面の色', short: 'スマホの画面', rest: 0, lo: .15, hi: 1 }, other: { name: 'そのほか'")]
     E['src/ext.js']+=[
      ("!/^(light|hue)$/.test(outDef(k)?.kind)","!/^(light|hue|phonescreen)$/.test(outDef(k)?.kind)",2),
-     ("o.kind === 'hue' ? backSel(o) : kn('rest'","o.kind === 'hue' ? backSel(o) : o.kind === 'phonebuzz' ? phoneGap(o, () => buzz(o.n, .3, 900)) : o.kind === 'phonescreen' ? null : kn('rest'"),
+     ("o.kind === 'hue' ? backSel(o) : kn('rest'","o.kind === 'hue' ? backSel(o) : o.kind === 'phonebuzz' ? phoneWay(o, () => buzz(o.n, .6, 1500)) : o.kind === 'phonescreen' ? null : kn('rest'"),
      ("o.kind === 'neopixel' ? calmSel(o) : null)","o.kind === 'neopixel' ? calmSel(o) : /^phone/.test(o.kind) ? phoneNote(o) : null)"),
      ("S.act.outs.length < 6 && !hueOuts().length ?","S.act.outs.length < 6 && !phoneOuts().length ? go('スマホの振動と画面を足す', () => { addPhoneOuts(); list(); render(); hueLamps(); }) : null, S.act.outs.length < 6 && !hueOuts().length ?"),
      ("o.kind === 'hue' || o.kind === 'neopixel' ? litRow","o.kind === 'hue' || o.kind === 'neopixel' || o.kind === 'phonescreen' ? litRow")]

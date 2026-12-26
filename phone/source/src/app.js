@@ -3,7 +3,8 @@ const PHONE_CH = /^p(a[xyz]|g[xyz]|[tnxyv])$/, PHONE_SET = [['move', '傾きと�
 Object.assign(Device.prototype, {
   addPhone() { this.phone = new PhoneLink({ line: (s, t) => s[0] === '#' ? this.told(s) : this.hear(readLine(s), t), change: s => this.phoned(s) }); },
   phoned(s) { // つながったら「機器」のモードにし、切れたら、さわったままの値が残らないように離したことにする
-    if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s === 'on' || s === 'off') render();
+    const was = this.phoneWas; this.phoneWas = s; // 様子の知らせ（info）が1秒ごとに来るので、変わったときだけ描き直す。毎回だと、開いている色の小窓が閉じてしまう
+    if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s !== was && (s === 'on' || s === 'off')) render();
   },
   full(k) { // 値が16個を超えたら、あとからつないだボードの値が入るように、スマホの「回転」を外す
     if (!this.handy || PHONE_CH.test(k) || !this.phone.want.turn) return; this.phone.choose({ turn: false }); setTimeout(() => this.forget(c => /^pg[xyz]$/.test(c)), 400); say('値は16個までなので、スマホの「回転」を外しました');

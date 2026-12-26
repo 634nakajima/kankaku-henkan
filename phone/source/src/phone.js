@@ -1,5 +1,5 @@
 // スマホの画面
-const $ = s => document.querySelector(s), show = id => { for (const x of ['p-none', 'p-start', 'p-qr', 'pad', 'p-end']) $('#' + x).hidden = x !== id; $('#lic').hidden = id === 'pad' || id === 'p-qr'; }, FAKE = /[?&]fake\b/.test(location.search); // ?fake：試験用。センサの代わりに、作った値を送る
+const $ = s => document.querySelector(s), show = id => { for (const x of ['p-none', 'p-start', 'p-qr', 'pad', 'p-feel', 'p-end']) $('#' + x).hidden = x !== id; $('#lic').hidden = id === 'pad' || id === 'p-feel' || id === 'p-qr'; }, FAKE = /[?&]fake\b/.test(location.search); // ?fake：試験用。センサの代わりに、作った値を送る
 const S = new Sense(isApple()), G = new Giver({ change, order }), nowT = () => performance.now(); let shownAt = 0, reply = '', lock = null, moveAt = -1e9, sentAt = -1e9, motionOK = true, began = 0;
 const turn = () => typeof window.orientation === 'number' ? window.orientation : screen.orientation?.angle || 0;
 function change(s) {
@@ -7,13 +7,18 @@ function change(s) {
   if (s === 'on') { show('pad'); $('#pad').classList.remove('lost'); $('#state').textContent = 'つながっています'; hello(); awake(); fit(); } else if (s === 'lost') { show('pad'); $('#pad').classList.add('lost'); $('#state').textContent = '切れました。つなぎ直しています…'; } else if (s === 'bye') { show('p-end'); $('#endname').textContent = 'パソコンの側で切れました'; sleepy(); }
 }
 function order(s) { if (s[0] === '=') return play(readOut(s)); if (s.startsWith('outs')) return outs(s.split(' ').slice(1)); if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
-const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz() }));
+const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz(), way: feel }));
 /* 出力：振動と画面の色 */
-const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && G.me?.os === 2, B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
-function outs(L) { use = L; outN = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
+const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && (G.me?.os === 2 || ALONE), B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
+function outs(L) { use = L; outN = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); $('#feel').hidden = !L.includes('buzz') || !canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
 function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o); $('#pad').classList.toggle('lit', lit); }
-function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); B.set(canBuzz() ? o.buzz : 0, o.gap); if (use.includes('screen')) glow(o); }
+function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); if ($('#p-feel').hidden) { const w = o.way > 0 && o.way <= BUZZ_WAYS.length ? o.way : feel; if (w !== B.way) B.pick(w); B.set(canBuzz() ? o.buzz : 0); } if (use.includes('screen')) glow(o); }
 const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { B.step(); if (shown && nowT() - shownAt2 > 500) glow(null); }, 30);
+/* 震え方をくらべる：つながっているときは画面のボタンから、つながずに試すときは ?buzz を付けて開く */
+const FEEL = 'kankaku-phone-buzz', ALONE = /[?&]buzz\b/.test(location.search); let feel = 2; try { feel = buzzWay(+localStorage.getItem(FEEL)); } catch (e) { } B.way = feel;
+BUZZ_WAYS.forEach((w, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'), s = document.createElement('small'); n.textContent = i + 1; t.textContent = w.name; s.textContent = w.note; t.append(s); b.append(n, t); b.onclick = () => { feel = i + 1; try { localStorage.setItem(FEEL, feel); } catch (e) { } feelMark(); if (canBuzz() || ALONE && navigator.vibrate) B.try(feel); }; $('#ways').append(b); });
+const feelMark = () => { [...$('#ways').children].forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === feel)); $('#feelnote').textContent = !navigator.vibrate || isApple() ? 'このスマホ（ブラウザ）では、振動は使えません。' : `いまは${feel}番。このスマホに覚えます。震えないときは、サイレントを切ってください。`; };
+const openFeel = () => { quiet(); feelMark(); $('#feelok').hidden = ALONE; show('p-feel'); }; $('#feel').onclick = openFeel; $('#feelok').onclick = () => { B.stop(); B.pick(feel); show('pad'); hello(); }; (function meter() { requestAnimationFrame(meter); if (!$('#p-feel').hidden) $('#meter').firstChild.style.width = Math.round(100 * B.x) + '%'; })();
 /* センサ */
 let rate = 0, prev = 0; const onMotion = (a, r) => { const t = nowT(); if (a && a.x !== null) moveAt = t; if (prev) rate += (1000 / Math.max(1, t - prev) - rate) * .05; prev = t; S.motion(a, r); if (t - moveAt < 500) send(t); };
 function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = S.row(t); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
@@ -29,8 +34,8 @@ async function awake() { try { lock = await navigator.wakeLock?.request('screen'
 document.addEventListener('visibilitychange', () => { if (document.hidden) { S.liftAll(); quiet(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
 /* さわる */
 const pad = $('#pad'), at = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }, touch = e => { S.touch(e.pointerId, ...at(e), e.timeStamp || nowT(), turn()); };
-pad.addEventListener('pointerdown', e => { if (e.target.closest('#stop')) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { } touch(e); dot(e); }); pad.addEventListener('pointermove', e => { if (S.fingers.has(e.pointerId)) { touch(e); dot(e); } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { S.lift(e.pointerId); spots.delete(e.pointerId); });
-for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'selectstart']) pad.addEventListener(n, e => { if (!e.target.closest?.('#stop')) e.preventDefault(); }, { passive: false });
+pad.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { } touch(e); dot(e); }); pad.addEventListener('pointermove', e => { if (S.fingers.has(e.pointerId)) { touch(e); dot(e); } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { S.lift(e.pointerId); spots.delete(e.pointerId); });
+for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'selectstart']) pad.addEventListener(n, e => { if (!e.target.closest?.('button')) e.preventDefault(); }, { passive: false });
 const spots = new Map(), dc = $('#dots'), dg = dc.getContext('2d'); const dot = e => { spots.set(e.pointerId, [e.clientX, e.clientY]); }; function fit() { const k = Math.min(2, devicePixelRatio || 1); dc.width = innerWidth * k; dc.height = innerHeight * k; dg.setTransform(k, 0, 0, k, 0, 0); } addEventListener('resize', fit); (function paint() { requestAnimationFrame(paint); if (pad.hidden) return; dg.clearRect(0, 0, innerWidth, innerHeight); if (pad.classList.contains('stage')) return; dg.fillStyle = '#fff'; dg.strokeStyle = '#1d1a26'; dg.lineWidth = 4; for (const [x, y] of spots.values()) { dg.beginPath(); dg.arc(x, y, 44, 0, 7); dg.fill(); dg.stroke(); } })();
 /* 流れ */
 async function start() {
@@ -47,5 +52,5 @@ async function lookNet() { // QRコードを見せている間、パソコンと
 }
 $('#diagcopy').onclick = async () => { try { await navigator.clipboard.writeText((await G.diag()).text); $('#diagcopy').textContent = 'コピーしました'; } catch (e) { $('#diagcopy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#diagcopy').textContent = 'いまの様子をコピー', 1800); };
 $('#askios').hidden = !isApple(); device().then(d => { $('#a17').hidden = !(d.os === 2 && !(d.ver > 10 && d.ver < 17) && !/Samsung|Firefox/.test(d.browser)); });
-const first = () => show(location.hash.length > 60 ? 'p-start' : 'p-none'); addEventListener('hashchange', () => { G.close(); first(); }); addEventListener('pagehide', () => { if (G.state === 'on') G.say('bye'); }); first();
+const first = () => ALONE && location.hash.length < 60 ? openFeel() : show(location.hash.length > 60 ? 'p-start' : 'p-none'); addEventListener('hashchange', () => { G.close(); first(); }); addEventListener('pagehide', () => { if (G.state === 'on') G.say('bye'); }); first();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => 0); // 一度開いたスマホでは、ネットにつながらない所でもこのページが開く
