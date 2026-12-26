@@ -9,8 +9,9 @@ E['src/link.js']=[
  ("    if (S.hue) { const tint = new Map();","    this.phoneSend(now);\n    if (S.hue) { const tint = new Map();"),
  ("if (this.real && outDef(k)?.kind !== 'hue') this.usb.put(","if (this.real && !/^(hue|phone.*)$/.test(outDef(k)?.kind)) this.usb.put("),
  ("S.hue?.rest(); }\n  imitate()","S.hue?.rest(); this.phoneStop(); }\n  imitate()"),
+ ("this.guard.look(t, this.real ? this.level : 0,","this.guard.look(t, this.real ? Math.max(this.level, this.phoneShakes ? 1 : 0) : 0,"),
  ("this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague));","this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague), this.softShake, this.J?.on ? this.J.sure : undefined);"),
- ("for (const [k, o] of this.outs) if (!isLamp(k)) m = Math.max(m, o.v);","for (const [k, o] of this.outs) if (!isLamp(k)) m = Math.max(m, outDef(k)?.kind === 'phonebuzz' ? this.phoneShakes ? 1 : 0 : o.v);"),
+ ("for (const [k, o] of this.outs) if (!isLamp(k)) m = Math.max(m, o.v);","for (const [k, o] of this.outs) if (!isLamp(k)) m = Math.max(m, outDef(k)?.kind === 'phonebuzz' && !this.canBuzz ? 0 : o.v);"),
  ("/^(light|hue|neopixel)$/.test(outDef(k)?.kind)","/^(light|hue|neopixel|phonescreen)$/.test(outDef(k)?.kind)"),
  (" other: { name: 'そのほか'"," phonebuzz: { name: 'スマホの振動', rest: 0, lo: 1, hi: 1 }, phonescreen: { name: 'スマホの画面の色', short: 'スマホの画面', rest: 0, lo: .15, hi: 1 }, other: { name: 'そのほか'")]
 E['src/ext.js']=[
@@ -26,7 +27,7 @@ E['src/ext.js']=[
   }]];""")]
 E['src/light.js']=[("o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : LIT_MODE","o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : o.kind === 'phonescreen' ? [...LIT_MODE, ['bar', '光る高さ']] : LIT_MODE")]
 E['src/hue.js']=[("P = pixOuts(); box.hidden = !L.length && !P.length;","P = pixOuts(), F = phoneOuts(); box.hidden = !L.length && !P.length && !F.length;"),("key = [...L, '/', ...P].map","key = [...L, '/', ...P, '/', ...F].map"),("...P.map(pixStrip), ...(L.length","...P.map(pixStrip), ...(F.length ? [phoneFace()] : []), ...(L.length")]
-E['guide.py']=[("<h3>つながらないとき</h3><ol><li>上の「Androidの許可」","""<h3>スマホを震わせる、光らせる</h3><ol><li>「機器の設定」の「出力」で、「スマホの振動と画面を足す」を押します。</li><li>カードの「エフェクト」の列で、「スマホの振動」と「スマホの画面」にチェックを入れます。</li></ol><p>振動は、反応の間、同じ強さで続きます。ブラウザからは強さを変えられないので、強弱は画面の色、明るさ、光る高さで見せます。サイレントにしていると、震えないことがあります。iPhoneは振動できず、画面の色だけが出ます。</p><p>「振る」「傾ける」で震わせると、手の動きを確かめるために、1.6秒ほどごとに短い休みが入ることがあります。さわっている間の震えには、休みは入りません。</p>
+E['guide.py']=[("<h3>つながらないとき</h3><ol><li>上の「Androidの許可」","""<h3>スマホを震わせる、光らせる</h3><ol><li>「機器の設定」の「出力」で、「スマホの振動と画面を足す」を押します。</li><li>カードの「エフェクト」の列で、「スマホの振動」と「スマホの画面」にチェックを入れます。</li></ol><p>左下の「出力」のバーが出ている間、スマホが震えます。ブラウザからは強さを変えられないので、強弱は画面の色、明るさ、光る高さで見せます。サイレントにしていると、震えないことがあります。iPhoneは振動できず、画面の色だけが出ます。</p><p>「振る」「傾ける」で震わせると、手の動きを確かめるために、1.6秒ほどごとに短い休みが入ることがあります。さわっている間の震えには、休みは入りません。</p>
 <h3>つながらないとき</h3><ol><li>上の「Androidの許可」""")]
 if VER: E['build.py']=[("VER='試作版22'",f"VER='{VER}'")]
 new={}

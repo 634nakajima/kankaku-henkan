@@ -13,7 +13,7 @@ const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navi
 function outs(L) { use = L; outN = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
 function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o); $('#pad').classList.toggle('lit', lit); }
 function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); B.set(canBuzz() && o.buzz ? 1 : 0); if (use.includes('screen')) glow(o); }
-const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { B.step(); if (shown && nowT() - shownAt2 > 500) glow(null); }, 30);
+const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { B.step(); if (shown && nowT() - shownAt2 > 300) glow(null); }, 30);
 /* センサ */
 let rate = 0, prev = 0; const onMotion = (a, r) => { const t = nowT(); if (a && a.x !== null) moveAt = t; if (prev) rate += (1000 / Math.max(1, t - prev) - rate) * .05; prev = t; S.motion(a, r); if (t - moveAt < 500) send(t); };
 function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = S.row(t); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
