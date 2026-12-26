@@ -6240,7 +6240,7 @@ async function loadWork(o) {
     const lost = S.lost; clearWork(); S.lost = lost; S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.mats = S.mats.filter(m => m.sample); S.bg.pic = o.bg?.pic || null; S.bg.snd = o.bg?.snd || null; S.bg.picMax = o.bg?.picMax ?? 1; S.bg.sndMax = o.bg?.sndMax ?? 1; Object.assign(S.intro, newIntro(), o.intro); S.noneWith = o.noneWith || {}; S.none = { obj: false, snd: false }; S.listen.noneClips = []; S.listen.none = null;
     for (const m of o.mats) { const b = m.blob || fromB64(m.data); try { const x = await (m.kind === 'snd' ? addSound : m.video ? addVideo : addPicture)(b, m.name, m.id); if (m.key) setKey(x, m.key); } catch (e) { console.error(e); if (!m.key) throw e; S.lost.push({ id: m.id, name: m.name, kind: m.kind, video: m.video, key: m.key }); say(`素材「${m.name}」をこのブラウザで開けませんでした。作品の中には残してあります。`, true); } } await bgSound(); if (o.noneObj.length) { const a = []; for (const j of o.noneObj) a.push(await shotOf(j)); await S.watch.setNone(a, pause); S.none.obj = true; }
     const un = c => c.f[0] instanceof Float32Array ? c : unClip(c); S.listen.tones.still = []; S.listen.tones.noise = new Map(o.toneNoise || []); if (o.noneSnd.length) { await S.listen.setNone(o.noneSnd.map(un)); S.listen.floor = S.listen.floor0 = o.floor; S.none.snd = true; }
-    for (const t of o.trigs) { const q = { ...t, shots: [], clips: (t.clips || []).map(un) }; for (const j of t.shots || []) q.shots.push(await shotOf(j)); S.trigs.push(q); if (q.kind === 'obj') { const r = await S.watch.build(q.id, q.shots, pause); q.sep = r.hi - r.lo; } else await S.listen.build(q.id, q.clips); }
+    for (const t of o.trigs) { const q = { ...t, shots: [], clips: (t.clips || []).map(un) }; for (const j of t.shots || []) q.shots.push(await shotOf(j)); S.trigs.push(q); try { if (!(q.kind === 'obj' ? q.shots : q.clips).length) throw Error('見本がない'); if (q.kind === 'obj') { const r = await S.watch.build(q.id, q.shots, pause); q.sep = r.hi - r.lo; } else await S.listen.build(q.id, q.clips); } catch (e) { console.error(e); say(`「${q.name}」の見本を読み込めませんでした。見本を足すと、また使えます。`, true); } }
     for (const c of o.cards) addCard(c); render();
   } finally { S.watch.lock = false; S.loading = false; }
 }
@@ -6295,20 +6295,21 @@ window.addEventListener('beforeunload', e => { if (W.fail && W.cur && W.taken !=
 
 async function startWorks() { // はじめに：前回の続きを開く。なければ新しい作品
   try { W.shelf = await Shelf.open(); navigator.storage?.persist?.().catch(() => 0); } catch (e) { console.error(e); W.fail = e; }
-  if (W.shelf) for (const m of await W.shelf.list().catch(() => [])) { const r = await openWork(m.id, true); if (r) return; }
-  await blankWork();
+  let bad = ''; const tell = () => bad && say(`前回の「${bad}」を開けませんでした。右上の「作品」の一覧に残してあります。`, true);
+  if (W.shelf) for (const m of await W.shelf.list().catch(() => [])) { const r = await openWork(m.id, true); if (r === true) return tell(); if (r === null) bad = bad || m.name; }
+  await blankWork(); tell();
 }
 function clearWork() { S.open.stop(true); Object.assign(S.intro, newIntro()); S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.reset(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.listen.tones.still = []; S.listen.tones.noise = new Map(); S.listen.noneClips = []; S.listen.none = null; S.watch.none = []; S.mats = S.mats.filter(m => m.sample); Object.assign(S.bg, { pic: null, snd: null, picMax: 1, sndMax: 1 }); S.noneWith = {}; S.none = { obj: false, snd: false }; S.lost = []; }
 async function blankWork(name) { W.stop = true; clearWork(); await S.listen.setExtra([]); addCard({ pic: 'mochi', snd: 'po', move: 'poyon' }); await freshWork(name); W.cur.sig = JSON.stringify(outline().doc); W.cur.saved = W.cur.name; W.stop = false; render(); } // 何か変えるまでは、一覧に出さない
 async function leaveWork() { const w = W.cur; if (!w) return true; return await saveNow() !== false || W.taken === JSON.stringify(outline().doc); } // 保存できないときも、ファイルに書き出してあれば離れてよい
 async function openWork(id, quiet) {
   if (W.cur?.id === id) return true; const free = await holdWork(id); if (!free) { if (!quiet) say('この作品は、別のタブで開いています', true); return false; }
-  const o = await W.shelf.read(id).catch(() => null); if (!o) { free(); return false; } W.stop = true; if (!quiet) say('開いています…');
+  const o = await W.shelf.read(id).catch(() => null); if (!o) { free(); return null; } W.stop = true; if (!quiet) say('開いています…');
   try {
     const { doc, parts, meta } = o, got = k => { const v = parts.get(k); if (v === undefined) throw Error('見本か素材が足りません'); return v; }, clip = k => setKey(clipFrom(got(k)), k); S.lost = doc.lost || [];
     await loadWork({ app: 'kankaku-henkan', ...doc, mats: doc.mats.map(m => { const p = got(m.key); return { ...m, blob: new Blob([p.buf], { type: p.type }) }; }), trigs: doc.trigs.map(t => ({ ...t, shots: t.shots.map(k => ({ jpg: got(k), key: k })), clips: t.clips.map(clip) })), noneObj: doc.noneObj.map(k => ({ jpg: got(k), key: k })), noneSnd: doc.noneSnd.map(clip) });
     W.cur?.free(); W.cur = { id, name: meta.name, saved: meta.name, rev: meta.rev, written: new Set(parts.keys()), free, sig: '' }; W.cur.sig = JSON.stringify(outline().doc); $('#wname').value = meta.name; saveNote('保存しました'); W.last = ''; W.stop = false; if (!quiet) say(`「${meta.name}」を開きました`); return true;
-  } catch (e) { console.error(e); free(); W.cur?.free(); W.cur = null; if (quiet) return false; say('この作品は開けませんでした', true); await blankWork(); return false; }
+  } catch (e) { console.error(e); free(); W.cur?.free(); W.cur = null; if (quiet) return null; say('この作品は開けませんでした', true); await blankWork(); return false; }
 }
 $('#wname').onchange = e => { const v = e.target.value.trim(); if (!W.cur) return; if (!v) e.target.value = W.cur.name; else W.cur.name = v.slice(0, 20); }; $('#wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('#works').onclick = () => worksDialog();
