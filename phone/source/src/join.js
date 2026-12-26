@@ -34,6 +34,6 @@ function joinBox(link, { done, cancel } = {}) {
   };
   swap.onclick = async () => { const next = cams[(at + 1) % cams.length]; at = (at + 1) % cams.length; try { eye.stop(); await eye.start(next.deviceId); tellMsg(ask); } catch (e) { tellMsg('このカメラは使えませんでした。もう一度押すと、次のカメラに替わります。', true); } };
   let typing = 0; typed.oninput = () => { clearTimeout(typing); const s = typed.value; if (!s.trim()) return; typing = setTimeout(async () => { const r = await read(s); if (r === false) tellMsg('返事の文字ではないようです。スマホで「文字でコピー」を押し直して、全部を貼り付けてください。', true); else typed.value = ''; }, 250); };
-  let was = false; const gone = setInterval(() => { if (box.isConnected) was = true; else if (was || dead) box.close(); }, 400); // 小窓ごと片づけられたら、カメラも止める
+  let was = false; const gone = setInterval(() => { const d = box.closest('dialog'); if (box.isConnected && (!d || d.open)) was = true; else if (was || dead) box.close(); }, 400); // 小窓が閉じられたり、片づけられたりしたら、カメラも止める
   box.close = () => { if (dead) return; dead = true; clearInterval(gone); clearInterval(timer); eye.stop(); if (link.state === 'wait' || link.state === 'join') { link.close(); cancel?.(); } }; go(); return box;
 }
