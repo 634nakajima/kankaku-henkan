@@ -22,7 +22,7 @@ function toBoard(u, baud) { for (const h of hearers) h('in', u); worker.postMess
 let boardBaud = 115200;
 function fromBoard(u, baud) { boardBaud = baud; if (!CABLE.in) return; const P = CABLE.port; if (P?.isOpen) { u = garble(u, P.baud, baud); try { P.rc?.enqueue(u); } catch (e) { } } if (CABLE.holder) for (const h of hearers) h('out', u); }
 // 一度えらんだ機器は、実物と同じく、ページを開き直しても選び直さずにつながる
-const ALLOW = 'mogi-arduino/allowed', allowed = { get on() { try { return !!localStorage.getItem(ALLOW); } catch (e) { return !!this.v; } }, set on(v) { this.v = v; try { v ? localStorage.setItem(ALLOW, '1') : localStorage.removeItem(ALLOW); } catch (e) { } } };
+const ALLOW = BOX + 'allowed', allowed = { get on() { try { return !!localStorage.getItem(ALLOW); } catch (e) { return !!this.v; } }, set on(v) { this.v = v; try { v ? localStorage.setItem(ALLOW, '1') : localStorage.removeItem(ALLOW); } catch (e) { } } };
 class SimSerial extends EventTarget { // navigator.serial の代わり
   async requestPort({ filters } = {}) { if (filters?.length && !filters.some(f => (f.usbVendorId === undefined || f.usbVendorId === 0x2341) && (f.usbProductId === undefined || f.usbProductId === 0x43))) throw new DOMException('No port selected by the user.', 'NotFoundError'); if (!CABLE.in) { note('USBケーブルが抜けています。Arduinoの左の差し込み口を押すと、挿さります。'); throw new DOMException('No port selected by the user.', 'NotFoundError'); } CABLE.port ||= new SimPort(); allowed.on = true; if (CABLE.holder === 'monitor') monitorOff(); return CABLE.port; }
   async getPorts() { return CABLE.in && allowed.on ? [CABLE.port ||= new SimPort()] : []; }

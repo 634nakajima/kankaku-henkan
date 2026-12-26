@@ -1,5 +1,5 @@
 // 画面の操作
-const PROG = JSON.parse($('#programs').textContent), clampN = (v, a, b) => Math.min(b, Math.max(a, v)), KEEP = 'mogi-arduino/setting';
+const PROG = JSON.parse($('#programs').textContent), clampN = (v, a, b) => Math.min(b, Math.max(a, v)), KEEP = BOX + 'setting';
 const INS = { press: ['圧力センサ', '押しつづける。上ほど強い'], thread: ['導電糸の布', 'こする'], knob: ['つまみ', '左右に回す'], button: ['ボタン', '押す'], light: ['明るさ', '左右に動かす'], none: ['なし', '線をつながないピン'] };
 const OUTS = { motor: ['振動モーター', 'P'], servo: ['サーボ', 'S'], light: ['LED', 'P'], none: ['なし', ''] };
 const FIRST = { prog: 'app', ins: ['press', 'thread', 'none', 'none'], outs: [['motor', 5], ['light', 6], ['none', 9], ['none', 10]], imu: false, EVERY: 10, LIMIT: 500, BACK: 40, STRONG: 100, echo: false };

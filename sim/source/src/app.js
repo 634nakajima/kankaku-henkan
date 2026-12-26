@@ -1,9 +1,9 @@
 // 感覚変換アプリを、同じ画面の中に並べる。アプリのファイルは書きかえず、読み込むときに USB の口だけを模擬に差し替える
-const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1180, TALL = 720, VIEW = 'mogi-arduino/view'; let frame = null, appUrl = null, view = { big: true, w: .6 }; try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW))); } catch (e) { }
+const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1180, TALL = 720, VIEW = BOX + 'view'; let frame = null, appUrl = null, view = { big: true, w: .6 }; try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW))); } catch (e) { }
 // 試作版10までの本体は、細い画面で出力の強さのつまみがつぶれる。その書き方が残っている間だけ、つまみを1段下げて幅を取る。本体が直れば何もしない
 const SQUASHED = '.outbox{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr auto;', ROOMY = '<style>.outbox>input[type=range]{grid-column:1/-1;order:1;min-height:32px}</style>';
 const SHIM = `<script>(()=>{const up=parent.SIM_BRIDGE;if(!up)return;Object.defineProperty(navigator,'serial',{value:up.serial,configurable:true});
-const P='mogi-arduino/';for(const n of ['open','deleteDatabase']){const f=IDBFactory.prototype[n];IDBFactory.prototype[n]=function(name,...a){return f.call(this,P+name,...a)}}
+const P='${BOX}';for(const n of ['open','deleteDatabase']){const f=IDBFactory.prototype[n];IDBFactory.prototype[n]=function(name,...a){return f.call(this,P+name,...a)}}
 for(const n of ['getItem','setItem','removeItem']){const f=Storage.prototype[n];Storage.prototype[n]=function(k,...a){return f.call(this,P+k,...a)}}
 if(navigator.locks){const L=LockManager.prototype,r=L.request,q=L.query;L.request=function(k,...a){return r.call(this,P+k,...a)};L.query=async function(){const o=await q.call(this),c=l=>(l||[]).filter(x=>x.name.startsWith(P)).map(x=>({...x,name:x.name.slice(P.length)}));return{held:c(o.held),pending:c(o.pending)}}}
 addEventListener('pagehide',()=>up.gone())})()<\/script>`; // 保存の名前にも印を付け、ふだんのページの作品と混ざらないようにする
