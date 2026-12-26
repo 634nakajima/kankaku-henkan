@@ -7088,7 +7088,7 @@ class Device {
   flash(n, ms = 900) { clearTimeout(this.ft); this.force = { [n]: 1 }; this.ft = setTimeout(() => this.force = null, ms); } // 1つの出力を、少しだけ動かしてみる
 }
 // 出力の種類：何もないとき（rest）、いちばん弱いとき（lo）、いちばん強いとき（hi）に送る値。0〜1（送るときは 0〜100）
-const OUT_KIND = { motor: { name: '振動モーター', rest: 0, lo: .3, hi: 1 }, servo: { name: 'サーボ', rest: 0, lo: 0, hi: 1 }, light: { name: 'LED・明かり', rest: 0, lo: .02, hi: 1 }, hue: { name: 'Philips Hueの電球', short: 'Hueの電球', rest: 0, lo: .1, hi: 1 }, stepper: { name: 'ステッピングモーター（回転）', short: 'ステッピング回転', rest: 0, lo: .1, hi: 1 }, stepangle: { name: 'ステッピングモーター（角度）', short: 'ステッピング角度', rest: 0, lo: 0, hi: 1 }, other: { name: 'そのほか', rest: 0, lo: 0, hi: 1 } };
+const OUT_KIND = { motor: { name: '振動モーター', rest: 0, lo: .3, hi: 1 }, servo: { name: 'サーボ', rest: 0, lo: 0, hi: 1 }, light: { name: 'LED・明かり', rest: 0, lo: .02, hi: 1 }, hue: { name: 'Philips Hueの電球', short: 'Hueの電球', rest: 0, lo: .1, hi: 1 }, stepper: { name: 'ステッピングモーター（回転）', short: 'ステッピング回転', rest: 0, lo: 0, hi: 1 }, stepangle: { name: 'ステッピングモーター（角度）', short: 'ステッピング角度', rest: 0, lo: 0, hi: 1 }, other: { name: 'そのほか', rest: 0, lo: 0, hi: 1 } };
 const outDef = k => S.act.outs.find(o => o.n === k), isLamp = k => /^(light|hue)$/.test(outDef(k)?.kind); // 明かりは、センサに響かない
 /* ---------- 記録を小さくまとめて、作品と一緒に保存する ---------- */
 /* ---------- カードと出力。1枚のカードから、いくつでも同時に動かせる ---------- */
