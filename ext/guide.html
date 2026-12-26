@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>つなぎ方と部品（感覚変換アプリ 拡張版）</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;background:#e8f3f4;color:#1d1a26;font:500 16px/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}header{padding:32px max(20px,calc(50vw - 440px)) 8px}h1{font-size:34px;font-weight:900;margin:8px 0 4px}main{max-width:920px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}section{background:#fff;border:2.5px solid #1d1a26;border-radius:20px;padding:18px 24px;overflow:hidden}.y{background:#ffd94a}.p{background:#ffe3e8}h2{font-size:23px;font-weight:900;margin:0 0 8px}h3{font-size:18px;margin:18px 0 0}p{margin:8px 0}a{color:inherit;text-underline-offset:3px}svg{width:100%;height:auto;display:block;margin:6px 0;font-family:inherit}ul,ol{padding-left:1.4em;margin:8px 0}li{margin:5px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-top:1.5px solid rgba(29,26,38,.25)}th{border:0;font-weight:700}td:first-child{font-weight:700;min-width:8.5em}td:nth-child(2){min-width:3.2em}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:rgba(29,26,38,.07);border-radius:5px;padding:1px 5px}.code{position:relative}pre{background:#1d1a26;color:#f4f1fa;border-radius:14px;padding:16px;overflow:auto;max-height:340px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}.code button{position:absolute;right:14px;top:12px;font:inherit;font-weight:700;font-size:14px;border:0;border-radius:18px;padding:6px 16px;background:#ffd94a;color:#1d1a26;cursor:pointer}@media(max-width:640px){table,tbody,tr,td{display:block}th{display:none}td{border:0;padding:2px 0}tr{border-top:1.5px solid rgba(29,26,38,.25);padding:8px 0;display:block}}</style></head><body>
+<header><a href="./">← アプリへ</a><h1>つなぎ方と部品</h1><p>毛布をなでると動物が鳴いて震える作品を、micro:bit か Arduino で動かすための説明です。</p></header>
+<main>
+<section class="y"><h2>全体の流れ</h2><ol><li>下のプログラムを機器に入れる。</li><li>センサとモーターをつなぐ。</li><li>アプリの「USBでつなぐ」を押し、機器を選ぶ。</li><li>カードの「この機器で覚えさせる」を押し、さわらないとき・なでたとき・震えたときの3つを覚えさせる。</li></ol>
+<p>機器がまだなくても、アプリの毛布の絵をこするか、Nキーを押している間は、なでたことになります。</p></section>
+<section><h2>部品</h2><table><tr><th>部品</th><th>数</th><th>選び方</th></tr>
+<tr><td>micro:bit か Arduino</td><td>1</td><td>パソコンとつなぐUSBケーブルは、データも通るもの。充電専用では動きません。</td></tr>
+<tr><td>圧力センサ（FSR）</td><td>1〜2</td><td>Interlink FSR 402 など。感じはじめは約0.2N（約20gの重さ）なので、軽くなでるだけでは弱いかもしれません（<a href="https://pololu.com/file/0J749/FSR400-Series-Integration-Guide-13.pdf" target="_blank" rel="noopener">メーカーの資料</a>）。</td></tr>
+<tr><td>または導電糸の毛布</td><td>1</td><td>作り方は下の「導電糸の毛布」。</td></tr>
+<tr><td>抵抗 10kΩ・1kΩ</td><td>各1〜2</td><td>圧力センサは10kΩ、導電糸は1kΩから試します。</td></tr>
+<tr><td>TBD62003APG</td><td>1</td><td>モーターを動かすIC。2.5V以上の信号で動くので、3Vの micro:bit にも使えます。モーターを止めたときの逆向きの電気を逃がすダイオードも入っています（<a href="https://toshiba.semicon-storage.com/info/docget.jsp?did=29886" target="_blank" rel="noopener">東芝の資料</a>）。</td></tr>
+<tr><td>振動モーター（3V用）</td><td>1〜2</td><td>一例の小型品（直径10mm）は、回っている間が約58mA、回り出しが約106mA（<a href="https://precisionmicrodrives.com/cdn/catalog_product/59072e84-3ff3-4155-a98a-733d7a611a29/310-103.pdf" target="_blank" rel="noopener">メーカーの資料</a>）。毛布の下では、もっと大きいものが要るかもしれません。</td></tr>
+<tr><td>電池ボックス 単3×2</td><td>1</td><td>モーター専用の電源です。</td></tr></table></section>
+<section class="p"><h2>してはいけないこと</h2><ul><li><b>モーターを端子に直接つながない。</b>micro:bit の端子が流せるのは数mAで、モーターはその10倍以上を使います。Arduino でも同じです。</li><li><b>電池の＋を、機器の3Vや5Vにつながない。</b>つなぐのはGND（−）どうしだけです。</li><li><b>micro:bit に5Vを入れない。</b>センサの電源は3Vの端子から取ります。micro:bit の上限は3.6Vです。</li><li><b>モーターを micro:bit の3Vで動かさない。</b>外の部品に使えるのは、V2で190mA、V1で90mAまでが目安です（<a href="https://tech.microbit.org/hardware/powersupply/" target="_blank" rel="noopener">micro:bit の資料</a>）。</li></ul></section>
+<section><h2>micro:bit</h2><svg viewBox="0 0 900 480" role="img" aria-label="micro:bitのつなぎ方"><path d="M230 110H340" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M470 110H560V180H230" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 180V200" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 246V262H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 262V396H340" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 396V452H830V430" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 346H340" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 346H600" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M680 346H770" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 396H720V346" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="60" width="190" height="336" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135.0" y="234.0" text-anchor="middle" font-size="22" font-weight="700">micro:bit</text><rect x="340" y="86" width="130" height="48" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="405.0" y="116.0" text-anchor="middle" font-size="17" font-weight="700">センサ</text><rect x="515" y="200" width="90" height="46" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="560.0" y="229.0" text-anchor="middle" font-size="17" font-weight="700">10kΩ</text><rect x="340" y="318" width="160" height="110" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="420.0" y="379.0" text-anchor="middle" font-size="17" font-weight="700"></text><text x="420" y="368" text-anchor="middle" font-size="16" font-weight="700">TBD62003</text><text x="420" y="388" text-anchor="middle" font-size="14">APG</text><circle cx="640" cy="346" r="40" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="640" y="342" text-anchor="middle" font-size="14" font-weight="700">振動</text><text x="640" y="360" text-anchor="middle" font-size="14" font-weight="700">モーター</text><rect x="770" y="318" width="112" height="112" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="826.0" y="374.0" text-anchor="middle" font-size="16" font-weight="700">単3×2</text><text x="826.0" y="394.0" text-anchor="middle" font-size="13">3V</text><text x="784" y="352" font-size="20" font-weight="900">＋</text><text x="820" y="424" font-size="20" font-weight="900">−</text><circle cx="230" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="115" text-anchor="end" font-size="15" font-weight="700">3V</text><circle cx="230" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="185" text-anchor="end" font-size="15" font-weight="700">P0</text><circle cx="230" cy="262" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="267" text-anchor="end" font-size="15" font-weight="700">GND</text><circle cx="230" cy="346" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="351" text-anchor="end" font-size="15" font-weight="700">P2</text><circle cx="340" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="351" text-anchor="middle" font-size="13" font-weight="700">1</text><circle cx="340" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="401" text-anchor="middle" font-size="13" font-weight="700">8</text><circle cx="500" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="351" text-anchor="middle" font-size="13" font-weight="700">16</text><circle cx="500" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="401" text-anchor="middle" font-size="13" font-weight="700">9</text><circle cx="560" cy="180" r="6" fill="#1d1a26"/><circle cx="270" cy="262" r="6" fill="#1d1a26"/><circle cx="270" cy="396" r="6" fill="#1d1a26"/><circle cx="720" cy="346" r="6" fill="#1d1a26"/></svg><p>2つ目のセンサは P1、2つ目のモーターは P8 に、同じ形でつなぎます。P8 はワニ口クリップでは挟めないので、端子を引き出す基板が要ります。</p>
+<h3>プログラム</h3><p>MakeCode で新しいプロジェクトを作り、画面の上を「JavaScript」に切り替え、全部消してから貼り付けます。</p><div class="code"><button data-for="mb">コピー</button><pre id="mb">// 感覚変換アプリ 拡張版：micro:bit 用（MakeCode の JavaScript に貼る）
+// センサ P0・P1 の値を 0.01秒ごとに送り、届いた強さで P2 のモーターを震わせる
+//   送る  s1:523,s2:410      受けとる  m1:0〜100（m2 は P8）
+let m1 = 0
+let m2 = 0
+let last = 0
+
+function apply(name: string, value: number) {
+    value = Math.constrain(value, 0, 100)
+    if (name == &quot;m1&quot;) {
+        m1 = value
+        pins.analogWritePin(AnalogPin.P2, Math.round(value * 10.23))
+    } else if (name == &quot;m2&quot;) {
+        m2 = value
+        pins.analogWritePin(AnalogPin.P8, Math.round(value * 10.23))
+    }
+    last = input.runningTime()
+}
+
+serial.redirectToUSB()
+serial.setBaudRate(BaudRate.BaudRate115200)
+serial.setRxBufferSize(64)
+pins.analogWritePin(AnalogPin.P2, 0)
+pins.analogSetPeriod(AnalogPin.P2, 1000)
+pins.analogWritePin(AnalogPin.P8, 0)
+pins.analogSetPeriod(AnalogPin.P8, 1000)
+
+serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    let line = serial.readUntil(serial.delimiters(Delimiters.NewLine))
+    for (let part of line.split(&quot;,&quot;)) {
+        let kv = part.split(&quot;:&quot;)
+        if (kv.length == 2) {
+            apply(kv[0], parseInt(kv[1]))
+        }
+    }
+})
+
+// 値を送る。4回読んで平均し、細かい雑音をならす
+basic.forever(function () {
+    let a = 0
+    let b = 0
+    for (let i = 0; i &lt; 4; i++) {
+        a += pins.analogReadPin(AnalogReadWritePin.P0)
+        b += pins.analogReadPin(AnalogReadWritePin.P1)
+    }
+    serial.writeLine(&quot;s1:&quot; + Math.round(a / 4) + &quot;,s2:&quot; + Math.round(b / 4))
+    // 0.5秒たよりがなければ、モーターを止める
+    if (m1 + m2 &gt; 0 &amp;&amp; input.runningTime() - last &gt; 500) {
+        apply(&quot;m1&quot;, 0)
+        apply(&quot;m2&quot;, 0)
+    }
+    basic.pause(10)
+})
+</pre></div></section>
+<section><h2>Arduino</h2><svg viewBox="0 0 900 480" role="img" aria-label="Arduinoのつなぎ方"><path d="M230 110H340" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M470 110H560V180H230" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 180V200" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 246V262H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 262V396H340" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 396V452H830V430" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 346H340" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 346H600" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M680 346H770" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 396H720V346" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="60" width="190" height="336" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135.0" y="234.0" text-anchor="middle" font-size="22" font-weight="700">Arduino</text><rect x="340" y="86" width="130" height="48" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="405.0" y="116.0" text-anchor="middle" font-size="17" font-weight="700">センサ</text><rect x="515" y="200" width="90" height="46" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="560.0" y="229.0" text-anchor="middle" font-size="17" font-weight="700">10kΩ</text><rect x="340" y="318" width="160" height="110" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="420.0" y="379.0" text-anchor="middle" font-size="17" font-weight="700"></text><text x="420" y="368" text-anchor="middle" font-size="16" font-weight="700">TBD62003</text><text x="420" y="388" text-anchor="middle" font-size="14">APG</text><circle cx="640" cy="346" r="40" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="640" y="342" text-anchor="middle" font-size="14" font-weight="700">振動</text><text x="640" y="360" text-anchor="middle" font-size="14" font-weight="700">モーター</text><rect x="770" y="318" width="112" height="112" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="826.0" y="374.0" text-anchor="middle" font-size="16" font-weight="700">単3×2</text><text x="826.0" y="394.0" text-anchor="middle" font-size="13">3V</text><text x="784" y="352" font-size="20" font-weight="900">＋</text><text x="820" y="424" font-size="20" font-weight="900">−</text><circle cx="230" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="115" text-anchor="end" font-size="15" font-weight="700">5V</text><circle cx="230" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="185" text-anchor="end" font-size="15" font-weight="700">A0</text><circle cx="230" cy="262" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="267" text-anchor="end" font-size="15" font-weight="700">GND</text><circle cx="230" cy="346" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="351" text-anchor="end" font-size="15" font-weight="700">5</text><circle cx="340" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="351" text-anchor="middle" font-size="13" font-weight="700">1</text><circle cx="340" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="401" text-anchor="middle" font-size="13" font-weight="700">8</text><circle cx="500" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="351" text-anchor="middle" font-size="13" font-weight="700">16</text><circle cx="500" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="401" text-anchor="middle" font-size="13" font-weight="700">9</text><circle cx="560" cy="180" r="6" fill="#1d1a26"/><circle cx="270" cy="262" r="6" fill="#1d1a26"/><circle cx="270" cy="396" r="6" fill="#1d1a26"/><circle cx="720" cy="346" r="6" fill="#1d1a26"/></svg><p>2つ目のセンサは A1、2つ目のモーターは 6番に、同じ形でつなぎます。図は5Vで動く Uno などの場合です。3.3Vで動く機種（Nano 33 や ESP32 の基板など）では、センサの電源を3.3Vの端子から取り、ピンの番号も機種に合わせて変えてください。モーター側の電池は、どちらでも3Vのままです。</p>
+<h3>プログラム</h3><p>Arduino IDE に貼り付けて書き込みます。書き込んだあとは、シリアルモニタを閉じてからアプリとつなぎます。</p><div class="code"><button data-for="ar">コピー</button><pre id="ar">// 感覚変換アプリ 拡張版：Arduino 用（Arduino IDE に貼る）
+// センサ A0・A1 の値を 0.01秒ごとに送り、届いた強さで 5番・6番ピンのモーターを震わせる
+//   送る  s1:523,s2:410      受けとる  m1:0〜100、m2:0〜100
+const int SENSOR[] = {A0, A1};
+const int MOTOR[] = {5, 6};        // PWM（～の印）が使えるピン
+const int N = 2;
+
+int power[N];
+unsigned long lastWord = 0, nextSend = 0;
+char line[40];
+byte len = 0;
+
+void drive(int i, int value) {
+  power[i] = constrain(value, 0, 100);
+  analogWrite(MOTOR[i], map(power[i], 0, 100, 0, 255));
+}
+
+void obey() {                      // 「m1:63」や「m1:63,m2:0」を読む
+  for (char *p = strtok(line, &quot;,&quot;); p; p = strtok(NULL, &quot;,&quot;)) {
+    if (p[0] != &#x27;m&#x27; || p[2] != &#x27;:&#x27;) continue;
+    int i = p[1] - &#x27;1&#x27;;
+    if (i &gt;= 0 &amp;&amp; i &lt; N) {
+      drive(i, atoi(p + 3));
+      lastWord = millis();
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (int i = 0; i &lt; N; i++) {
+    pinMode(MOTOR[i], OUTPUT);
+    drive(i, 0);
+  }
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == &#x27;\n&#x27; || c == &#x27;\r&#x27;) {
+      line[len] = 0;
+      if (len) obey();
+      len = 0;
+    } else if (len &lt; sizeof(line) - 1) {
+      line[len++] = c;
+    }
+  }
+
+  // 0.5秒たよりがなければ、モーターを止める
+  if (millis() - lastWord &gt; 500) {
+    for (int i = 0; i &lt; N; i++) if (power[i]) drive(i, 0);
+  }
+
+  if ((long)(millis() - nextSend) &gt;= 0) {
+    nextSend = millis() + 10;
+    for (int i = 0; i &lt; N; i++) {
+      long sum = 0;                // 4回読んで平均し、細かい雑音をならす
+      for (int k = 0; k &lt; 4; k++) sum += analogRead(SENSOR[i]);
+      if (i) Serial.print(&#x27;,&#x27;);
+      Serial.print(&#x27;s&#x27;);
+      Serial.print(i + 1);
+      Serial.print(&#x27;:&#x27;);
+      Serial.print(sum / 4);
+    }
+    Serial.println();
+  }
+}
+</pre></div></section>
+<section><h2>置き方</h2><ul><li>圧力センサは、硬くて平らな板に貼り、上にうすいスポンジを1枚のせます。手の力が、センサの面に広く伝わります。</li><li>モーターとセンサは、別の板にのせるか、間にスポンジをはさみます。震えがセンサに映り込みにくくなります。</li><li>なでる向きに2枚並べると、片方だけに当たった手も拾えます。2枚目は s2 として届くので、カードをもう1枚作って覚えさせます。</li></ul></section>
+<section><h2>導電糸の毛布</h2><p>Flagg ら（2012）は、毛皮に導電糸を混ぜ、毛どうしが触れ合って電気の通りやすさが変わることを使いました。1秒に144回読み、「なでる・かく・軽く触れる」を7人分をまとめた1つのモデルで82.4%見分けています（<a href="https://www.cs.ubc.ca/labs/spin/sites/default/files/local_pdfs/Conductive_fur_sensing_for_a_gesture-aware_furry_robot.pdf" target="_blank" rel="noopener">論文</a>）。</p><ul><li>10cm角、毛足が約3cmの毛皮の両端に、幅1cmの導電布を縫い付けます。この2本が、図の「センサ」の両足になります。</li><li>導電糸（10cmで約30Ω）を、毛足3cmと1cmの2段で、輪にして縫い込みます。3cmの段には、抵抗の大きい糸（10cmで1000Ω未満）も少し混ぜます。</li><li>糸の位置は正確でなくてよく、密度がそろっていれば動く、と書かれています。</li><li>論文の回路は5Vと1kΩです。アプリに届く値が上か下に張り付くときは、抵抗を変えてください。</li></ul><p>手ざわりを保ちながら感じやすくするには、試作して確かめる必要があります。</p></section>
+<section><h2>文字の決まり</h2><p>ほかの作品にも使えるように、どちらの機器も同じ決まりにしました。速さは115200、1行ごとに改行します。</p><table><tr><th>向き</th><th>例</th><th>意味</th></tr><tr><td>機器 → アプリ</td><td><code>s1:523</code></td><td>名前と値。名前は英字で始まる12文字まで。<code>s1:523,s2:410</code> のようにまとめても、数字だけでも読みます。</td></tr><tr><td>アプリ → 機器</td><td><code>m1:63</code></td><td>強さ 0〜100。変わったときと、続いている間に送ります。0.5秒届かなければ、機器が自分で止めます。</td></tr></table><p>MakeCode の「シリアル通信 名前と数値を書き出す」や、Arduino の <code>Serial.println(analogRead(A0))</code> だけの短いプログラムでも、値は届きます。</p></section>
+
+<section class="y"><h2>うまくいかないとき</h2><table><tr><th>ようす</th><th>確かめること</th></tr><tr><td>一覧に機器が出ない</td><td>ケーブルが充電専用でないか。「機器の設定」の「一覧に出てこないとき」を押すと、すべての機器が並びます。</td></tr><tr><td>つなげませんでした、と出る</td><td>Arduino IDE のシリアルモニタや、機器とつないだままの MakeCode を閉じます。</td></tr><tr><td>値が来ていません、と出る</td><td>上のプログラムが入っているか。</td></tr><tr><td>なでても反応しない</td><td>「届いている値」が動くか。動かなければセンサの線を、動くのに反応しなければ覚え直しか「感じやすさ」を試します。</td></tr><tr><td>弱い振動が出ない</td><td>「機器の設定」で「回り出す強さ」を上げます。</td></tr><tr><td>「USBでつなぐ」が使えない</td><td>パソコンの Chrome か Edge で開いているか（<a href="https://developer.chrome.com/docs/capabilities/serial" target="_blank" rel="noopener">対応しているブラウザ</a>）。</td></tr></table></section>
+<section><h2>まだ確かめていないこと</h2><p>このページの回路とプログラムは、資料とパソコン上の模擬で確かめたもので、実物ではまだ動かしていません。はじめて電源を入れるときは、モーターとICが熱くならないか、手で確かめてください。</p></section>
+</main><script>document.querySelectorAll(".code button").forEach(b=>b.onclick=async()=>{const p=document.getElementById(b.dataset.for);try{await navigator.clipboard.writeText(p.textContent);b.textContent="コピーしました";setTimeout(()=>b.textContent="コピー",1600)}catch(e){getSelection().selectAllChildren(p)}})</script></body></html>
