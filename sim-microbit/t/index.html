@@ -58,8 +58,8 @@ header h1,header nav{flex:none}
 #sim{grid-auto-rows:minmax(max-content,auto)}
 #sim::-webkit-scrollbar,#code::-webkit-scrollbar,pre::-webkit-scrollbar,dialog::-webkit-scrollbar{width:13px;height:13px}#sim::-webkit-scrollbar-thumb,#code::-webkit-scrollbar-thumb,pre::-webkit-scrollbar-thumb,dialog::-webkit-scrollbar-thumb{background:var(--ink);background-clip:padding-box;border:3px solid transparent;border-radius:7px}.big #sim::-webkit-scrollbar{height:8px}.big #sim::-webkit-scrollbar-thumb{border-width:1px}
 @media(min-width:1001px){body:not(.inside) #side{position:sticky;top:0;align-self:start;height:calc(100vh - 84px);min-height:560px}}
-.inside #code{flex:none;field-sizing:content}.inside #mon{flex:none;height:340px}
-@media(max-width:1000px){#code{flex:none;field-sizing:content}#mon{flex:none;height:340px}}
+#bad{flex:1 0 100%}.inside #code{flex:none;field-sizing:content}.inside .burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}.inside #mon{flex:none;height:340px}
+@media(max-width:1000px){.burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}#code{flex:none;field-sizing:content}#mon{flex:none;height:340px}}
 </style></head><body>
 <header><h1>模擬ボード<small>micro:bit のプログラム用　試作5.2</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
 <main>
@@ -73,7 +73,7 @@ header h1,header nav{flex:none}
  </div>
  <div id="side">
   <div class="tabs" role="tablist"><button role="tab" id="t-code" aria-controls="p-code" aria-selected="true">プログラム</button><button role="tab" id="t-mon" aria-controls="p-mon" aria-selected="false">シリアルモニタ</button></div>
-  <div id="p-code" class="pane" role="tabpanel" aria-labelledby="t-code"><div class="progs" id="progs"></div><p id="progsay"></p><div class="progs" id="flags"></div><div id="nums"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="プログラム"></textarea><ul id="bad" hidden></ul><div class="burn"><button class="btn small" id="burn">書きこむ</button><span id="burnsay" role="status"></span><button class="link" id="back" hidden>はじめの文に戻す</button><button class="btn small" id="copy">コピー</button></div></div>
+  <div id="p-code" class="pane" role="tabpanel" aria-labelledby="t-code"><div class="progs" id="progs"></div><p id="progsay"></p><div class="progs" id="flags"></div><div id="nums"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="プログラム"></textarea><div class="burn"><ul id="bad" hidden></ul><button class="btn small" id="burn">書きこむ</button><span id="burnsay" role="status"></span><button class="link" id="back" hidden>はじめの文に戻す</button><button class="btn small" id="copy">コピー</button></div></div>
   <div id="p-mon" class="pane" role="tabpanel" aria-labelledby="t-mon" hidden><div class="monhead"><button class="btn small" id="monon">開く</button><span id="monsay"></span><button class="link" id="monstop">止めて読む</button></div><pre id="mon" tabindex="0"></pre><form id="monsend"><input id="montext" autocomplete="off" aria-label="ボードに送る文字" value="o1:80"><button class="btn small">送る</button><label class="check"><input type="checkbox" id="monrep">送りつづける</label></form></div>
  </div>
 </section></main>
@@ -7206,7 +7206,7 @@ function goLine(n) { const t = $('#code'), L = t.value.split('\n'), a = L.slice(
   const m = el('div', { textContent: L.slice(0, n - 1).join('\n') + '\n.' }), g = getComputedStyle(t); m.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;font:${g.font};line-height:${g.lineHeight};width:${t.clientWidth - 24}px`; document.body.append(m); const y = m.offsetHeight - 80; m.remove(); // 折り返した行も数えた高さ
   t.scrollTop = Math.max(0, y); if (t.scrollHeight - t.clientHeight < 2) { const b = $('#sim'); b.scrollTop += t.getBoundingClientRect().top + y - b.getBoundingClientRect().top; } }
 const mark = () => { const d = $('#code').value !== burned; $('#burn').disabled = !d; $('#burn').classList.toggle('main', d); $('#back').hidden = $('#code').value === fit(PROG[C.prog]); if (d && $('#burnsay').textContent.startsWith('書きこみました')) $('#burnsay').textContent = ''; };
-const SAY = { app: 'ふだんはこちら。センサの値をCrossCueへ送り、CrossCueから届いた合図で出力を動かします。', solo: 'CrossCueなしで、ボードを振ると o1、A を押すと o2 が動きます。カメラ、マイク、覚えさせたふるまいは使えず、センサの値もCrossCueに届きません。' }, NAME = { app: 'CrossCueとつなぐ', solo: 'ひとりで動く' };
+const SAY = { app: 'ふだんはこちら。センサの値をCrossCueへ送り、CrossCueから届いた合図で出力を動かします。', solo: 'CrossCueとはつながらず、ボードを振ると o1、A を押すと o2 が動きます。カメラやマイク、覚えさせたふるまいは使えません。' }, NAME = { app: 'CrossCueとつなぐ', solo: 'ひとりで動く' };
 let old = null; async function same() { // つなぎ方のページのものが、あとから変わっていないか見くらべる。手元のファイルで開いたときなど、読めないときは何も言わない
   if (old === null && location.protocol.startsWith('http')) try { const r = await fetch('../guide.html', { cache: 'no-cache' }); if (r.ok) { const p = [...new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('pre')].map(e => e.textContent.trim()).find(s => s.includes('serial.redirectToUSB')); if (p) old = p.replace(/感覚変換アプリ/g, 'CrossCue') !== PROG.app.trim(); } } catch (e) { }
   if (old && C.prog === 'app') $('#progsay').textContent = SAY.app + '「つなぎ方」のページのプログラムは、このあと新しくなりました。ここにあるのは一つ前のものです。';
