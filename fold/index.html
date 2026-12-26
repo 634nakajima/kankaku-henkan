@@ -8463,8 +8463,8 @@ async function simAsked() {
   openDialog('pick', el('h2', { textContent: w.name + 'と一緒に使う' }), el('p', { textContent: '作品に「センサと機器」の機能を足して、模擬とつなぎます。どの作品で使いますか？' }), el('div', { className: 'row gap' }, go('新しい作品で使う', 'btn main', async () => { if (!await leaveWork()) return confirmLoss(); await blankWork(); await add(); }), go(`「${W.cur.name}」に足す`, 'btn', add)));
 }
 
-/* ---------- 前の形（模擬のページの中でアプリを開く形）と、スクリプトの試作ページでつくった作品を写す ---------- */
-const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), 'kankaku-henkan-script' + (SIM_TEST ? '-test' : '')], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
+/* ---------- 前の形（模擬のページの中でアプリを開く形）と、スクリプトと条件の試作ページでつくった作品を写す ---------- */
+const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), ...['kankaku-henkan-script', 'kankaku-henkan-cond'].map(n => n + (SIM_TEST ? '-test' : ''))], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
 async function oldSimRow(again) { // 元の作品は読むだけで、消したり変えたりしない
   if (!EXTRA || !SIM_HERE || !W.shelf || !indexedDB.databases) return null; const all = []; let done = []; try { done = JSON.parse(localStorage.getItem(SIM_DONE)) || []; } catch (e) { }
   try { const have = new Set((await indexedDB.databases()).map(d => d.name)); for (const n of SIM_OLD) if (have.has(n)) { const s = await Shelf.open(indexedDB, n); try { for (const m of await s.list()) if (!done.includes(m.id)) all.push([n, m]); } finally { s.db.close(); } } } catch (e) { console.warn(e); return null; } if (!all.length) return null;
@@ -8540,7 +8540,7 @@ function condTick() { // 毎コマ：条件が変わったところで、続い�
   const now = performance.now(); for (const n of document.querySelectorAll('[data-cond]')) { const c = S.cards.find(x => x.id === n.dataset.cond), t = c && c.only?.includes(n.dataset.on) && trig(n.dataset.on); if (!t) continue; const why = condLost(c, t), ok = !why && condHeld(t), s = why || (ok ? '満たしています' : '満たしていません'), e = n.querySelector('.condnow'); if (e.textContent !== s) e.textContent = s; n.classList.toggle('met', ok); n.classList.toggle('bad', !!why); n.classList.toggle('halt', !ok && now - (S.halt.get(c.id) ?? -1e9) < 600); }
 }
 /* ---------- 画面 ---------- */
-const condWord = t => t.kind === 'obj' ? 'が見えている間だけ' : t.how !== 'line' ? 'を感じている間だけ' : btnOf(t.line) ? `${t.line.ch} を${t.line.below ? '離している' : '押している'}間だけ` : `${t.line?.ch || ''} が線を${t.line?.below ? '下回っている' : '超えている'}間だけ`;
+const condWord = t => t.kind === 'obj' ? 'が見えている間だけ' : t.how !== 'line' ? 'を感じている間だけ' : (S.dev ? btnOf(t.line) : t.line?.btn) ? `${t.line.ch} を${t.line.below ? '離している' : '押している'}間だけ` : `${t.line?.ch || ''} が線を${t.line?.below ? '下回っている' : '超えている'}間だけ`;
 const condSlot = (c, i = c.only?.length || 0) => ({ id: c.id, get trig() { return c.only?.[i] ?? null; }, set trig(v) { const L = c.only ||= []; i = Math.min(i, L.length); L[i] = v; S.pass.delete(c.id); const t = trig(v); if (showAct(t) && t.type === undefined) t.type = 'keep'; } }); // 覚えさせる画面に渡す、カードの代わり。覚えたものが、きっかけでなく i 番目の条件に入る
 const condSlotOf = t => { const c = S.cards.find(c => c.only?.includes(t.id)); return c && condSlot(c, c.only.indexOf(t.id)); };
 const condFace = t => el('span', { className: 'condface' }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : icon('hand'));
