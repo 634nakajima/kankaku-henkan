@@ -7036,7 +7036,7 @@ function openDialog(cls, ...kids) { S.open?.stop(); const d = $('#dlg'); d.class
 /* ---------- 覚えさせる ---------- */
 function trigDialog(c, kind, asking) { // asking：消してよいか確かめている候補
   if (kind) return teach(c, null, kind); const t = trig(c.trig), pick = x => { S.players.get(c.id).stop(); c.trig = x.id; $('#dlg').close(); render(); }, again = ask => trigDialog(c, null, ask);
-  const d = openDialog('pick', el('h2', { textContent: 'きっかけ' }), el('div', { className: 'grid' }, ...S.trigs.map(x => trigItem(x, x === t, x === asking, pick, again)), ...(S.trigs.length ? [] : [el('p', { className: 'trg-ask', textContent: '覚えたきっかけは、まだありません。' })])), ...[undoBar(again)].filter(Boolean),
+  const d = openDialog('pick', el('h2', { textContent: 'きっかけ' }), el('div', { className: 'grid' }, ...listed().map(x => trigItem(x, x === t, x === asking, pick, again)), ...(listed().length ? [] : [el('p', { className: 'trg-ask', textContent: '覚えたきっかけは、まだありません。' })])), ...[undoBar(again)].filter(Boolean),
     touchPart(c, pick, () => trigDialog(c)), el('div', { className: 'row' }, t && !isTouch(t) ? el('button', { className: 'btn', onclick: () => teach(c, t, t.kind), textContent: t.kind === 'act' ? `「${t.name}」を調整する・例を足す` : `「${t.name}」の見本を足す` }) : null, t && t.kind !== 'act' ? el('button', { className: 'btn', onclick: () => teach(c, t, t.kind, 'none'), textContent: '「何もない状態」を覚え直す' }) : null, el('button', { className: 'btn', onclick: () => teach(c, null, 'obj') }, icon('eye'), '新しい物'), el('button', { className: 'btn', onclick: () => teach(c, null, 'snd') }, icon('ear'), '新しい音'), hasDev() ? el('button', { className: 'btn', onclick: () => teach(c, null, 'act') }, icon('hand'), '新しいふるまい') : null)); d.onclose = () => { if (d.open) return; d.onclose = null; undoToast(); }; (d.querySelector('.trg-ask .btn:not(.danger)') || d.querySelector('.undo .btn'))?.focus();
 }
 const SHOTS = 10, HITS = 4;
@@ -8564,10 +8564,10 @@ function condView(c, c1) {
   }), add); c1.append(box);
 }
 function condDialog(c, i = c.only?.length || 0) { // i 番目の条件を選ぶ。いまの数より大きければ、新しく足す
-  const now = trig(c.only?.[i]), T = trig(c.trig), rest = condsOf(c).filter(t => t !== now), set = id => { $('#dlg').close(); condSet(c, i, id); }, all = S.trigs.filter(t => t.id !== c.trig), can = all.filter(t => !brief(t)), no = can.filter(t => !rest.includes(t) && [T, ...rest].some(o => clash(o, t))), go = (txt, fn, ic) => { const b = el('button', { className: 'btn' }, ic ? icon(ic) : null, txt); b.onclick = fn; return b; }, q = L => L.map(t => `「${t.name}」`).join('');
+  const now = trig(c.only?.[i]), T = trig(c.trig), rest = condsOf(c).filter(t => t !== now), set = id => { $('#dlg').close(); condSet(c, i, id); }, all = S.trigs.filter(t => t.id !== c.trig), can = all.filter(t => !brief(t) && listed().includes(t)), no = can.filter(t => !rest.includes(t) && [T, ...rest].some(o => clash(o, t))), go = (txt, fn, ic) => { const b = el('button', { className: 'btn' }, ic ? icon(ic) : null, txt); b.onclick = fn; return b; }, q = L => L.map(t => `「${t.name}」`).join('');
   openDialog('pick conddlg', el('h2', { textContent: rest.length ? `条件 ${i + 1}つ目` : '条件' }), el('p', { textContent: rest.length ? `${q(rest)}と、ここで選んだものが、全部続いている間だけ反応します。` : `選んだものが続いている間だけ、${T ? `「${T.name}」` : 'きっかけ'}に反応します。` }),
     el('div', { className: 'grid' }, ...can.map(t => el('button', { className: 'tile' + (t === now ? ' sel' : ''), disabled: no.includes(t) || rest.includes(t), onclick: () => set(t.id) }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : el('span', { className: 'none' }, icon(actIcon(t))), el('b', { textContent: t.name }), el('small', { textContent: rest.includes(t) ? 'もう足しています' : condWord(t) }))), now ? el('button', { className: 'tile', onclick: () => set(null) }, el('span', { className: 'none', textContent: 'なし' }), el('b', { textContent: 'この条件を外す' })) : null, ...(can.length || now ? [] : [el('p', { className: 'trg-ask', textContent: '条件に使えるものは、まだありません。下のボタンで覚えさせます。' })])),
-    no.length ? el('p', { className: 'fine', textContent: `${q(no)}は、きっかけやほかの条件と同時に見分けられません。やってみせて覚えたつづくふるまいは、それぞれの「使う値」が重ならないように選ぶか、センサの線で決めると、いっしょに使えます。` }) : null, all.length > can.length ? el('p', { className: 'fine', textContent: '音と一瞬のふるまいは、続かないので選べません。' }) : null,
+    no.length ? el('p', { className: 'fine', textContent: `${q(no)}は、きっかけやほかの条件と同時に見分けられません。やってみせて覚えたつづくふるまいは、それぞれの「使う値」が重ならないように選ぶか、センサの線で決めると、いっしょに使えます。` }) : null, all.some(t => brief(t)) ? el('p', { className: 'fine', textContent: '音と一瞬のふるまいは、続かないので選べません。' }) : null,
     hasDev() && !touchWhy() ? el('div', { className: 'touchbox' }, el('h3', { textContent: 'スマホの操作' }), touchTiles(t => set(t.id), isTouch(now) ? now.touch : '', TOUCH_KEEP.filter(k => !(isTouch(T) && T.touch === k) && !rest.some(r => isTouch(r) && r.touch === k)))) : null, el('div', { className: 'row' }, now && !isTouch(now) ? go(now.kind === 'obj' ? `「${now.name}」の見本を足す` : `「${now.name}」を調整する`, () => teach(condSlot(c, i), now, now.kind)) : null, go('新しい物', () => teach(condSlot(c, i), null, 'obj'), 'eye'), hasDev() ? go('センサの線で決める', () => teach(condSlot(c, i), null, 'act', 'line'), 'hand') : null, hasDev() ? go('新しいふるまい', () => teach(condSlot(c, i), null, 'act', 'show'), 'hand') : null), hasDev() ? null : el('p', { className: 'fine', textContent: 'センサを条件にするときは、先に、画面の上の「拡張機能」で「センサと機器」を足します。' }));
 }
 /* ---------- 見本の作品：模擬micro:bitのセンサを組み合わせる ---------- */
@@ -8586,10 +8586,11 @@ DEMOS.push(['傾けている間だけ鳴る', 'ice', () => {
 //   覚えさせずに、きっかけの一覧から選べる。見分けるのはスマホのページ（phone の gest.js）で、アプリは「# g 種類 段階 強さ」の行を受け取るだけ。この行は、知らない版のアプリでは読みとばされる
 //   きっかけは { kind:'act', how:'touch', touch:'up', takes:[] }。同じ操作は、作品の中で1つを使い回す
 //   スワイプ、タップ、ダブルタップは一瞬。長押しとピンチは、している間つづく（条件「〜の間だけ」にも使える）。強さ：スワイプは速さ、ピンチは広げた（縮めた）長さ、ほかは100%
-const TOUCHES = { up: '上スワイプ', down: '下スワイプ', left: '左スワイプ', right: '右スワイプ', tap: 'タップ', dbl: 'ダブルタップ', hold: '長押し', open: 'ピンチ（広げる）', close: 'ピンチ（縮める）' }, TOUCH_KEEP = ['hold', 'open', 'close'], TOUCH_LOST = 450; // LOST：つづく操作の知らせが、これだけ（ミリ秒）途切れたら終わったとみなす
+const TOUCHES = { up: '上スワイプ', down: '下スワイプ', left: '左スワイプ', right: '右スワイプ', tap: 'タップ', dbl: 'ダブルタップ', hold: '長押し', open: 'ピンチアウト', close: 'ピンチイン' }, TOUCH_NOTE = { open: '（広げる）', close: '（縮める）' }, TOUCH_KEEP = ['hold', 'open', 'close'], TOUCH_LOST = 450; // LOST：つづく操作の知らせが、これだけ（ミリ秒）途切れたら終わったとみなす
 Object.assign(ICON, { up: 'M12 20V4M5 11l7-7 7 7', down: 'M12 4v16M5 13l7 7 7-7', left: 'M20 12H4M11 5l-7 7 7 7', right: 'M4 12h16M13 5l7 7-7 7', tap: 'M12 9a3 3 0 100 6 3 3 0 000-6z', dbl: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 4a8 8 0 100 16 8 8 0 000-16z', hold: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', open: 'M10 14l-6 6M4 14v6h6M14 10l6-6M20 10V4h-6', close: 'M4 20l6-6M4 14h6v6M20 4l-6 6M20 10h-6V4' });
 const isTouch = t => t?.how === 'touch', touchOne = t => isTouch(t) && !TOUCH_KEEP.includes(t.touch), actIcon = t => isTouch(t) && ICON[t.touch] ? t.touch : t.kind === 'act' ? 'hand' : 'ear';
-const touchTrig = k => { let t = S.trigs.find(x => isTouch(x) && x.touch === k); if (!t) S.trigs.push(t = { id: uid(), kind: 'act', name: TOUCHES[k], how: 'touch', touch: k, takes: [], sense: .5 }); return t; };
+const touchTrig = k => { S.trigs = S.trigs.filter(x => !isTouch(x) || x.touch === k || usersOf(x).length || condUsers(x).length); let t = S.trigs.find(x => isTouch(x) && x.touch === k); if (!t) S.trigs.push(t = { id: uid(), kind: 'act', name: TOUCHES[k], how: 'touch', touch: k, takes: [], sense: .5 }); return t; };
+const listed = () => hasDev() && !touchWhy() ? S.trigs.filter(t => !isTouch(t)) : S.trigs; // きっかけの一覧に出すもの。スマホとつながっている間は、操作は下の並びから選ぶ
 const touchWhy = () => { const D = S.dev; return !D?.handy ? 'スマホがつながっていません' : D.phone.info && !D.phone.info.gest ? 'スマホのページが古い版です' : ''; }; // 使えないわけ。使えるときは ''
 Object.assign(Device.prototype, {
   touched(s, t) { // スマホからの1行。操作の知らせなら受け取って true
@@ -8602,7 +8603,7 @@ Object.assign(Device.prototype, {
   },
 });
 function touchTiles(pick, sel, only = Object.keys(TOUCHES)) { // 選ぶボタンの並び
-  return el('div', { className: 'touches' }, ...only.map(k => { const b = el('button', { className: 'btn' + (sel === k ? ' main' : ''), onclick: () => pick(touchTrig(k)) }, icon(k), TOUCHES[k]); b.setAttribute('aria-pressed', sel === k); return b; }));
+  return el('div', { className: 'touches' }, ...only.map(k => { const b = el('button', { className: 'btn' + (sel === k ? ' main' : ''), onclick: () => pick(touchTrig(k)) }, icon(k), TOUCHES[k] + (TOUCH_NOTE[k] || '')); b.setAttribute('aria-pressed', sel === k); return b; }));
 }
 function touchPart(c, pick, back) { // きっかけを選ぶ画面の中の、スマホの操作。つながっていないときは、つなぐ入り口だけ
   if (!hasDev()) return null; const t = trig(c.trig), why = touchWhy(), go = (txt, fn) => el('button', { className: 'link', textContent: txt, onclick: fn });

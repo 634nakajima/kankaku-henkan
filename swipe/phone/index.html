@@ -157,7 +157,7 @@ class Gest { // tell(種類, 段階, 強さ)　段階：hit 一瞬、on 始ま�
   swipe(x, y, t, near, lift) { // 始めからのずれと、直前の動きが、同じ向きにそろっているか
     const S = this.start, a = this.trail[0], X = x - S.x, Y = y - S.y, dt = t - a.t, h = Math.abs(X) > Math.abs(Y), m = h ? X : Y, o = h ? Y : X; if (Math.abs(m) < near || Math.abs(m) < GEST.SIDE * Math.abs(o) || dt < 8) return false;
     if (!lift && this.gone && t - this.gone > GEST.LATE) { this.mode = 'done'; return false; } const v = (h ? x - a.x : y - a.y) / dt * Math.sign(m); if (lift ? t - S.t > GEST.SHORT : v < GEST.FAST) return false;
-    this.mode = 'done'; this.flush(); this.tell(h ? m > 0 ? 'right' : 'left' : m > 0 ? 'down' : 'up', 'hit', Math.round(100 * Math.min(1, .35 + .65 * Math.max(0, v - GEST.FAST) / 2.4))); return true;
+    this.mode = 'done'; this.flush(); this.tell(h ? m > 0 ? 'right' : 'left' : m > 0 ? 'down' : 'up', 'hit', Math.round(100 * Math.min(1, .45 + .55 * Math.max(0, v - GEST.FAST) / 1.6))); return true;
   }
   pinch() { // 2本の知らせは1本ずつ届く。そろうか、少し待ってから（tick）見る。片方だけ新しいまま見ると、2本で同じ向きに動かしたときに、間が変わったように見える
     for (const f of this.F.values()) f.new = false; this.dirty = null; const d = this.span(), B = this.base, L = this.live?.k; if (L) { const open = L === 'open'; this.top = open ? Math.max(this.top, d) : Math.min(this.top, d); if (open ? this.top - d > GEST.SPREAD && this.top / d > GEST.RATE : d - this.top > GEST.SPREAD && d / this.top > GEST.RATE) { const top = this.top; this.end(); this.base = top; return this.pinch(); } return this.live.s = this.size(d); }
@@ -210,7 +210,7 @@ async function ask() { // iPhone は、ボタンを押したその時にだけ�
 async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) { lock = null; } } const sleepy = () => { lock?.release?.().catch(() => 0); lock = null; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.cancel(); S.liftAll(); quiet(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
 /* 定番操作：見分けたら、値の行と同じ道で「# g 種類 段階 強さ」を送る。直前の2行も毎回添えるので、1〜2回届かなくても抜けない */
-const GNAME = { up: '上スワイプ', down: '下スワイプ', left: '左スワイプ', right: '右スワイプ', tap: 'タップ', dbl: 'ダブルタップ', hold: '長押し', open: '広げる', close: '縮める' }; let didAt = -1e9, liveAt = 0;
+const GNAME = { up: '上スワイプ', down: '下スワイプ', left: '左スワイプ', right: '右スワイプ', tap: 'タップ', dbl: 'ダブルタップ', hold: '長押し', open: 'ピンチアウト', close: 'ピンチイン' }; let didAt = -1e9, liveAt = 0;
 const Q = new Gest((k, p, s) => { if (G.state === 'on') G.row(`# g ${k} ${p} ${s}`); if (p !== 'off') { didAt = liveAt = nowT(); $('#did').textContent = GNAME[k]; $('#did').hidden = false; } });
 const wish = L => { Q.set(L.includes('dbl')); $('#padname').hidden = !!L.length; $('#padnote').textContent = L.length ? L.map(k => GNAME[k]).join('、') : '画面のどこをさわっても、場所が伝わります。'; };
 setInterval(() => { const t = nowT(); Q.tick(t); if (Q.live) { didAt = t; if (t - liveAt >= 80) { liveAt = t; if (G.state === 'on') G.row(`# g ${Q.live.k} up ${Q.live.s}`); } } else if (t - didAt > 700 && !$('#did').hidden) $('#did').hidden = true; }, 8); // 続く操作は、終わるまで知らせ続ける。途切れたら、パソコンの側で終わりにする
