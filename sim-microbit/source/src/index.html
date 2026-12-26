@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬ボード：micro:bit のプログラム用（試作5.1）</title>
+<title>模擬ボード：micro:bit のプログラム用（試作5.2）</title>
 <meta name="description" content="micro:bit 用のプログラムを、画面の中のボードで動かします。傾きやボタンの値が出て、合図で「強さ」や「入/切」、サーボ、ステッピングモーター、LED、NeoPixelが動きます。CrossCueと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬ボード<small>micro:bit のプログラム用　試作5.1</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
+<header><h1>模擬ボード<small>micro:bit のプログラム用　試作5.2</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
 <main>
 <section id="sim">
  <div id="bench"><svg id="wires" aria-hidden="true"></svg>
+  <div id="clash" role="status" hidden><p>「ひとりで動く」プログラムなので、CrossCueとやり取りできません。<span>センサの値も届きません。</span></p><button class="btn small main" id="swap">「CrossCueとつなぐ」に切り替える</button></div>
   <div id="board"><div class="col" id="ins" aria-label="端子につなぐセンサ"></div>
    <div id="tiltbox"><div id="tilt" tabindex="0" aria-label="ボード。引くと傾き、すばやく動かすと振れます。矢印キーでも傾きます"></div><p id="boardsay"></p></div>
    <div class="col"><div class="part lev" id="lightc"><div class="ph"><b>明るさ</b><b class="val" id="lightv"></b></div><input type="range" id="light" min="0" max="1" step=".001" aria-label="明るさ"></div><div class="part lev" id="soundc"><div class="ph"><b>まわりの音</b><b class="val" id="soundv"></b></div><input type="range" id="sound" min="0" max="1" step=".001" aria-label="まわりの音の大きさ"></div></div></div>
@@ -15,12 +16,12 @@
  </div>
  <div id="side">
   <div class="tabs" role="tablist"><button role="tab" id="t-code" aria-controls="p-code" aria-selected="true">プログラム</button><button role="tab" id="t-mon" aria-controls="p-mon" aria-selected="false">シリアルモニタ</button></div>
-  <div id="p-code" class="pane" role="tabpanel" aria-labelledby="t-code"><div class="progs" id="progs"></div><p id="progsay"></p><div class="progs" id="flags"></div><div id="nums"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="プログラム"></textarea><ul id="bad" hidden></ul><div class="burn"><button class="btn small" id="burn">書きこむ</button><span id="burnsay" role="status"></span><button class="link" id="back" hidden>はじめの文に戻す</button><button class="btn small" id="copy">コピー</button></div></div>
+  <div id="p-code" class="pane" role="tabpanel" aria-labelledby="t-code"><div class="progs" id="progs"></div><p id="progsay"></p><div class="progs" id="flags"></div><div id="nums"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="プログラム"></textarea><div class="burn"><ul id="bad" hidden></ul><button class="btn small" id="burn">書きこむ</button><span id="burnsay" role="status"></span><button class="link" id="back" hidden>はじめの文に戻す</button><button class="btn small" id="copy">コピー</button></div></div>
   <div id="p-mon" class="pane" role="tabpanel" aria-labelledby="t-mon" hidden><div class="monhead"><button class="btn small" id="monon">開く</button><span id="monsay"></span><button class="link" id="monstop">止めて読む</button></div><pre id="mon" tabindex="0"></pre><form id="monsend"><input id="montext" autocomplete="off" aria-label="ボードに送る文字" value="o1:80"><button class="btn small">送る</button><label class="check"><input type="checkbox" id="monrep">送りつづける</label></form></div>
  </div>
 </section></main>
 <dialog id="wire"><h2 id="wireh" tabindex="-1"></h2><div id="wirebody"></div><p class="foot"><a href="../guide.html" target="_blank">センサのつなぎ方と、ほかの説明</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
-<dialog id="help"><h2 tabindex="-1">使い方<small>模擬ボード 試作5.1</small></h2>
+<dialog id="help"><h2 tabindex="-1">使い方<small>模擬ボード 試作5.2</small></h2>
 <ol><li>ボードを引くと傾き、すばやく左右に動かすと振れます。ボタンは押している間だけ効きます。キーボードの A と B、ボードを選んでからの矢印キーでも動きます。</li><li class="within">CrossCueとは、もうつながっています。ボードの上の USB の差し込み口を押すと、抜き挿しを試せます。</li><li class="alone">CrossCueと組み合わせるときは、CrossCueの左下の「機器をつなぐ」で「模擬micro:bit」を選びます。このページの「CrossCueと一緒に使う」からも、同じ形で始められます。模擬は、CrossCueの横か下の小窓で動きます。</li><li>「下に小さく」にすると、センサと出力だけの帯になります。「横に広げる」では、線のつながり、プログラム、シリアルモニタも使えます。</li><li>あとは実物と同じです。CrossCueでふるまいを覚えさせ、ボードや「手の動き」で反応を試します。振動モーターの震えもボードに響かせるときは、CrossCueの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>送る値や部品を変えると、プログラムの上のほうの表が書きかわります。</li></ol>
 <h3>プログラムを書きかえる</h3><p>MakeCode の JavaScript と同じ書き方です。文を直して「書きこむ」を押すと、このページの中で組み立てて、すぐ動きます。文は外に送りません。「コピー」したものは、MakeCode（makecode.microbit.org）の JavaScript に貼ると、実物に書きこめます。使える拡張機能は servo と neopixel です。</p>
 <h3>出力の分け方</h3><p>模擬Arduinoと同じく、部品の名前ではなく、ボードが出す信号の種類で選びます。</p><ul><li><b>強さ（PWM）</b>：0〜100の強さ。振動モーター、DCモーター、ペルチェなど。</li><li><b>入/切</b>：50以上で入。リレー、SSR、電磁弁など。</li><li><b>サーボ、ステッピング、LED</b>：それぞれの動きが見えます。</li><li><b>NeoPixel</b>：1粒ずつ色を変えられるテープ。送られた色と粒の数のとおりに光ります。使えるのは1本です。</li></ul><p>「強さ」と「入/切」の先につなぐドライバと電源は、部品に合わせて用意してください。DCモーターの逆回転と、ペルチェの温めると冷やすの切り替えには、まだ対応していません。</p>
