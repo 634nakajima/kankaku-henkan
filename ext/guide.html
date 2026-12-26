@@ -75,6 +75,7 @@ basic.forever(function () {
 const int SENSOR[] = {A0, A1};
 const int MOTOR[] = {5, 6};        // PWM（～の印）が使えるピン
 const int N = 2;
+const int EVERY = 10;              // 何ミリ秒ごとに送るか（Tinkercad では 200 にする）
 
 int power[N];
 unsigned long lastWord = 0, nextSend = 0;
@@ -123,7 +124,7 @@ void loop() {
   }
 
   if ((long)(millis() - nextSend) &gt;= 0) {
-    nextSend = millis() + 10;
+    nextSend = millis() + EVERY;
     for (int i = 0; i &lt; N; i++) {
       long sum = 0;                // 4回読んで平均し、細かい雑音をならす
       for (int k = 0; k &lt; 4; k++) sum += analogRead(SENSOR[i]);
