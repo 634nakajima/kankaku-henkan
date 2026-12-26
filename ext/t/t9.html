@@ -5483,8 +5483,8 @@ function makeRoom(ctx, sec = 3.2) { // すーっ の余韻用の響き
 }
 const curve = (dur, f, hz = 250) => { const n = Math.max(2, Math.ceil(dur * hz)); return Float32Array.from({ length: n }, (_, i) => f(i / (n - 1) * dur)); };
 // 1回ぶんの音を鳴らす。戻り値 {off(when), push(hit), kill()}
-function playMove(ctx, out, room, buf, move, at, { power, speed, hit }) {
-  if (isNew(move)) return playNew(ctx, out, buf, move, at, { power, speed, hit });
+function playMove(ctx, out, room, buf, move, at, { power, speed, hit, again }) {
+  if (isNew(move)) return playNew(ctx, out, buf, move, at, { power, speed, hit, again });
   const p = clamp(power), loud = mix(.35, 1, hit), src = ctx.createBufferSource(), g = ctx.createGain(), k = ctx.createGain(), lp = ctx.createBiquadFilter(), eq = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.Q.value = .8; eq.type = 'peaking'; eq.Q.value = 2.5; src.connect(eq).connect(lp).connect(g).connect(k).connect(out); // g：決まった形の音量変化だけ　k：あとからの強弱・止める操作だけ（同じ所に重ねて予約するとエラーになるため分ける）
   const drive = clamp(p * mix(.6, 1.15, hit)); let ended = false, end = Infinity;
@@ -5579,8 +5579,8 @@ function chimes(ctx, speed, loop) { // きらきらの高い音だけを並べ�
 const level = (buf, cv) => { const x = monoOf(buf); let a = 1e-6, b = 1e-6; for (let i = 0; i < x.length; i += 7) { const y = cv[clamp(Math.round((x[i] + 1) * 512), 0, 1024)]; a += x[i] * x[i]; b += y * y; } return Math.min(1, 1.5 * Math.sqrt(a / b)); }; // 荒らしても、もとの素材と同じくらいの大きさに聞こえるように
 const gritty = p => Float32Array.from({ length: 1025 }, (_, i) => { const x = i / 512 - 1, k = 1 + p * 7, s = mix(40, 7, p), y = Math.tanh(x * k) / Math.tanh(k); return mix(y, Math.round(y * s) / s, .75); });
 
-function playNew(ctx, out, buf, move, at, { power, speed, hit }) {
-  const p = clamp(power), loud = move === 'none' ? .85 : mix(.35, 1, hit), drive = clamp(p * mix(.6, 1.15, hit)), subs = [], g = ctx.createGain(), k = ctx.createGain(), src = ctx.createBufferSource(); g.connect(k).connect(out); // g：決まった形　k：あとからの操作だけ
+function playNew(ctx, out, buf, move, at, { power, speed, hit, again }) {
+  const p = clamp(power), loud = move === 'none' ? .85 * (again ? mix(.35, 1, hit) : 1) : mix(.35, 1, hit), drive = clamp(p * mix(.6, 1.15, hit)), subs = [], g = ctx.createGain(), k = ctx.createGain(), src = ctx.createBufferSource(); g.connect(k).connect(out); // g：決まった形　k：あとからの操作だけ
   const lfo = (b, param, depth) => { const s = ctx.createBufferSource(), d = ctx.createGain(); s.buffer = b; s.loop = true; d.gain.value = depth; s.connect(d).connect(param); s.start(at); subs.push(s); return d.gain; };
   const play = (b, loop, to) => { src.buffer = b; src.loop = !!loop; if (loop && b !== buf && loop !== 'all') { src.loopStart = Math.min(1, b.duration * .3); src.loopEnd = b.duration - .05; } subs.push(src); src.connect(to); };
   const rise = sec => { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + sec); };
@@ -5750,7 +5750,8 @@ class Player {
     const { ctx, out } = this.env; if (this.gain?.context !== ctx) { this.gain = ctx.createGain(); this.gain.gain.value = this.lv = this.vol; this.gain.connect(out); } const v = this.vol; if (v !== this.lv) { this.lv = v; this.gain.gain.setTargetAtTime(v, ctx.currentTime, this.c.on === false ? .5 : .03); } return this.gain; }
   get vol() { return this.c.on === false ? 0 : volOf(this.c); } // 無効のカードは鳴らさない（鳴っている途中なら、余韻を残して消える）
   get lag() { const c = this.env.ctx; return (c.outputLatency || c.baseLatency || .02); }
-  hitOf(s) { return this.c.follow ? mix(.3, 1, s) : .75; }
+  get again() { return this.c.move === 'none' && !!this.c.again; } // エフェクトなしのまま、振るたびに音を頭から鳴らし直す
+  hitOf(s) { return this.c.follow || this.again ? mix(.3, 1, s) : .75; }
   // 組（絵と音の1そろい）を何組か持つカードは、反応のたびに1組を選び、最後まで1回出す。ふるまいが続いていれば、終わってから次の組へ
   get many() { return !!(this.c.many && this.c.set?.length); }
   get picId() { return this.many ? this.now?.pic : this.c.pic; }
@@ -5782,11 +5783,11 @@ class Player {
     const a = this.env.sound(this.sndId); if (!a) return;
     this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= 3) this.voices.shift().kill(t);
     if (isNew(this.c.move)) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
-    const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h }); v.until = t + 30; this.voices.push(v); this.env.onPlay && this.env.onPlay();
+    const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again }); v.until = t + 30; this.voices.push(v); this.env.onPlay && this.env.onPlay();
   }
   hold(s, shake) { // 反応している間。shake: 振った瞬間
     this.level += (this.hitOf(s) - this.level) * .2; const t = this.env.ctx.currentTime; this.offAt = t;
-    if (this.c.follow && shake && this.c.move === 'poyon') this.kick(t + .005, this.hitOf(s)); else if (this.c.follow) this.voices.forEach(v => v.push(s));
+    if (shake && (this.again || this.c.follow && this.c.move === 'poyon')) this.kick(t + .005, this.hitOf(s)); else if (this.c.follow) this.voices.forEach(v => v.push(s));
   }
   ease() { if (!this.on) return; this.on = false; const t = this.env.ctx.currentTime; this.offAt = t; this.voices.forEach(v => v.off(t)); }
   stop() { this.on = false; this.run = null; this.want = false; this.vk = 0; const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; this.kicks = []; this.vis = 0; this.offAt = -1e9; }
@@ -6295,10 +6296,10 @@ function cardView(c) {
   const tile = (k, m, empty) => el('button', { className: 'tile ' + k, onclick: () => matDialog(c, k) }, m ? el('img', { src: m.thumb, alt: '' }) : el('span', { className: 'none', textContent: 'なし' }), el('small', { textContent: m ? m.name : empty }));
   const c2 = el('div', { className: 'cell c2' }, tile('pic', mat(c.pic), '絵・動画'), tile('snd', mat(c.snd), '音'), maxKnob(c, 'pic', () => test()), maxKnob(c, 'snd', () => test()), el('span', { className: 'ga', textContent: 'が' })); if (hasDev()) extMats(c, c2, p, upd, () => test());
   const range = (k, label, lo, hi) => { const i = el('input', { type: 'range', min: 0, max: 1, step: .01, value: c[k] }); i.setAttribute('aria-label', label); i.oninput = () => { c[k] = +i.value; }; i.onchange = () => p.kick && test(); return el('label', { className: 'range' }, el('span', { textContent: label }), i); };
-  const test = () => { if (c.on === false) return; S.ctx.resume(); p.stop(); p.fire(.75); setTimeout(() => p.release(), c.move === 'poyon' ? 350 : 1400); };
+  const test = () => { if (c.on === false) return; S.ctx.resume(); p.stop(); p.fire(.75); setTimeout(() => p.release(), c.move === 'poyon' ? 350 : 1400); if (p.again) [[450, .35], [900, 1]].forEach(([ms, s]) => setTimeout(() => p.on && p.again && p.hold(s, true), ms)); };
   const words = el('div', { className: 'words' }, ...Object.entries(MOVES).map(([k, m]) => { const b = el('button', { className: 'word w-' + k + (c.move === k ? ' sel' : ''), textContent: m.name.replace('トなし', 'ト\u200bなし') }); b.onclick = () => { p.stop(); c.move = k; upd(); setTimeout(test); }; b.setAttribute('aria-pressed', c.move === k); return b; }));
-  const f = el('input', { type: 'checkbox', checked: c.follow }); f.onchange = () => c.follow = f.checked;
-  const c3 = el('div', { className: 'cell c3' }, words, c.move === 'none' ? el('p', { className: 'asis', textContent: '絵も音も、そのまま出します。音が終わるまで消えません。' }) : el('div', { className: 'knobs' }, range('power', 'つよさ'), range('speed', 'はやさ'), el('label', { className: 'follow' }, f, el('span', { textContent: t?.kind === 'snd' ? '鳴らす強さに合わせる' : t?.kind === 'act' ? 'ふるまいの強さに合わせる' : t ? '振る強さに合わせる' : 'きっかけの強さに合わせる' }))), el('button', { className: 'try', onclick: test, disabled: c.on === false, title: 'きっかけなしで、いまの動きを見る' }, icon('play'), 'ためす'));
+  const none = c.move === 'none', f = el('input', { type: 'checkbox', checked: none ? !!c.again : c.follow }), fit = el('label', { className: 'follow' }, f, el('span', { textContent: t?.kind === 'snd' ? '鳴らす強さに合わせる' : t?.kind === 'act' ? 'ふるまいの強さに合わせる' : t ? '振る強さに合わせる' : 'きっかけの強さに合わせる' })); f.onchange = () => { if (!none) return c.follow = f.checked; if (f.checked) c.again = true; else delete c.again; upd().querySelector('.follow input[aria-describedby]').focus(); setTimeout(test); }; // 前の作品の「エフェクトなし」は、チェックなしで開く
+  const c3 = el('div', { className: 'cell c3' }, words, none ? el('div', { className: 'knobs' }, el('p', { className: 'asis', id: 'as' + c.id, textContent: c.again ? `絵も音も、そのまま出します。${t?.kind === 'snd' ? '鳴らす' : t?.kind === 'act' ? '反応する' : t ? '振る' : '反応する'}たびに、音を頭から鳴らし直します。` : '絵も音も、そのまま出します。音が終わるまで消えません。' }), (f.setAttribute('aria-describedby', 'as' + c.id), fit)) : el('div', { className: 'knobs' }, range('power', 'つよさ'), range('speed', 'はやさ'), fit), el('button', { className: 'try', onclick: test, disabled: c.on === false, title: 'きっかけなしで、いまの動きを見る' }, icon('play'), 'ためす'));
   a.append(c1, c2, c3); if (S.cards.length > 1) a.append(el('button', { className: 'del', title: 'このカードを消す', onclick: () => { p.stop(); S.cards = S.cards.filter(x => x !== c); S.players.delete(c.id); render(); } }, icon('x')));
   a.ondragover = e => { e.preventDefault(); a.classList.add('drop'); }; a.ondragleave = () => a.classList.remove('drop'); a.ondrop = async e => { e.preventDefault(); e.stopPropagation(); a.classList.remove('drop'); if (c.many) await dropPairs(c, e.dataTransfer.files); else for (const f of e.dataTransfer.files) { const m = await importFile(f); if (m) c[m.kind] = m.id; } upd(); };
   return a;

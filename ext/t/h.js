@@ -40,7 +40,7 @@ class Sim{constructor(names,hz=50){this.names=names;this.w=new WX.World(names);t
  yank(){this.gone=true;clearInterval(this.tm);try{this.c.error(new Error('lost'))}catch(e){}const e=new Event('disconnect');Object.defineProperty(e,'target',{value:this});SER.L.disconnect?.forEach(f=>f(e))}
  back(){this.gone=false;const e=new Event('connect');Object.defineProperty(e,'target',{value:this});SER.L.connect?.forEach(f=>f(e))}}
 const SER=H.ser={L:{},ports:[],next:null,addEventListener(k,f){(this.L[k]||=[]).push(f)},async requestPort(){if(!this.next)throw Object.assign(Error('x'),{name:'NotFoundError'});if(!this.ports.includes(this.next))this.ports.push(this.next);return this.next},async getPorts(){return this.ports}};
-H.serial=()=>Object.defineProperty(navigator,'serial',{value:SER,configurable:true});H.Sim=Sim;H.WX=WX;
+document.addEventListener('visibilitychange',()=>L.push('--'+document.visibilityState));H.serial=()=>Object.defineProperty(navigator,'serial',{value:SER,configurable:true});H.Sim=Sim;H.WX=WX;
 // ---- つもりの機器での試験
 H.drag=async(cv,moves,ms=30)=>{const r=cv.getBoundingClientRect(),P=(k,x,y)=>cv.dispatchEvent(new PointerEvent(k,{clientX:r.left+r.width/2+x,clientY:r.top+r.height*.45+y,pointerId:1,bubbles:true}));P('pointerdown',0,0);for(const[x,y]of moves){P('pointermove',x,y);await z(ms)}P('pointerup',0,0)};
 H.wave=(sec,A,f)=>Array.from({length:Math.round(sec*33)},(_,i)=>[A*Math.sin(6.283*f*i/33),A*.2*Math.cos(6.283*f*i/33)]);
@@ -63,4 +63,20 @@ H.usbTest=async(names=['s1','t1','ax','ay','az','gx','gy','gz','x9'],acts=['こ�
  sim.mute=true;await z(2200);ok('値が来なくなったら知らせる',$('#devname').textContent.includes('値が来て'),$('#devname').textContent);sim.mute=false;await z(700);ok('戻る',S.dev.alive);
  const w=JSON.parse(JSON.stringify(await saveWork()));ok('保存の印',w.app==='kankaku-henkan-ext',w.app+' '+(JSON.stringify(w).length/1000|0)+'KB');await loadWork(w);await z(2500);H.ev=[];sim.do(acts[0],me());await z(1500);sim.do(null);await z(1500);ok('開き直しても反応',H.ev.some(x=>x[1]==='on'&&x[2]===acts[0]),H.names());
  S.cards[1].on=true;show(true);await z(1500);H.ev=[];sim.do('たたく',me());await z(400);ok('見せる画面でも反応',H.ev.some(x=>x[2]==='たたく'),H.names());await z(1200);sim.do(null);show(false);await z(800);S.dev.zero();ok('エラーなし',!H.err.length,H.err.join('|').slice(0,500))}catch(e){L.push('失敗 '+e.stack)}L.push('おわり')};
+
+// 「エフェクトなし」の鳴らし直し
+H.againTest=async()=>{try{await H.start();await z(500);const c=S.cards[0],p=()=>S.players.get(c.id),card=()=>document.querySelectorAll('.card:not(.fix)')[0];
+ const an=()=>{const g=p().bus;if(!H.an||H.an.of!==g){H.an=S.ctx.createAnalyser();H.an.fftSize=2048;H.an.of=g;g.connect(H.an)}return H.an},lev=()=>{const x=new Float32Array(2048);an().getFloatTimeDomainData(x);let m=0,j=0;for(let i=0;i<2048;i++){m=Math.max(m,Math.abs(x[i]));if(i)j=Math.max(j,Math.abs(x[i]-x[i-1]))}return[m,j]};
+ const peak=async ms=>{const t=performance.now();let m=0,j=0;while(performance.now()-t<ms){const[a,b]=lev();m=Math.max(m,a);j=Math.max(j,b);await z(10)}return[m,j]};
+ c.move='none';c.pic='mochi';c.snd='breeze';render();await S.ctx.resume();const F=()=>card().querySelector('.follow input[aria-describedby]');ok('チェックが出て、はじめはオフ',F()&&!F().checked&&!('again'in c),card().querySelector('.knobs').textContent);
+ S.trigs.push({id:'q1',kind:'obj',name:'物',shots:[],clips:[]});c.trig='q1';render();const J=S.mats.find(m=>m.id==='breeze').buf.duration;
+ let n=0;const op=playMove;playMove=function(...a){H.pl.push({t:+a[6].toFixed(3),...a[7]});return op.apply(this,a)};H.pl=[];p().stop();await z(300);
+ signal('on','q1',.5);let q=await peak(400);for(let i=0;i<3;i++){signal('hold','q1',1,true);await z(300)}signal('off','q1',0);ok('オフなら1回だけ',H.pl.length===1&&p().voices.length===1,H.pl.length+'回');p().stop();await z(400);const offPeak=(signal('on','q1',1),await peak(700))[0];signal('off','q1');p().stop();await z(400);
+ F().click();await z(1700);ok('オンにできる',c.again===true&&F().checked&&document.activeElement===F(),card().querySelector('.asis').textContent);p().stop();await z(400);
+ H.pl=[];signal('on','q1',0);const w=await peak(700);signal('hold','q1',1,true);const s=await peak(700);signal('hold','q1',.5,false);await z(200);const n1=H.pl.length;signal('hold','q1',.4,true);const m=await peak(500);ok('振るたびに鳴らし直す',n1===2&&H.pl.length===3,H.pl.map(x=>x.hit.toFixed(2)).join(','));ok('強さは音量に効く',w[0]<s[0]*.75&&s[0]<=offPeak*1.12,'弱'+w[0].toFixed(3)+' 強'+s[0].toFixed(3)+' 中'+m[0].toFixed(3)+' オフのとき'+offPeak.toFixed(3));ok('つなぎ目の段差',Math.max(s[1],m[1])<.12,'隣の点との差 '+s[1].toFixed(3)+' / '+m[1].toFixed(3));
+ const L1=p().layer(.016);ok('絵は動かさずに出したまま',L1&&L1.move==='none'&&p().vis>.9);signal('off','q1');await z(600);ok('止めても、最後の1回は終わりまで鳴る',p().vis>.9&&lev()[0]>.0005,'音の長さ'+J.toFixed(1)+'s');
+ c.sndMax=.5;p().stop();await z(400);signal('on','q1',1);const h=await peak(700);signal('off','q1');ok('音量の上限を超えない',h[0]<s[0]*.45,h[0].toFixed(3));c.sndMax=1;p().stop();
+ for(let k=0;k<8;k++){signal(k?'hold':'on','q1',Math.random(),true);await z(90)}const f=await peak(200);ok('速く振っても重ならない',f[0]<=offPeak*1.2&&p().voices.length<=3,f[0].toFixed(3));signal('off','q1');p().stop();
+ const o=JSON.parse(JSON.stringify(await saveWork()));o.trigs=[];ok('保存に残る',o.cards[0].again===true);await loadWork(o);ok('開いても残る',S.cards[0].again===true);delete o.cards[0].again;o.cards[0].follow=true;await loadWork(o);ok('前の版の作品はチェックなしで開く',!S.cards[0].again&&!document.querySelector('.follow input[aria-describedby]').checked);
+ S.cards[0].move='poyon';render();ok('ほかの動き方のチェックは今までどおり',document.querySelectorAll('.card:not(.fix) .follow input')[0].checked);ok('エラーなし',!H.err.length,H.err.join('|'))}catch(e){L.push('失敗 '+e.stack)}L.push('おわり')};
 })();
