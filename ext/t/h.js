@@ -40,7 +40,7 @@ class Sim{constructor(names,hz=50){this.names=names;this.w=new WX.World(names);t
  yank(){this.gone=true;clearInterval(this.tm);try{this.c.error(new Error('lost'))}catch(e){}const e=new Event('disconnect');Object.defineProperty(e,'target',{value:this});SER.L.disconnect?.forEach(f=>f(e))}
  back(){this.gone=false;const e=new Event('connect');Object.defineProperty(e,'target',{value:this});SER.L.connect?.forEach(f=>f(e))}}
 const SER=H.ser={L:{},ports:[],next:null,addEventListener(k,f){(this.L[k]||=[]).push(f)},async requestPort(){if(!this.next)throw Object.assign(Error('x'),{name:'NotFoundError'});if(!this.ports.includes(this.next))this.ports.push(this.next);return this.next},async getPorts(){return this.ports}};
-document.addEventListener('visibilitychange',()=>L.push('--'+document.visibilityState));H.serial=()=>Object.defineProperty(navigator,'serial',{value:SER,configurable:true});H.Sim=Sim;H.WX=WX;
+document.addEventListener('visibilitychange',()=>L.push('--'+document.visibilityState));H.serial=()=>(localStorage.removeItem('kankaku-henkan-test/serial'),Object.defineProperty)(navigator,'serial',{value:SER,configurable:true});H.Sim=Sim;H.WX=WX;
 // ---- つもりの機器での試験
 H.drag=async(cv,moves,ms=30)=>{const r=cv.getBoundingClientRect(),P=(k,x,y)=>cv.dispatchEvent(new PointerEvent(k,{clientX:r.left+r.width/2+x,clientY:r.top+r.height*.45+y,pointerId:1,bubbles:true}));P('pointerdown',0,0);for(const[x,y]of moves){P('pointermove',x,y);await z(ms)}P('pointerup',0,0)};
 H.wave=(sec,A,f)=>Array.from({length:Math.round(sec*33)},(_,i)=>[A*Math.sin(6.283*f*i/33),A*.2*Math.cos(6.283*f*i/33)]);
