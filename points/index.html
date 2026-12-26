@@ -6481,7 +6481,7 @@ class Player {
   look(dt) { // 絵の状態。何も見えないときは null
     const c = this.c, t = this.env.ctx.currentTime - this.lag, once = ownOnce(c), T = once ? .15 : tailOf(c), m = this.env.picture(this.picId), last = this.kicks.length ? this.kicks.at(-1).t : -1e9; if (!m) return null;
     const max = picOf(c), least = isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : c.move === 'torori' ? mix(4.5, 1.3, c.speed) : suuRise(c.speed) * 1.3, show = c.on !== false && (once ? this.kicks.length > 0 && t - last < ownLen(c.own, c.speed) : this.on || t - (isNew(c.move) ? last : this.t0) < least && this.kicks.length > 0);
-    const target = show ? 1 : 0; this.vis += target > this.vis ? (target - this.vis) * Math.min(1, dt / (c.move === 'poyon' || c.move === 'own' || c.move === 'none' || c.move === 'furu' || c.move === 'bara' || c.move === 'kira' || c.move === 'zara' ? .025 : c.move === 'fuwa' ? .3 : .12)) : -Math.min(this.vis, dt / T);
+    const target = show ? 1 : 0; this.vis += target > this.vis ? (target - this.vis) * Math.min(1, dt / (c.move === 'poyon' || c.move === 'own' || c.move === 'none' || c.move === 'furu' || c.move === 'bara' || c.move === 'kira' || c.move === 'zara' ? .025 : c.move === 'fuwa' ? .3 : .12)) : -Math.min(this.vis, dt / (show ? tailOf(c) : T)); // 出ている間は下がりも、もとの速さのまま（短い余韻で割ると、1コマおきに暗くなる）
     if (this.vis < .003) { this.vis = 0; if (!this.on) this.kicks.length = 0; return null; }
     this.flow += dt * mix(.35, 2.6, c.speed) * (c.follow ? mix(.4, 2.2, this.level) : 1);
     if (c.move === 'own') return ownLayer(this, m, t, max);
