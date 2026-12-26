@@ -20,7 +20,7 @@
   <div id="p-mon" class="pane" role="tabpanel" aria-labelledby="t-mon" hidden><div class="monhead"><button class="btn small" id="monon">開く</button><span id="monsay"></span><button class="link" id="monstop">止めて読む</button></div><pre id="mon" tabindex="0"></pre><form id="monsend"><input id="montext" autocomplete="off" aria-label="板に送る文字" value="o1:80"><button class="btn small">送る</button><label class="check"><input type="checkbox" id="monrep">送りつづける</label></form></div>
  </div>
 </section></main>
-<dialog id="help"><h2 tabindex="-1" autofocus>使い方</h2>
+<dialog id="help"><h2 tabindex="-1">使い方</h2>
 <ol><li>板を引くと傾き、すばやく左右に動かすと振れます。ボタンは押している間だけ効きます。キーボードの A と B、板を選んでからの矢印キーでも動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの板とつながります。「板を広げる」を押すと、プログラムも横に並びます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、板や「手の動き」で反応を試します。モーターの震えも板に響かせるときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>送る値や部品を変えると、プログラムの上のほうの表が書きかわります。</li></ol>
 <h3>プログラムを書きかえる</h3><p>MakeCode の JavaScript と同じ書き方です。文を直して「書きこむ」を押すと、このページの中で組み立てて、すぐ動きます。文は外に送りません。「コピー」したものは、MakeCode（makecode.microbit.org）の JavaScript に貼ると、実物に書きこめます。使える拡張機能は servo だけです。</p>
 <h3>実物とちがうところ</h3><ul><li>V2 の板のつもりで動きます。実物の V1 では、音の大きさと、さわるところ（ロゴ）が使えません。</li><li>プログラムは、MakeCode のシミュレータと同じ仕組みで動きます。実物の機械語を1つずつまねているのではないので、重い計算にかかる時間や、覚えておける量の限界は再現していません。</li><li>休む長さ、文字を送り終わるまでの待ち、加速度が新しくなる間隔は、実物の部品のプログラムに合わせています。</li><li>つながる端子は P0、P1（センサ）と P2、P8（出力）だけです。磁石（方角）、温度、無線、音を鳴らす、I2C の部品は再現していません。</li><li>部品と手の動きは、傾向だけをまねた作りものです。電気も計算していません。実物の端子から取り出せる電流はわずかなので、モーターやサーボには電源と部品が要ります。</li><li>ここで覚えさせたふるまいは、実物では使えません。実物をつないだら、覚え直してください。</li></ul>
