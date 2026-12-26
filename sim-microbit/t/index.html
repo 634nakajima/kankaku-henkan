@@ -58,8 +58,8 @@ header h1,header nav{flex:none}
 #sim{grid-auto-rows:minmax(max-content,auto)}
 #sim::-webkit-scrollbar,#code::-webkit-scrollbar,pre::-webkit-scrollbar,dialog::-webkit-scrollbar{width:13px;height:13px}#sim::-webkit-scrollbar-thumb,#code::-webkit-scrollbar-thumb,pre::-webkit-scrollbar-thumb,dialog::-webkit-scrollbar-thumb{background:var(--ink);background-clip:padding-box;border:3px solid transparent;border-radius:7px}.big #sim::-webkit-scrollbar{height:8px}.big #sim::-webkit-scrollbar-thumb{border-width:1px}
 @media(min-width:1001px){body:not(.inside) #side{position:sticky;top:0;align-self:start;height:calc(100vh - 84px);min-height:560px}}
-#bad{flex:1 0 100%}.inside #code{flex:none;field-sizing:content}.inside .burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}.inside #mon{flex:none;height:340px}
-@media(max-width:1000px){.burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}#code{flex:none;field-sizing:content}#mon{flex:none;height:340px}}
+#bad,.burn #burnsay.no{flex:1 0 100%}.inside #code{flex:none;field-sizing:content}.inside #bad{max-height:5em}.inside .burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}.inside #mon{flex:none;height:340px}
+@media(max-width:1000px){#bad{max-height:5em}.burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}#code{flex:none;field-sizing:content}#mon{flex:none;height:340px}}
 </style></head><body>
 <header><h1>模擬ボード<small>micro:bit のプログラム用　試作5.2</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
 <main>
@@ -7199,7 +7199,7 @@ function fromText(s) { // 文を書きかえたときは、部品のほうを合
 let maker = null, job = 0, burned = null, waiting = new Map(); // maker：組み立ての作業場
 function build(src) { if (!maker) { maker = made('maker'); maker.onmessage = ({ data: d }) => { waiting.get(d.id)?.(d); waiting.delete(d.id); }; maker.onerror = e => { for (const f of waiting.values()) f({ bad: [{ line: 0, text: '組み立ての準備ができませんでした。' + (e.message || '') }] }); waiting.clear(); maker = null; }; } const id = ++job; return new Promise(r => { waiting.set(id, r); maker.postMessage({ id, src }); }); }
 async function burn(force) { // 組み立てて、ボードに書きこむ
-  const src = $('#code').value; if (src === burned && !force) return; const say = $('#burnsay'); say.textContent = '組み立てています…'; say.className = ''; const r = await build(src); if (r.id !== undefined && r.id !== job) return;
+  const src = $('#code').value, say = $('#burnsay'); if (src === burned && !force) { ++job; if (say.className) { say.textContent = '書きこみました'; say.className = ''; $('#bad').hidden = true; } return mark(); } say.textContent = '組み立てています…'; say.className = ''; const r = await build(src); if (r.id !== undefined && r.id !== job) return;
   if (r.code) { burned = src; fromText(src); if (src !== fit(PROG[C.prog])) C.text[C.prog] = src; else delete C.text[C.prog]; keep(); post({ load: r.code }); say.textContent = CABLE.in ? '書きこみました' : '書きこみました（USBを挿すと動きます）'; $('#bad').hidden = true; parts(); paintFlags(); wires(); } else { say.textContent = 'まちがいがあります。ボードでは前のプログラムが動いています'; say.className = 'no'; $('#bad').hidden = false; $('#bad').replaceChildren(...r.bad.slice(0, 6).map(b => el('li', {}, b.line ? el('button', { className: 'link', type: 'button', textContent: `${b.line}行目`, onclick: () => goLine(b.line) }) : '', ' ' + b.text))); } mark();
 }
 function goLine(n) { const t = $('#code'), L = t.value.split('\n'), a = L.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0); tab('code'); t.focus({ preventScroll: true }); t.setSelectionRange(a, a + (L[n - 1] || '').length);
