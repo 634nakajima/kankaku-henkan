@@ -1,33 +1,41 @@
 // ひとりで動く：アプリもパソコンもいらない（電池だけで動かせる）
-// 振ると P2 が動いてハートが光り、A を押している間は P8 が動く
+// 振ると o1 が動いてハートが光り、A を押している間は o2 が動く
 
 // ---- ここを、使う物に合わせて書きかえる ----
-const O1: string = "motor" // P2 につなぐ物："motor"、"light"、"servo"、"none"
-const O2: string = "light" // P8 につなぐ物：同じ
+// 出力。o1、o2 の順に、種類と端子の番号を書く（2 なら P2）
+const KIND = ["pwm", "light"]
+const PIN = [2, 8]
+// "pwm"＝強さ（モーター、ペルチェなど）　"switch"＝入/切（リレーなど）　"servo"＝サーボ　"light"＝LEDや明かり
 // ------------------------------------------------
 
-function drive(pin: AnalogPin, kind: string, value: number) {
-    if (kind == "servo") {
+function drive(i: number, value: number) {
+    if (i >= KIND.length) return
+    const pin = 100 + PIN[i]
+    if (KIND[i] == "servo") {
         pins.servoWritePin(pin, Math.round(value * 1.8))
-    } else if (kind != "none") {
+    } else if (KIND[i] == "switch") {
+        pins.digitalWritePin(pin, value >= 50 ? 1 : 0)
+    } else if (KIND[i] != "none") {
         pins.analogWritePin(pin, Math.round(value * 10.23))
     }
 }
 
-drive(AnalogPin.P2, O1, 0)
-drive(AnalogPin.P8, O2, 0)
-if (O1 == "motor" || O1 == "light") pins.analogSetPeriod(AnalogPin.P2, 1000)
-if (O2 == "motor" || O2 == "light") pins.analogSetPeriod(AnalogPin.P8, 1000)
+for (let i = 0; i < KIND.length; i++) drive(i, 0)
+if (KIND.indexOf("servo") < 0) {   // サーボを使うときは、全部が1秒に50回の点滅になる
+    for (let i = 0; i < KIND.length; i++) {
+        if (KIND[i] == "pwm" || KIND[i] == "light") pins.analogSetPeriod(100 + PIN[i], 1000)
+    }
+}
 basic.showIcon(IconNames.SmallHeart)
 
 input.onGesture(Gesture.Shake, function () {
-    drive(AnalogPin.P2, O1, 100)
+    drive(0, 100)
     basic.showIcon(IconNames.Heart)
     basic.pause(300)
-    drive(AnalogPin.P2, O1, 0)
+    drive(0, 0)
     basic.showIcon(IconNames.SmallHeart)
 })
 
 basic.forever(function () {
-    drive(AnalogPin.P8, O2, input.buttonIsPressed(Button.A) ? 100 : 0)
+    drive(1, input.buttonIsPressed(Button.A) ? 100 : 0)
 })

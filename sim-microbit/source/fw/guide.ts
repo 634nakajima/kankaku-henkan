@@ -9,8 +9,11 @@ const LIGHT = false        // 明るさ（light。0〜255）
 const SOUND = false        // まわりの音の大きさ（sound。0〜255。V2 だけ）
 const PIN_P0 = true        // P0 につないだセンサ（s1。0〜1023）。つながないときは false
 const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。つながないときは false
-const O1: string = "motor" // P2 につなぐ物："motor"、"light"、"servo"、"none"
-const O2: string = "light" // P8 につなぐ物：同じ
+// 出力の種類："pwm"＝強さ（振動モーター、DCモーター、ペルチェなど）、"switch"＝入/切（リレー、SSRなど）、
+// "light"＝LEDや明かり、"servo"＝サーボ、"none"＝なし。前の版の "motor" は "pwm" と同じ
+// モーターやリレーは、端子に直接つながず、ドライバと別の電源を通す
+const O1: string = "pwm"   // P2 につなぐ物
+const O2: string = "light" // P8 につなぐ物
 // ------------------------------------------------
 
 const V2 = control.hardwareVersion().charAt(0) != "1"
@@ -19,9 +22,11 @@ let o2 = 0
 let heard = 0
 let told = -1000
 
-function drive(pin: AnalogPin, kind: string, value: number) {
+function drive(pin: AnalogPin, onoff: DigitalPin, kind: string, value: number) {
     if (kind == "servo") {
         pins.servoWritePin(pin, Math.round(value * 1.8))
+    } else if (kind == "switch") {
+        pins.digitalWritePin(onoff, value >= 50 ? 1 : 0)
     } else if (kind != "none") {
         pins.analogWritePin(pin, Math.round(value * 10.23))
     }
@@ -31,10 +36,10 @@ function apply(name: string, value: number) {
     value = Math.constrain(value, 0, 100)
     if (name == "o1") {
         o1 = value
-        drive(AnalogPin.P2, O1, value)
+        drive(AnalogPin.P2, DigitalPin.P2, O1, value)
     } else if (name == "o2") {
         o2 = value
-        drive(AnalogPin.P8, O2, value)
+        drive(AnalogPin.P8, DigitalPin.P8, O2, value)
     }
     heard = input.runningTime()
 }
@@ -55,9 +60,9 @@ serial.setWriteLinePadding(0)
 input.setAccelerometerRange(AcceleratorRange.FourG)
 apply("o1", 0)
 apply("o2", 0)
-// モーターや LED は、1秒に1000回の点滅で強さを変える
-if (O1 == "motor" || O1 == "light") pins.analogSetPeriod(AnalogPin.P2, 1000)
-if (O2 == "motor" || O2 == "light") pins.analogSetPeriod(AnalogPin.P8, 1000)
+// 強さと明かりは、1秒に1000回の点滅で強さを変える
+if (O1 == "pwm" || O1 == "motor" || O1 == "light") pins.analogSetPeriod(AnalogPin.P2, 1000)
+if (O2 == "pwm" || O2 == "motor" || O2 == "light") pins.analogSetPeriod(AnalogPin.P8, 1000)
 
 serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     let line = serial.readUntil(serial.delimiters(Delimiters.NewLine))
@@ -89,12 +94,12 @@ loops.everyInterval(20, function () {
     if (now - told >= 1000) {
         told = now
         let outs = ""
-        if (O1 != "none") outs += ",o1=" + O1
-        if (O2 != "none") outs += ",o2=" + O2
+        if (O1 != "none") outs += ",o1=" + (O1 == "motor" ? "pwm" : O1)
+        if (O2 != "none") outs += ",o2=" + (O2 == "motor" ? "pwm" : O2)
         if (outs) serial.writeLine("# out " + outs.substr(1))
         if (BUTTONS) serial.writeLine("# in a=button,b=button")
     }
-    // 0.5秒たよりがなければ、モーターや LED を止める（サーボは、いまの角度のまま）
+    // 0.5秒たよりがなければ、出力を止める（サーボは、いまの角度のまま）
     if (now - heard > 500) {
         if (o1 > 0 && O1 != "servo") apply("o1", 0)
         if (o2 > 0 && O2 != "servo") apply("o2", 0)

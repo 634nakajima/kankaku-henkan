@@ -26,3 +26,5 @@ Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どち�
 - 端子の読み書きを、画面の部品につないだ（`board.js`、`parts.js`）
 - ボードの絵は使わず、描き直した（`look.js`）
 - つなぎ方のページ（guide.html）の micro:bit 用プログラムが変わったら、`python3 test/guide.py guide.html --take` で `fw/guide.ts` に取り込み、`fw/app.ts` も見直す。違ったままだと、画面の説明に「新しくなりました」と出る
+- 出力は、模擬Arduino と同じく信号の種類（強さ、入/切、サーボ、ステッピング、LED）で分ける。`src/board.js` の `Pwm` は、V2 の「同時に4本まで、くり返しの長さは共通」をまねる（codal-nrf52 の `NRF52Pin.cpp`）
+- `test/step.js` はステッピングモーターの試験。`COST=1.5 FAST=500,600 node test/step.js` で、1行送るたびの計算が重いときも見られる

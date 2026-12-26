@@ -1,0 +1,18 @@
+// ステッピングモーター：速さ・角度・止まり方・電気の切れ方・ほかの仕事への影響。COST=1.5 とすると、1行送るたびに 1.5 ミリ秒かかる（実物で計算が重いとき）
+const L = require('./lib.js'), TS = 4075.77, COST = +process.env.COST || 0;
+(async () => {
+  const build = L.compiler(), src = L.R('fw/app.ts'), ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'NG  ', n, x); if (!c) process.exitCode = 1; };
+  const mk = async (kinds, pins, o = {}) => { let s = src.replace(/(const KIND = ).*/, (_, a) => a + JSON.stringify(kinds)).replace(/(const PIN = ).*/, (_, a) => a + JSON.stringify(pins)); for (const k in o) s = s.replace(new RegExp(`(const ${k} = )(\\w+)`), (_, a) => a + o[k]); const r = await build(s); if (!r.code) throw Error(JSON.stringify(r.bad)); const b = L.board(); if (COST) b.cost(COST); kinds.forEach((k, i) => Object.assign(b.B.outs[i], { kind: /step/.test(k) ? 'stepper' : k, pins: /step/.test(k) ? pins[i] ? [0, 1, 2, 3].map(n => pins[i] + n) : [0, 1, 2, 8] : [pins[i]] })); b.B.load(r.code); await b.run(500); return b; };
+  const hold = async (b, s, ms) => { for (let t = 0; t < ms; t += 50) { b.say(s + '\n'); await b.run(50); } }, lines = b => b.out.filter(l => l[1][0] !== '#').length;
+  for (const FAST of (process.env.FAST || '500').split(',').map(Number)) {
+    let b = await mk(['pwm', 'light', 'stepper'], [2, 8, 13], { FAST }), q = b.B.outs[2].stepper; if (FAST === 500) ok('種類の行', b.out.some(l => l[1] === '# out o1=pwm,o2=light,o3=stepper'), b.out.find(l => l[1][0] === '#')?.[1]);
+    for (const v of [2, 20, 50, 70, 85, 100]) { await hold(b, 'o3:' + v + ',o1:60', 1500); const G = [], push = q.q.push; let last = 0; q.q.push = function (e) { if (e[0] - last > .1) { if (last) G.push(e[0] - last); last = e[0]; } return push.call(this, e); }; const a = q.field, n = lines(b), l0 = q.lost; await hold(b, 'o3:' + v + ',o1:60', 2000); delete q.q.push; G.sort((x, y) => x - y); const f = (q.field - a) / 2, want = FAST * v / 100; ok(`速さ ${v}%`, Math.abs(f - want) < want * .06 + 1 && q.lost === l0, `${f.toFixed(0)}/${want} 段/秒　毎分${(q.rate / TS * 60).toFixed(1)}回　間隔 ${G[0]?.toFixed(2)}〜${G.at(-1)?.toFixed(2)}ms　飛び ${q.lost - l0}　${((lines(b) - n) / 2).toFixed(0)}行/秒　o1 ${b.B.outs[0].duty.toFixed(2)}`); }
+    await b.run(1200); ok('途切れたら止まり、電気も切れる', Math.abs(q.w) < 1 && q.bits === 0, q.bits);
+  }
+  let b = await mk(['-stepper'], [13]), q = b.B.outs[0].stepper; await hold(b, 'o1:50', 1000); ok('- は逆回り', q.field < 0 && !q.lost, q.field);
+  b = await mk(['stepangle', 'light'], [13, 8]); q = b.B.outs[0].stepper; const go = async v => { b.say(`o1:${v}\n`); const to = 4096 * v / 100; let t = 0; while (t < 14000 && Math.abs(q.field - to) > 2) { await b.run(10); t += 10; } await b.run(500); ok(`角度 ${v}`, Math.abs(q.field - to) < 9 && !q.lost && !q.bits, `${(q.th / TS * 360).toFixed(1)}度　${(t / 1000).toFixed(1)}秒　段 ${q.field}/${to.toFixed(0)}`); }; for (const v of [25, 100, 50, 0]) await go(v);
+  b.say('o1:100\n'); await b.run(1500); b.say('o1:0\n'); await b.run(5000); ok('途中で引き返す', Math.abs(q.field) < 9 && !q.lost && !q.bits, q.field);
+  b = await mk(['stepper', 'stepper'], [13, 0]); await hold(b, 'o1:100,o2:37', 3000); const Q = b.B.outs.slice(0, 2).map(o => o.stepper); ok('2台', Q.every(q => !q.lost), Q.map(q => q.rate.toFixed(0) + '段/秒').join('、') + '　' + (lines(b) / 3.5).toFixed(0) + '行/秒');
+  b = await mk(['stepper', 'servo'], [13, 2]); await hold(b, 'o1:100,o2:50', 1000); const U = []; for (let i = 0; i < 40; i++) { b.say('o1:100,o2:50\n'); await b.run(20); U.push(b.B.outs[1].us); } ok('回転中のサーボ', Math.min(...U) > 1480 && Math.max(...U) < 1520, Math.min(...U).toFixed(0) + '〜' + Math.max(...U).toFixed(0));
+  ok('止まる誤りなし', !b.errs.length, JSON.stringify(b.errs)); process.exit();
+})();
