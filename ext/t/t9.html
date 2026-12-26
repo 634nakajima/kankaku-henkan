@@ -40,7 +40,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gri
 .tile{display:grid;gap:4px;justify-items:stretch;text-align:center;border-radius:14px}.tile img,.tile .none{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--a);display:grid;place-content:center;border:2.500px solid transparent;font-size:14px}.tile:hover img,.tile:hover .none,.tile.sel img,.tile.sel .none{border-color:var(--ink)}.tile small{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:32px;font-size:14px;font-weight:700;margin:-6px 0 auto -4px}.sw i{width:42px;height:24px;border-radius:12px;background:#c9c5d2;border:2px solid var(--ink);position:relative;transition:background .15s}.sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--ink);transition:transform .15s}.sw.on i{background:var(--ink)}.sw.on i::after{transform:translateX(18px)}.cell .sw~:last-child{margin-bottom:auto}.card.off{background:#eceaf0;border-style:dashed}.card.off .cell>:not(.sw){opacity:.38}
 .max{display:grid;font-size:13px;line-height:1.3;white-space:nowrap;letter-spacing:-.03em}.max span{display:flex;justify-content:space-between}.max b{font-weight:700}.max input{width:100%;height:28px;margin:0;accent-color:var(--ink)}.max.off{opacity:.35}
-.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.word{min-height:44px;padding:0 2px;border-radius:22px;font-weight:900;font-size:15.500px;letter-spacing:-.02em;background:#ffe3e8}.word.sel{background:var(--p);box-shadow:inset 0 0 0 2.500px var(--ink)}.w-none{font-size:12px;line-height:1.25;white-space:normal;word-break:keep-all;padding:0 4px}.asis{font-size:14px;min-height:116px}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.word{min-height:44px;padding:0 2px;border-radius:22px;font-weight:900;font-size:15.500px;letter-spacing:-.02em;background:#ffe3e8}.word.sel{background:var(--p);box-shadow:inset 0 0 0 2.500px var(--ink)}.w-none{font-size:12px;line-height:1.25;white-space:normal;word-break:keep-all;padding:0 4px}.asis{font-size:14px;min-height:74px;margin:0}
 .word:hover{animation:poyo .9s}.w-torori:hover{animation:toro 1.6s}.w-suu:hover{animation:suu 1.4s}.w-furu:hover{animation:furu .12s 6}.w-kira:hover{animation:kira .5s 2}.w-zara:hover{animation:zara .3s steps(3) 3}.w-fuwa:hover{animation:fuwa 2s}.w-bara:hover{animation:bara .9s steps(5)}.w-none:hover{animation:none}@keyframes furu{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}@keyframes kira{50%{background:#fff8d8;box-shadow:0 0 14px 3px #ffe58a}}@keyframes zara{33%{transform:translate(2px,-1px);filter:contrast(1.300)}66%{transform:translate(-1px,2px);filter:contrast(.8)}}@keyframes fuwa{50%{transform:translate(4px,-6px);filter:blur(1.500px)}}@keyframes bara{40%{letter-spacing:.24em;transform:rotate(-3deg)}}@keyframes poyo{15%{transform:scale(1.14,.8)}38%{transform:scale(.88,1.2)}58%{transform:scale(1.07,.92)}78%{transform:scale(.97,1.04)}}@keyframes toro{60%{transform:translateY(7px) scaleY(1.22) skewX(-5deg)}}@keyframes suu{0%{opacity:.1;transform:translateX(-14px)}}
 .knobs{display:grid;gap:2px}.range{display:grid;grid-template-columns:4.200em 1fr;align-items:center;min-height:36px;font-size:15px}.range input{width:100%;height:36px;accent-color:var(--ink);margin:0}.follow{display:flex;gap:8px;align-items:center;min-height:40px;font-size:14px}.follow input{width:22px;height:22px;accent-color:var(--ink);flex:none;margin:0}
 .try{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px 0 12px;border-radius:22px;background:var(--ink);color:#fff;font-weight:700}.try:hover{background:#3a3450}
@@ -5083,21 +5083,36 @@ return a / b;`,FW=`
     `}};function s4(o){let{inputs:t,backend:e,attrs:r}=o,{x:n,segmentIds:s}=t,{numSegments:i}=r,a=n.shape.length,c=[],l=0,u=S.getAxesPermutation([l],a),p=n;u!=null&&(p=_t({inputs:{x:n},backend:e,attrs:{perm:u}}),c.push(p),l=S.getInnerMostAxes(1,a)[0]);let m=S.segment_util.computeOutShape(p.shape,l,i),f=b.sizeFromShape([p.shape[l]]),d=H({inputs:{x:p},backend:e,attrs:{shape:[-1,f]}});c.push(d);let g=gn(n.dtype),h=(I,$,N,E,R)=>{let F=I.shape[0],D=I.shape[1],_=S.segment_util.segOpComputeOptimalWindowSize(D,R),O={windowSize:_,inSize:D,batchSize:F,numSegments:R},M=new Jm(O,$),B=e.compileAndRun(M,[I,N],E);if(c.push(B),B.shape[1]===R)return B;let L=qh({backend:e,attrs:{start:0,stop:R,step:1,dtype:"float32"}}),G=Xh({inputs:{x:L},backend:e,attrs:{reps:[D/_]}});return c.push(L),c.push(G),h(B,$,G,E,R)},x=h(d,"unsortedSegmentSum",s,g,i),C=H({inputs:{x},backend:e,attrs:{shape:m}}),w=C;if(u!=null){c.push(C);let I=S.getUndoAxesPermutation(u);w=_t({inputs:{x:w},backend:e,attrs:{perm:I}})}return c.forEach(I=>e.disposeIntermediateTensorInfo(I)),w}var U$={kernelName:Ai,backendName:"webgl",kernelFunc:s4};var i4=[T1,$1,N1,E1,A1,F1,D1,_1,M1,L1,B1,V1,W1,G1,U1,z1,H1,K1,q1,X1,j1,Z1,Q1,J1,tT,nT,iT,aT,h1,lT,pT,mT,fT,dT,hT,gT,xT,bT,yT,CT,IT,ST,TT,kT,$T,NT,ET,RT,AT,FT,DT,_T,PT,OT,MT,LT,VT,WT,GT,UT,HT,KT,qT,XT,jT,YT,ZT,QT,JT,d1,tk,uT,ek,ok,rk,g1,nk,sk,ik,ak,ck,lk,uk,pk,mk,fk,hk,gk,xk,bk,yk,Ck,vk,Sk,Tk,kk,$k,Nk,Dk,y1,_k,Pk,Ok,Mk,eT,Lk,Wk,Gk,Uk,zk,x1,Hk,Kk,qk,Xk,jk,oT,Ek,Yk,Zk,Qk,w1,Jk,t$,e$,o$,r$,n$,s$,i$,a$,c$,l$,u$,p$,m$,f$,d$,Y1,Fk,h$,g$,x$,b$,y$,C$,w$,v$,S$,T$,$$,N$,E$,R$,A$,F$,D$,Ak,I1,_$,P$,O$,M$,B$,V$,S1,W$,G$,U$,Bk];for(let o of i4)Aa(o);return Q$(a4);})();
 </script>
 <script type="text/plain" id="code-microbit">
-// 感覚変換アプリ 拡張版：micro:bit 用（MakeCode の JavaScript に貼る）
-// センサ P0・P1 の値を 0.01秒ごとに送り、届いた強さで P2 のモーターを震わせる
-//   送る  s1:523,s2:410      受けとる  m1:0〜100（m2 は P8）
-let m1 = 0
-let m2 = 0
+// 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
+// 中に入っている加速度センサと、P0・P1 につないだセンサの値をまとめて送り、届いた数で出力を動かす
+//   送る      s1:523,s2:410,ax:-12,ay:30,az:-998     受けとる  o1:0〜100、o2:0〜100
+
+// ---- ここを、つなぐ物に合わせて書きかえる ----
+const PINS = true          // P0・P1 にセンサをつながないときは false
+const O1_SERVO = false     // P2 の出力をサーボにするときは true（false ならモーターや LED）
+const O2_SERVO = false     // P8 の出力をサーボにするときは true
+// ------------------------------------------------
+
+let o1 = 0
+let o2 = 0
 let last = 0
+
+function drive(pin: AnalogPin, servo: boolean, value: number) {
+    if (servo) {
+        pins.servoWritePin(pin, Math.round(value * 1.8))
+    } else {
+        pins.analogWritePin(pin, Math.round(value * 10.23))
+    }
+}
 
 function apply(name: string, value: number) {
     value = Math.constrain(value, 0, 100)
-    if (name == "m1") {
-        m1 = value
-        pins.analogWritePin(AnalogPin.P2, Math.round(value * 10.23))
-    } else if (name == "m2") {
-        m2 = value
-        pins.analogWritePin(AnalogPin.P8, Math.round(value * 10.23))
+    if (name == "o1") {
+        o1 = value
+        drive(AnalogPin.P2, O1_SERVO, value)
+    } else if (name == "o2") {
+        o2 = value
+        drive(AnalogPin.P8, O2_SERVO, value)
     }
     last = input.runningTime()
 }
@@ -5105,10 +5120,11 @@ function apply(name: string, value: number) {
 serial.redirectToUSB()
 serial.setBaudRate(BaudRate.BaudRate115200)
 serial.setRxBufferSize(64)
-pins.analogWritePin(AnalogPin.P2, 0)
-pins.analogSetPeriod(AnalogPin.P2, 1000)
-pins.analogWritePin(AnalogPin.P8, 0)
-pins.analogSetPeriod(AnalogPin.P8, 1000)
+input.setAccelerometerRange(AcceleratorRange.FourG)
+apply("o1", 0)
+apply("o2", 0)
+if (!O1_SERVO) pins.analogSetPeriod(AnalogPin.P2, 1000)
+if (!O2_SERVO) pins.analogSetPeriod(AnalogPin.P8, 1000)
 
 serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     let line = serial.readUntil(serial.delimiters(Delimiters.NewLine))
@@ -5120,47 +5136,150 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     }
 })
 
-// 値を送る。4回読んで平均し、細かい雑音をならす
 basic.forever(function () {
-    let a = 0
-    let b = 0
-    for (let i = 0; i < 4; i++) {
-        a += pins.analogReadPin(AnalogReadWritePin.P0)
-        b += pins.analogReadPin(AnalogReadWritePin.P1)
+    let text = ""
+    if (PINS) {
+        let a = 0
+        let b = 0
+        // 4回読んで平均し、細かい雑音をならす
+        for (let i = 0; i < 4; i++) {
+            a += pins.analogReadPin(AnalogReadWritePin.P0)
+            b += pins.analogReadPin(AnalogReadWritePin.P1)
+        }
+        text = "s1:" + Math.round(a / 4) + ",s2:" + Math.round(b / 4) + ","
     }
-    serial.writeLine("s1:" + Math.round(a / 4) + ",s2:" + Math.round(b / 4))
-    // 0.5秒たよりがなければ、モーターを止める
-    if (m1 + m2 > 0 && input.runningTime() - last > 500) {
-        apply("m1", 0)
-        apply("m2", 0)
+    // 1000 で 1g（地面に置いたときの重さ）
+    text += "ax:" + input.acceleration(Dimension.X) + ",ay:" + input.acceleration(Dimension.Y) + ",az:" + input.acceleration(Dimension.Z)
+    serial.writeLine(text)
+    // 0.5秒たよりがなければ、モーターや LED を止める（サーボは、いまの角度のまま）
+    if (input.runningTime() - last > 500) {
+        if (o1 > 0 && !O1_SERVO) {
+            o1 = 0
+            drive(AnalogPin.P2, false, 0)
+        }
+        if (o2 > 0 && !O2_SERVO) {
+            o2 = 0
+            drive(AnalogPin.P8, false, 0)
+        }
     }
     basic.pause(10)
 })
 </script>
 <script type="text/plain" id="code-arduino">
-// 感覚変換アプリ 拡張版：Arduino 用（Arduino IDE に貼る）
-// センサ A0・A1 の値を 0.01秒ごとに送り、届いた強さで 5番・6番ピンのモーターを震わせる
-//   送る  s1:523,s2:410      受けとる  m1:0〜100、m2:0〜100
-const int SENSOR[] = {A0, A1};
-const int MOTOR[] = {5, 6};        // PWM（～の印）が使えるピン
-const int N = 2;
-const int EVERY = 10;              // 何ミリ秒ごとに送るか（Tinkercad では 200 にする）
+// 感覚変換アプリ 拡張機能：Arduino 用（Arduino IDE に貼る）
+// いくつものセンサの値を1行にまとめて送り、届いた数で出力を動かす
+//   送る      s1:523,s2:410,ax:-12,ay:30,az:998,gx:1,gy:0,gz:-2
+//   受けとる  o1:0〜100、o2:0〜100
+#include <Wire.h>
+#include <Servo.h>
 
-int power[N];
-unsigned long lastWord = 0, nextSend = 0;
-char line[40];
+// ---- ここを、つなぐ物に合わせて書きかえる ----
+const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
+const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
+const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
+const char KIND[] = {'P', 'P'};    // P＝モーターやLED（強さ）、S＝サーボ（角度）
+const int NO = sizeof(OUT) / sizeof(OUT[0]);
+const int EVERY = 10;              // 何ミリ秒ごとに送るか
+// 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
+// MPU-6050 と LSM6DSOX に対応。つなぐのは SDA・SCL・電源・GND
+// ------------------------------------------------
+
+Servo servo[NO];
+int power[NO];
+unsigned long lastWord = 0, nextSend = 0, lastLook = 0;
+char line[48];
 byte len = 0;
+byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
+
+void put(byte reg, byte value) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write(value);
+  Wire.endTransmission();
+}
+
+bool take(byte reg, byte *b, byte n) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false)) return false;
+  if (Wire.requestFrom(addr, n) != n) return false;
+  for (byte i = 0; i < n; i++) b[i] = Wire.read();
+  return true;
+}
+
+bool here(byte a) {
+  Wire.beginTransmission(a);
+  return Wire.endTransmission() == 0;
+}
+
+void findImu() {
+  byte id = 0;
+  imu = 0;
+  for (addr = 0x6A; addr <= 0x6B; addr++) {
+    if (here(addr) && take(0x0F, &id, 1) && id == 0x6C) {
+      put(0x12, 0x44);             // 読んでいる途中で値が変わらないようにする
+      put(0x10, 0x58);             // 加速度 1秒208回、±4g
+      put(0x11, 0x58);             // 回転 1秒208回、±1000度/秒
+      imu = 2;
+      return;
+    }
+  }
+  for (addr = 0x68; addr <= 0x69; addr++) {
+    if (here(addr)) {
+      put(0x6B, 0x01);             // 眠っているので起こす
+      put(0x1A, 0x03);             // 細かい雑音をならす
+      put(0x1B, 0x10);             // 回転 ±1000度/秒
+      put(0x1C, 0x08);             // 加速度 ±4g
+      imu = 1;
+      return;
+    }
+  }
+}
+
+void sendImu(bool first) {         // 加速度は 1000 で 1g、回転は 1秒あたりの度
+  static byte misses = 0;
+  byte b[14];
+  int16_t a[3], g[3];
+  if (!take(imu == 1 ? 0x3B : 0x22, b, imu == 1 ? 14 : 12)) {
+    if (++misses > 20) { misses = 0; findImu(); }
+    return;
+  }
+  misses = 0;
+  for (byte i = 0; i < 3; i++) {
+    if (imu == 1) {
+      a[i] = (int16_t)(b[i * 2] << 8 | b[i * 2 + 1]);
+      g[i] = (int16_t)(b[i * 2 + 8] << 8 | b[i * 2 + 9]);
+    } else {
+      g[i] = (int16_t)(b[i * 2 + 1] << 8 | b[i * 2]);
+      a[i] = (int16_t)(b[i * 2 + 7] << 8 | b[i * 2 + 6]);
+    }
+  }
+  const char *A[] = {"ax", "ay", "az"}, *G[] = {"gx", "gy", "gz"};
+  for (byte i = 0; i < 3; i++) {
+    if (!(first && i == 0)) Serial.print(',');
+    Serial.print(A[i]);
+    Serial.print(':');
+    Serial.print(imu == 1 ? a[i] / 8.192 : a[i] * 0.122, 0);
+  }
+  for (byte i = 0; i < 3; i++) {
+    Serial.print(',');
+    Serial.print(G[i]);
+    Serial.print(':');
+    Serial.print(imu == 1 ? g[i] / 32.8 : g[i] * 0.035, 1);
+  }
+}
 
 void drive(int i, int value) {
   power[i] = constrain(value, 0, 100);
-  analogWrite(MOTOR[i], map(power[i], 0, 100, 0, 255));
+  if (KIND[i] == 'S') servo[i].write(map(power[i], 0, 100, 0, 180));
+  else analogWrite(OUT[i], map(power[i], 0, 100, 0, 255));
 }
 
-void obey() {                      // 「m1:63」や「m1:63,m2:0」を読む
+void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
   for (char *p = strtok(line, ","); p; p = strtok(NULL, ",")) {
-    if (p[0] != 'm' || p[2] != ':') continue;
+    if (p[0] != 'o' || p[2] != ':') continue;
     int i = p[1] - '1';
-    if (i >= 0 && i < N) {
+    if (i >= 0 && i < NO) {
       drive(i, atoi(p + 3));
       lastWord = millis();
     }
@@ -5169,10 +5288,18 @@ void obey() {                      // 「m1:63」や「m1:63,m2:0」を読む
 
 void setup() {
   Serial.begin(115200);
-  for (int i = 0; i < N; i++) {
-    pinMode(MOTOR[i], OUTPUT);
+  for (int i = 0; i < NO; i++) {
+    if (KIND[i] == 'S') servo[i].attach(OUT[i]);
+    else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }
+  Wire.begin();
+  Wire.setClock(400000);
+#ifdef WIRE_HAS_TIMEOUT
+  Wire.setWireTimeout(3000, true); // 線が外れても止まらないようにする
+#endif
+  delay(100);
+  findImu();
 }
 
 void loop() {
@@ -5187,14 +5314,14 @@ void loop() {
     }
   }
 
-  // 0.5秒たよりがなければ、モーターを止める
+  // 0.5秒たよりがなければ、モーターやLEDを止める（サーボは、いまの角度のまま）
   if (millis() - lastWord > 500) {
-    for (int i = 0; i < N; i++) if (power[i]) drive(i, 0);
+    for (int i = 0; i < NO; i++) if (power[i] && KIND[i] != 'S') drive(i, 0);
   }
 
   if ((long)(millis() - nextSend) >= 0) {
     nextSend = millis() + EVERY;
-    for (int i = 0; i < N; i++) {
+    for (int i = 0; i < NS; i++) {
       long sum = 0;                // 4回読んで平均し、細かい雑音をならす
       for (int k = 0; k < 4; k++) sum += analogRead(SENSOR[i]);
       if (i) Serial.print(',');
@@ -5202,6 +5329,12 @@ void loop() {
       Serial.print(i + 1);
       Serial.print(':');
       Serial.print(sum / 4);
+    }
+    if (imu) {
+      sendImu(NS == 0);
+    } else if (millis() - lastLook > 2000) {
+      lastLook = millis();         // 2秒ごとに、IMU がつながったかを見る
+      findImu();
     }
     Serial.println();
   }
