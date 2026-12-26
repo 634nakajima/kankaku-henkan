@@ -93,7 +93,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 .lit{grid-column:1/-1;display:grid;gap:6px;margin:0 0 4px}.lit .tint{flex-wrap:wrap;gap:4px 8px}.outbox .lit select{min-height:30px}.litcol{flex-wrap:nowrap!important}.litbar{flex:1;min-width:30px;height:16px;border:2px solid var(--ink);border-radius:9px}.lit .tint input[type=range]{flex:1;width:auto;min-width:70px;height:auto;border:0;background:none;padding:0}.lit input:disabled{opacity:.3}
 .strip{display:flex;gap:3px;padding:5px 7px;background:var(--ink);border-radius:12px}.strip i{width:9px;height:9px;border-radius:50%;opacity:0}.calm{min-height:34px}
 .slim .c1 b{min-width:0;flex:1;text-align:left;line-height:1.25}.slim .c1 .sw{flex:none}
-.own-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.own-tab{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:6px 16px;border-radius:14px;border:2.500px solid transparent;font-size:16px;text-align:left}.own-tab b{font-weight:900}.own-tab small{font-size:12px;font-weight:700}.own-tab.t-wave{background:#ffe6ea}.own-tab.t-wide{background:#e0f1fd}.own-tab.sel{border-color:var(--ink)}.own-tab.t-wave.sel{background:#ffd3db}.own-tab.t-wide.sel{background:#c9e6fb}.own-long{font-size:14px;font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}.w-own path.wide,.own-hint path.wide{stroke:#4a9bd4}.own-row .own-note{margin:0}
+.own-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.own-tab{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:6px 16px;border-radius:14px;border:2.500px solid transparent;font-size:16px;text-align:left}.own-tab b{font-weight:900}.own-tab small{font-size:12px;font-weight:700}.own-tab.t-wave{background:#ffe6ea}.own-tab.t-wide{background:#e0f1fd}.own-tab.sel{border-color:var(--ink)}.own-tab.t-wave.sel{background:#ffd3db}.own-tab.t-wide.sel{background:#c9e6fb}.own-long{font-size:14px;font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}.w-own path.wide,.own-hint path.wide{stroke:#4a9bd4}.own-row .own-note{margin:0;flex:0 1 auto}
 </style></head><body>
 <header><h1>感覚変換アプリ <small>よこの線 試作1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
@@ -5105,6 +5105,7 @@ return a / b;`,FW=`
 // 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
 // 本体のセンサと、端子につないだ物の値を送り、アプリから届いた強さで出力を動かす
 //   送る      ax:-12,ay:30,az:-998,a:0,b:1,touch:0,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
+//             c1:ff8800（NeoPixel の色。明るさもこの中に入っている）
 
 // ---- ここを、使う物に合わせて書きかえる ----
 const MOTION = true        // 傾きと振り（ax ay az。1000 で 1g）
@@ -5118,12 +5119,22 @@ const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。�
 const KIND = ["pwm", "light"]
 const PIN = [2, 8]
 // "pwm"＝強さ（モーター、ペルチェなど）　"switch"＝入/切（リレーなど）　"servo"＝サーボ　"light"＝LEDや明かり
+// "neopixel"＝NeoPixel（WS2812 など。1本だけ。下の「NeoPixel を使うとき」も書きかえる）
 // "stepper"＝ステッピングモーターを回し続ける　"stepangle"＝その角度を決める。前に - を付けると逆回り
 // 使える端子は 2、8、13、14、15、16。センサをつながなければ 0 と 1 も使える
 // 強さ・サーボ・LED は、合わせて4つまで。入/切は、残りの端子ならいくつでも
 // ステッピングモーターは端子を4本使う。13 と書くと P13〜P16、0 と書くと P0・P1・P2・P8 を IN1〜IN4 へ
 const FAST = 500           // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const TURN = 360           // "stepangle" のとき、100 で何度まで回すか
+// NeoPixel を使うとき：MakeCode の「拡張機能」で neopixel を足し、下の4行の頭の // を消す
+let shine: (i: number, color: number) => void = null
+let send: () => void = null
+//const strip = neopixel.create(100 + PIN[KIND.indexOf("neopixel")], 16, NeoPixelMode.RGB)
+//strip.setBrightness(255)
+//shine = (i, color) => strip.setPixelColor(i, color)
+//send = () => strip.show()
+const PIXELS = 16          // 粒の数。上の行の 16 も、同じ数にする
+const AMPS = 400           // NeoPixel に使ってよい電流（mA）。超えそうなときは暗くする。電源に合わせる
 // ------------------------------------------------
 
 const V2 = control.hardwareVersion().charAt(0) != "1"
@@ -5237,6 +5248,21 @@ function runMotors() {
 }
 // ----------------------------------------------------------------
 
+let tint = 0xffffff          // NeoPixel のいまの色
+function paint(value: number) {  // value％ぶんの粒を、いまの色で光らせる
+    if (!send) return
+    const lit = Math.idiv(256 * PIXELS * value, 100)
+    const r = (tint >> 16) & 255, g = (tint >> 8) & 255, b = tint & 255
+    const need = Math.idiv((r + g + b) * 20 * Math.idiv(lit + 255, 256), 255)  // 1粒の1色で約20mA
+    const room = Math.max(AMPS - PIXELS, 0)                                   // 消えていても、1粒に約1mA使う
+    const k = need > room ? Math.idiv(256 * room, need) : 256
+    for (let i = 0; i < PIXELS; i++) {
+        const q = (Math.constrain(lit - 256 * i, 0, 256) * k) >> 8            // 端の粒は、途中の明るさにする
+        shine(i, (((r * q) >> 8) << 16) | (((g * q) >> 8) << 8) | ((b * q) >> 8))
+    }
+    send()
+}
+
 function drive(i: number, value: number) {
     power[i] = Math.constrain(value, 0, 100)
     const kind = KIND[i]
@@ -5247,6 +5273,8 @@ function drive(i: number, value: number) {
         pins.servoWritePin(pin, Math.round(power[i] * 1.8))
     } else if (kind == "switch") {
         pins.digitalWritePin(pin, power[i] >= 50 ? 1 : 0)  // 50以上で入
+    } else if (kind == "neopixel") {
+        paint(power[i])
     } else if (kind != "none") {
         pins.analogWritePin(pin, Math.round(power[i] * 10.23))
     }
@@ -5296,6 +5324,7 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     for (let part of line.split(",")) {
         let kv = part.split(":")
         let i = parseInt(kv[0].substr(1)) - 1
+        if (kv.length == 2 && kv[0].charAt(0) == "c") tint = parseInt(kv[1], 16)  // 色は、すぐ後ろの o1 などといっしょに届く
         if (kv.length == 2 && kv[0].charAt(0) == "o" && i >= 0 && i < KIND.length) {
             drive(i, parseInt(kv[1]))
             heard = input.runningTime()
@@ -6242,7 +6271,7 @@ class Stage {
       if (L.mat.live) L.mat.paint(L.age ?? performance.now() / 1000, L.voice || 0);
       const t = L.move === 'fuwa' ? this.soft(L.mat) : this.texture(L.mat); if (!t) continue; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u.uT, 0);
       const ar = L.mat.w / L.mat.h, sr = W / H, mode = { poyon: 0, torori: 1, suu: 2, still: 3, none: 4, kira: 4, bara: 4, furu: 5, zara: 6, fuwa: 7 }[L.move];
-      if (mode === 0) { let h = .56, w = h * ar / sr; if (w > .62) { h *= .62 / w; w = .62; } const s = L.pop, [b, e] = L.broad || [1, 1], q = L.broad ? Math.min(1, .97 / (w * Math.max(b, e))) : 1; gl.uniform2f(u.uW, b * q, e * q); gl.uniform2f(u.uS, w * s, h * s); gl.uniform2f(u.uC, 1, 1); }
+      if (mode === 0) { let h = .56, w = h * ar / sr; if (w > .62) { h *= .62 / w; w = .62; } const s = L.pop, [b, e] = L.broad || [1, 1], q = L.broad ? Math.min(1, .97 * Math.sqrt(Math.max(.2, 1 + .62 * L.power * L.b1)) / (w * s * Math.max(b, e))) : 1; gl.uniform2f(u.uW, b * q, e * q); gl.uniform2f(u.uS, w * s, h * s); gl.uniform2f(u.uC, 1, 1); }
       else if (mode > 3) { // 追加の動き方：物は中央に、写真や動画は画面いっぱいに。「エフェクトなし」は切らずに全体を見せる
         const cut = this.cut(L.mat), whole = cut || L.move === 'none' && !L.mat.live; let w = 1, h = 1; if (cut) { h = .62; w = h * ar / sr; if (w > .7) { h *= .7 / w; w = .7; } } else if (whole) { w = Math.min(1, ar / sr); h = Math.min(1, sr / ar); } else { w = Math.max(1, ar / sr); h = Math.max(1, sr / ar); }
         L.w = w; L.h = h; gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, 1 / w, 1 / h); gl.uniform1f(u.uE0, whole ? 0 : 1); gl.uniform1f(u.uAsp, sr); gl.uniform2f(u.uD, L.dx || 0, L.dy || 0); }
@@ -7678,7 +7707,7 @@ function ownWords(c, p, upd, test) {
 const bumpy = (x, a, b, r = .06) => smooth((x - a + r) / (2 * r)) * smooth((b + r - x) / (2 * r)); // a〜b の間だけ1になる、角の丸い山
 const OWN_HINTS = [ // 手本：[名前, くり返すか, たての線, よこの線]。はじめの4つは、いまの動き方の式から線だけを取り出したもの
   ['ぽよん', false, x => clamp(-Math.sin(2 * Math.PI * 3.2 * x) * Math.exp(-3.2 * x / 1.15) * 1.3 * smooth((1 - x) / .12), -1, 1)], ['とろり', false, x => -.95 * smooth(x / .9)], ['ふるふる', true, x => .55 * Math.sin(2 * Math.PI * 8 * x)], ['ふわふわ', true, x => .6 * Math.sin(2 * Math.PI * x)],
-  ['びよーん', false, x => -.6 * bumpy(x, -.1, .08, .05) + .55 * smooth((x - .08) / .3) * smooth((.72 - x) / .12) + .5 * smooth((x - .66) / .06) * Math.sin(2 * Math.PI * 9 * (x - .66)) * Math.exp(-(x - .66) * 9) * smooth((1 - x) / .08), x => .95 * bumpy(x, .24, .6, .12)], ['きゅっ', false, x => mix(.05, .85, smooth(x / .7)) * smooth((1.04 - x) / .12), x => -.95 * smooth((x + .12) / .3)]];
+  ['びよーん', false, x => -.6 * bumpy(x, -.1, .08, .05) + .55 * smooth((x - .08) / .3) * smooth((.72 - x) / .12) + .5 * smooth((x - .66) / .06) * Math.sin(2 * Math.PI * 9 * (x - .66)) * Math.exp(-(x - .66) * 9) * smooth((1 - x) / .08), x => .97 * bumpy(x, .2, .66, .1)], ['きゅっ', false, x => mix(.05, .85, smooth(x / .7)) * smooth((1.04 - x) / .12), x => -.95 * smooth((x + .12) / .3)]];
 const ownFrom = f => Array.from({ length: OWN_N }, (_, i) => Math.round(100 * f(i / (OWN_N - 1)))), OWN_FLAT = () => new Array(OWN_N).fill(0);
 function ownSoften(w, a, z) { // 指のふるえと、もとの線とのつなぎ目をならす。a〜z：いま描いた所
   const src = w.slice(), out = w.slice(), blur = (s, i, r) => { let v = 0, n = 0; for (let k = -Math.ceil(r * 3); k <= Math.ceil(r * 3); k++) { const j = clamp(i + k, 0, OWN_N - 1), g = Math.exp(-k * k / (2 * r * r)); v += s[j] * g; n += g; } return v / n; };
@@ -7692,7 +7721,7 @@ class Scrub { // よこの線を描いている間の音。素材を小さな粒
   end() { const t = this.ctx.currentTime; this.g.gain.setTargetAtTime(0, t, .02); setTimeout(() => this.g.disconnect(), 300); }
 }
 class Sketch { // 描く画面の見本。描いている間は指の高さに、そのあとは線に合わせて、絵と音を動かす
-  constructor(c, own) { this.c = { ...c, id: 'sketch', trig: null, move: 'own', own, on: true, picMax: 1, follow: true }; this.p = new Player(this.c, env); this.pen = null; this.v = this.v2 = this.w = this.w2 = 0; this.hum = null; this.vib = 0; } // pen：描いている所の [たて, よこ]
+  constructor(c, own) { this.c = { ...c, id: 'sketch', trig: null, move: 'own', own, on: true, picMax: 1, follow: true }; this.p = new Player(this.c, env); this.pen = null; this.v = this.v2 = this.w = this.w2 = 0; this.hum = null; this.vib = 0; this.far = 1; } // pen：描いている所の [たて, よこ]
   get pic() { return env.picture(this.c.pic) || mat('mochi'); }
   sound() { // 描いている間の声
     const { ctx } = S, buf = env.sound(this.c.snd); if (!buf || !this.pen) return; const [v, w] = this.pen, t = ctx.currentTime, semi = ownSemi(clamp(this.c.power * .95)); if (this.wide) { if (!this.scrub) { this.p.stop(); this.scrub = new Scrub(this.c, buf, S.out); env.onPlay(); } return this.scrub.set(semi, v, w, this.c.power); }
@@ -7707,8 +7736,8 @@ class Sketch { // 描く画面の見本。描いている間は指の高さに�
   stop() { clearTimeout(this.tm); this.quiet(); this.p.stop(); }
   get head() { const k = this.p.kicks.at(-1); if (!k || this.pen) return null; const t = S.ctx.currentTime - this.p.lag - k.t; if (t < 0) return null; const x = ownX(this.c.own, t / ownSec(this.c.speed)); return this.c.own.loop ? this.p.on || S.ctx.currentTime - this.p.offAt < TAIL(this.c.speed) * .7 ? x % 1 : null : x <= 1 ? x : null; }
   layer(dt) { // 見本の絵は、動いていないときも出しておく
-    if (this.pen && this.wide) this.sound(); const m = this.pic, x = this.head, o = this.c.own, D = ownSec(this.c.speed), [go, gw] = this.pen || (x === null ? [0, 0] : [ownAt(o, x), wideAt(o, x)]), k = Math.min(1, dt / (this.pen ? .02 : x === null ? .09 : .004)), k2 = Math.min(1, dt / (.05 * Math.min(1.6, D))); this.v += (go - this.v) * k; this.v2 += (this.v - this.v2) * k2; this.w += (gw - this.w) * k; this.w2 += (this.w - this.w2) * k2; this.vib = this.pen || x !== null ? Math.abs(this.v) * mix(.35, 1, this.c.power) : 0;
-    return m && { mat: m, move: 'poyon', max: 1, alpha: 1, power: mix(.25, 1, this.c.power), b1: this.v, b2: this.v2, pop: 1, ...(Math.abs(this.w) + Math.abs(this.w2) > .001 ? ownBroad(this.w, this.w2) : {}) };
+    if (this.pen && this.wide) this.sound(); const m = this.pic, x = this.head, o = this.c.own, D = ownSec(this.c.speed), [go, gw] = this.pen || (x === null ? [0, 0] : [ownAt(o, x), wideAt(o, x)]), k = Math.min(1, dt / (this.pen ? .02 : x === null ? .09 : .004)), k2 = Math.min(1, dt / (.05 * Math.min(1.6, D))); this.v += (go - this.v) * k; this.v2 += (this.v - this.v2) * k2; this.w += (gw - this.w) * k; this.w2 += (this.w - this.w2) * k2; this.far += ((this.wide || o.wide ? .8 : 1) - this.far) * Math.min(1, dt / .12); this.vib = this.pen || x !== null ? Math.abs(this.v) * mix(.35, 1, this.c.power) : 0;
+    return m && { mat: m, move: 'poyon', max: 1, alpha: 1, power: mix(.25, 1, this.c.power), b1: this.v, b2: this.v2, pop: this.far, ...(Math.abs(this.w) + Math.abs(this.w2) > .001 ? ownBroad(this.w, this.w2) : {}) };
   }
 }
 const OWN_WAYS = { // 2本の線の見せ方
@@ -7722,7 +7751,7 @@ function ownDialog(c, o) {
   const way = [['1回だけ', false], ['くり返す', true]].map(([t, v]) => { const b = btn(t, () => { if (own.loop === v) return blank() || K.play(); keep(); own.loop = v; sync(); blank() || K.play(); }, 'own-way'); b.v = v; return b; }), tryB = btn('ためす', () => blank() ? say('先に、線を描いてください') : K.play(), 'try'); tryB.prepend(icon('play'));
   const tabs = Object.entries(OWN_WAYS).map(([k, w]) => { const b = btn('', () => { side = k; sync(); }, 'own-tab t-' + k); b.append(el('b', { textContent: w.name }), el('small', { textContent: w.does })); b.k = k; return b; }), up = el('span', { className: 'up' }), down = el('span', { className: 'down' }), note = el('p', { className: 'own-note' }), long = el('span', { className: 'own-long' });
   const hints = el('div', { className: 'own-hints' }, el('span', { textContent: '手本：' }), ...[...OWN_HINTS.map(([n, loop, f, g]) => ({ name: n, loop, wave: ownFrom(f), wide: g && ownFrom(g) })), ...S.owns.filter(x => x !== o).slice(0, 4)].map(h => { const b = btn(h.name, () => put(h.wave.slice(), h.wide?.slice(), h.loop), 'own-hint'); b.append(ownMark(h, 44, 14)); return b; }), btn('まっさら', () => { if (!blank()) put(OWN_FLAT(), undefined, own.loop); }, 'own-hint')), noWide = btn('よこの線を消す', () => put(own.wave, undefined, own.loop), 'link');
-  const sync = () => { undo.disabled = !back.length; tryB.disabled = false; for (const b of way) { b.classList.toggle('sel', b.v === own.loop); b.setAttribute('aria-pressed', b.v === own.loop); } const w = OWN_WAYS[side]; for (const b of tabs) { b.classList.toggle('sel', b.k === side); b.setAttribute('aria-pressed', b.k === side); } up.textContent = w.up; down.textContent = w.down; note.textContent = w.note; noWide.hidden = side !== 'wide' || !own.wide; const D = ownSec(c.speed).toFixed(1), L = ownLen(own, c.speed).toFixed(1); long.textContent = own.wide ? `長さ ${D}秒 → ${L}秒` : `長さ ${D}秒`; K.wide = side === 'wide'; }, users = () => S.cards.filter(x => x.own === o && x.move === 'own').length;
+  const sync = () => { undo.disabled = !back.length; tryB.disabled = false; for (const b of way) { b.classList.toggle('sel', b.v === own.loop); b.setAttribute('aria-pressed', b.v === own.loop); } const w = OWN_WAYS[side]; for (const b of tabs) { b.classList.toggle('sel', b.k === side); b.setAttribute('aria-pressed', b.k === side); } up.textContent = w.up; down.textContent = w.down; note.textContent = w.note; noWide.style.visibility = side === 'wide' && own.wide ? '' : 'hidden'; const D = ownSec(c.speed).toFixed(1), L = ownLen(own, c.speed).toFixed(1); long.textContent = own.wide ? `長さ ${D}秒 → ${L}秒` : `長さ ${D}秒`; K.wide = side === 'wide'; }, users = () => S.cards.filter(x => x.own === o && x.move === 'own').length;
   const foot = el('div', { className: 'own-foot' }), showFoot = () => foot.replaceChildren(name, btn('これでよし', () => { if (blank()) return say('線がまん中のままです。線を描くと、動き方になります。'); d.close(); }, 'btn main'), ...(isNew ? [] : [btn('消す', askDel, 'link')])), askDel = () => { const n = users(); foot.replaceChildren(el('p', { textContent: `「${o.name}」を消しますか？` + (n ? `使っているカード${n}枚は「ぽよん」になります。` : '') }), btn('消す', () => { T.gone = true; d.close(); }, 'btn danger'), btn('やめる', showFoot)); };
   const d = openDialog('own', view, el('div', { className: 'own-side' }, el('h2', { textContent: isNew ? '自分のオノマトペを作る' : 'オノマトペを描き直す' }), el('div', { className: 'own-tabs' }, ...tabs, long), el('div', { className: 'own-box' }, pad, up, down), el('div', { className: 'own-row' }, note, noWide), el('div', { className: 'own-row' }, tryB, el('div', { className: 'own-ways' }, ...way), undo), hints, foot)); showFoot(); sync();
   d.onclose = () => { // どう閉じても、描いたものは残す
