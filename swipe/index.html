@@ -7731,7 +7731,7 @@ Object.assign(Device.prototype, {
   addPhone() { this.phone = new PhoneLink({ line: (s, t) => s[0] === '#' ? this.touched(s, t) || this.told(s) : this.hear(readLine(s), t), change: s => this.phoned(s) }); },
   phoned(s) { const was = this.phoneWas; this.phoneWas = s; // スマホの様子は1秒ごとに届く。描き直すのは、つながり方が変わったときだけ
     // つながったら「機器」のモードにし、切れたら、さわったままの値が残らないように離したことにする
-    const g = s === 'on' && !!this.phone.info?.gest, first = g !== this.gestWas; this.gestWas = g; if (s !== 'on') { this.untouch(); this.wish = null; } if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s !== was && (s === 'on' || s === 'off') || first) renderSoon();
+    const why = s === 'lost' ? this.whyWas : touchWhy(), first = why !== this.whyWas; this.whyWas = why; if (s !== 'on') { this.untouch(); this.wish = null; } if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s !== was && (s === 'on' || s === 'off') || first) renderSoon();
   },
   full(k) { // 値が16個を超えたら、あとからつないだボードの値が入るように、スマホの「回転」を外す
     if (!this.handy || PHONE_CH.test(k) || !this.phone.want.turn) return; this.phone.choose({ turn: false }); setTimeout(() => this.forget(c => /^pg[xyz]$/.test(c)), 400); say('値は16個までなので、スマホの「回転」を外しました');
