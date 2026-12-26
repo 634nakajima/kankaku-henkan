@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬ボード：micro:bit のプログラム用（試作5）</title>
+<title>模擬ボード：micro:bit のプログラム用（試作5.1）</title>
 <meta name="description" content="micro:bit 用のプログラムを、画面の中のボードで動かします。傾きやボタンの値が出て、合図で「強さ」や「入/切」、サーボ、ステッピングモーター、LED、NeoPixelが動きます。CrossCueと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬ボード<small>micro:bit のプログラム用　試作5</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
+<header><h1>模擬ボード<small>micro:bit のプログラム用　試作5.1</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main alone" id="appb">CrossCueと一緒に使う</button></nav></header>
 <main>
 <section id="sim">
  <div id="bench"><svg id="wires" aria-hidden="true"></svg>
@@ -20,7 +20,7 @@
  </div>
 </section></main>
 <dialog id="wire"><h2 id="wireh" tabindex="-1"></h2><div id="wirebody"></div><p class="foot"><a href="../guide.html" target="_blank">センサのつなぎ方と、ほかの説明</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
-<dialog id="help"><h2 tabindex="-1">使い方<small>模擬ボード 試作5</small></h2>
+<dialog id="help"><h2 tabindex="-1">使い方<small>模擬ボード 試作5.1</small></h2>
 <ol><li>ボードを引くと傾き、すばやく左右に動かすと振れます。ボタンは押している間だけ効きます。キーボードの A と B、ボードを選んでからの矢印キーでも動きます。</li><li class="within">CrossCueとは、もうつながっています。ボードの上の USB の差し込み口を押すと、抜き挿しを試せます。</li><li class="alone">CrossCueと組み合わせるときは、CrossCueの左下の「機器をつなぐ」で「模擬micro:bit」を選びます。このページの「CrossCueと一緒に使う」からも、同じ形で始められます。模擬は、CrossCueの横か下の小窓で動きます。</li><li>「下に小さく」にすると、センサと出力だけの帯になります。「横に広げる」では、線のつながり、プログラム、シリアルモニタも使えます。</li><li>あとは実物と同じです。CrossCueでふるまいを覚えさせ、ボードや「手の動き」で反応を試します。振動モーターの震えもボードに響かせるときは、CrossCueの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>送る値や部品を変えると、プログラムの上のほうの表が書きかわります。</li></ol>
 <h3>プログラムを書きかえる</h3><p>MakeCode の JavaScript と同じ書き方です。文を直して「書きこむ」を押すと、このページの中で組み立てて、すぐ動きます。文は外に送りません。「コピー」したものは、MakeCode（makecode.microbit.org）の JavaScript に貼ると、実物に書きこめます。使える拡張機能は servo と neopixel です。</p>
 <h3>出力の分け方</h3><p>模擬Arduinoと同じく、部品の名前ではなく、ボードが出す信号の種類で選びます。</p><ul><li><b>強さ（PWM）</b>：0〜100の強さ。振動モーター、DCモーター、ペルチェなど。</li><li><b>入/切</b>：50以上で入。リレー、SSR、電磁弁など。</li><li><b>サーボ、ステッピング、LED</b>：それぞれの動きが見えます。</li><li><b>NeoPixel</b>：1粒ずつ色を変えられるテープ。送られた色と粒の数のとおりに光ります。使えるのは1本です。</li></ul><p>「強さ」と「入/切」の先につなぐドライバと電源は、部品に合わせて用意してください。DCモーターの逆回転と、ペルチェの温めると冷やすの切り替えには、まだ対応していません。</p>

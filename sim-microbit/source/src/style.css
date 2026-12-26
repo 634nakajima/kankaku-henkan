@@ -45,3 +45,4 @@ header h1,header nav{flex:none}
 .inside.big .part{align-content:center;padding:9px 8px 5px;gap:2px;width:108px}.inside.big .pic svg{height:min(58px,46vh)}.inside.big .pad{height:min(60px,46vh)}.inside.big .hand{min-height:0;height:min(50px,42vh);padding:0 12px;font-size:14px}.inside.big .hands{gap:6px;grid-auto-rows:max-content}
 @container(max-width:560px){.inside:not(.big) .lev,.inside:not(.big) #ins .off{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:3px 9px;border-radius:12px;gap:8px}.inside:not(.big) .lev .ph{gap:5px;flex-wrap:nowrap}.inside:not(.big) .lev .val{margin:0;min-width:1.9em}.inside:not(.big) .col{gap:8px}.inside:not(.big) #board{gap:8px}.inside:not(.big) #tilt{max-width:268px;margin:0 auto}.inside:not(.big) .lev .ph{font-size:13px}}
 .inside.big #bench>div:has(#outs){display:flex}.inside.big #outs{align-items:stretch}.inside:not(.big) #ins .off{align-self:start}
+#sim{grid-auto-rows:minmax(max-content,auto)}
