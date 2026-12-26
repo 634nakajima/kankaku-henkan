@@ -155,7 +155,7 @@ const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { if
 /* 震えを頼んでいる間だけ、画面の上に印を出す。印が消えても震えていれば、スマホの側の止まり方が原因 */
 (function mark() { requestAnimationFrame(mark); const m = $('#mark'); if (m.hidden === B.on) m.hidden = !B.on; })();
 /* 震え方をくらべる。way：1と2は出力のバーにその場で合わせる、3と4は先に決めた並びを渡す。奇数はすーっなどを粒で表し、偶数は震わせない。選んだものは、このスマホに覚えて、パソコンに知らせる */
-const FEEL = 'kankaku-phone-way', FEELS = [['すーっなど、ゆるやかなエフェクト', ['1 つぶで震える', '2 震えない'], () => (way - 1) % 2, i => (way > 2 ? 3 : 1) + i], ['震えのタイミング', ['3 バーに合わせる', '4 先にまとめて送る'], () => way > 2 ? 1 : 0, i => i * 2 + 1 + (way - 1) % 2]]; var way = 1; try { way = [1, 2, 3, 4].find(n => n === +localStorage.getItem(FEEL)) || 1; } catch (e) { }
+const FEEL = 'kankaku-phone-way', FEELS = [['すーっなど、ゆるやかなもの', ['1 つぶで震える', '2 震えない'], () => (way - 1) % 2, i => (way > 2 ? 3 : 1) + i], ['震えのタイミング', ['3 バーに合わせる', '4 先にまとめて送る'], () => way > 2 ? 1 : 0, i => i * 2 + 1 + (way - 1) % 2]]; var way = 1; try { way = [1, 2, 3, 4].find(n => n === +localStorage.getItem(FEEL)) || 1; } catch (e) { }
 for (const [title, names, at, to] of FEELS) { const h = document.createElement('span'); h.textContent = title; $('#feel').append(h); names.forEach((name, i) => { const b = document.createElement('button'); b.textContent = name; b.at = () => at() === i; b.onclick = () => { way = to(i); try { localStorage.setItem(FEEL, way); } catch (e) { } feelMark(); if (G.state === 'on') hello(); }; $('#feel').append(b); }); }
 function feelMark() { for (const b of $('#feel').querySelectorAll('button')) b.setAttribute('aria-pressed', b.at()); } feelMark();
 /* センサ */

@@ -17,7 +17,7 @@ class PulseGate { // 出力のバーを毎コマ見て、いま頼む震えを�
   step(v, how, now, fresh, ahead) { // v：いまの強さ（いちばん強い所が1）　fresh：新しい反応が来た　ahead()：これから先の強さ
     const live = now < this.till; if (how === 'none') v = 0; const ask = (ms, gap) => { this.at = now; this.till = now + ms; this.gate = this.till + gap; return ms; }, halt = rest => { this.till = now; this.gate = now + rest; this.cap = false; return -1; };
     if (how !== 'beat') { if (live && this.till - now > PLAN_ON) return halt(PLAN_REST); this.cap = false; if (v < FAINT || now < this.gate - 4) return 0; return ask(PLAN_ON, grainGap(v)); }
-    if (live) { if (v < WEAK && this.till - now > 60) return halt(PLAN_REST); if (fresh && now - this.at > 120 && this.till - now > 60) return halt(PLAN_REST); if (!(this.cap && this.till - now < 40 && v > WEAK)) return 0; } // 続けて反応したときは、いったん切って、1回ずつ分かるようにする
+    if (live) { if (v < WEAK && this.till - now > 60 && !ahead().slice(0, 50 / PLAN_DT).some(x => x > HARD)) return halt(PLAN_REST); if (fresh && now - this.at > 120 && this.till - now > 60) return halt(PLAN_REST); if (!(this.cap && this.till - now < 40 && v > WEAK)) return 0; } // 続けて反応したときは、いったん切って、1回ずつ分かるようにする
     else if (v <= HARD || now < this.gate - 4) return 0;
     const n = phonePlan(ahead())[0], ms = Math.min(PLAN_CAP, n && n[0] < 40 ? n[0] + n[1] : PLAN_FIRST); this.cap = ms >= PLAN_CAP; return ask(ms, this.cap ? 0 : PLAN_REST - 15);
   }
