@@ -2,8 +2,9 @@
 //   色の決め方と、速い点滅のおさえ方は、NeoPixel と同じ部品（Pixels、Calm、Blinks）を使う。画面は目の近くにあるので、おさえるのを切る設定は出さない
 //   振動は、出力のバーが出ている間、同じ強さで続ける（ブラウザからは強さを変えられない）。バーが0になったら、すぐ止める。「センサに響くおそれのある出力」に数える。番人（Guard）が、震えている間の動きを手の動きと取り違えないようにする。さわった値（pt など）は、震えても変わらないので、そのまま読む
 class Rattle { // 震えるか、止まるか。v：エフェクトの強さ　act：いま反応しているか　kick：最後に反応し始めた時刻　now：ミリ秒
-  constructor() { this.on = false; this.at = -1e9; this.k = null; }
-  step(v, act, kick, now) { // 弱い所（反応の間は0.1、終わったあとは0.2まで）は震えない。止まるのは、反応の間は0.07秒続けて弱いとき、終わったあとはすぐ。終わったあとの弾みでは、震え直さない
+  constructor() { this.on = false; this.at = this.last = -1e9; this.k = null; }
+  step(v, act, kick, now) { // 弱い所（反応の間は0.1、終わったあとは0.2まで）は震えない。v は、そのエフェクトのいちばん強い所が1。止まるのは、反応の間は0.07秒続けて弱いとき、終わったあとはすぐ。終わったあとの弾みでは、震え直さない。エフェクトの余韻が長くても、震えは反応が終わってから0.3秒まで
+    if (act || !this.on) this.last = now; if (this.on && now - this.last > 300) { this.on = false; this.k = kick; return false; }
     if (v > (act ? .1 : .2)) { if (this.on || act || kick !== this.k) { this.on = true; this.at = now; } } else if (this.on && !(act && now - this.at < 70)) { this.on = false; this.k = kick; } return this.on;
   }
 }
