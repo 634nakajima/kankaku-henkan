@@ -88,6 +88,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 .hue a:not(.btn){color:inherit;text-underline-offset:3px}.steps{margin:10px 0 0;padding-left:1.4em;display:grid;gap:10px}.hue .chn{width:12em;font-size:18px}.huenow{min-height:1.6em;font-weight:700;margin-top:10px}.huenow.press{font-size:19px}.huewhy{border:2.500px solid var(--ink);border-radius:16px;padding:12px 16px;margin:12px 0;background:#fff3c0}.huewhy ul{margin:6px 0;padding-left:1.3em;font-size:14px}.chan.off2{opacity:.6;border-style:dashed}.hue .chan[aria-pressed=true]{background:var(--ink);color:#fff}.three select{width:100%}
 .wait b{display:inline-block;min-width:3.2em;font-variant-numeric:tabular-nums}.follow.cut{font-size:14px;min-height:32px;grid-column:1/-1}
 .range.wait{grid-template-columns:auto 1fr;gap:12px}
+.c2{container-type:inline-size}@container (max-width:212px){.outbox{grid-template-columns:auto 1fr auto}.outbox .follow{grid-column:1/3}.outbox select{grid-area:1/3}.outbox>b{grid-area:2/1}.outbox input[type=range]{grid-area:2/2/3/4;height:28px}}.sw{white-space:nowrap}
 </style></head><body>
 <header><h1>感覚変換アプリ <small>試作版11</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>

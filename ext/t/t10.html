@@ -85,6 +85,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 @media(max-width:820px){.own[open]{display:block;overflow:auto}.own-view{height:34vh;min-height:180px}.own-side{padding:16px;max-height:none}.own-pad{height:26vh}}
 .wait b{display:inline-block;min-width:3.2em;font-variant-numeric:tabular-nums}.follow.cut{font-size:14px;min-height:32px;grid-column:1/-1}
 .range.wait{grid-template-columns:auto 1fr;gap:12px}
+.c2{container-type:inline-size}@container (max-width:212px){.outbox{grid-template-columns:auto 1fr auto}.outbox .follow{grid-column:1/3}.outbox select{grid-area:1/3}.outbox>b{grid-area:2/1}.outbox input[type=range]{grid-area:2/2/3/4;height:28px}}.sw{white-space:nowrap}
 </style></head><body>
 <header><h1>感覚変換アプリ <small>試作版10.1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
