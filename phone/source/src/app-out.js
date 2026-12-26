@@ -7,9 +7,14 @@ class Rattle { // 震えるか、止まるか。v：エフェクトの強さ　a
     if (v > (act ? .1 : .2)) { if (this.on || act || kick !== this.k) { this.on = true; this.at = now; } } else if (this.on && !(act && now - this.at < 70)) { this.on = false; this.k = kick; } return this.on;
   }
 }
+const phoneTop = new WeakMap(); // カードごとの、エフェクトのいちばん強い所。エフェクトによっては0.3ほどしかないので、そのまま明るさにすると、指定した色より暗くなる
+function phonePeak(c, now) { // 1秒ごとに測り直す（エフェクトやつまみを変えたとき）
+  let q = phoneTop.get(c); if (q && now - q.at < 1000) return q.v; const p = S.players.get(c.id), h = c.follow || p?.again ? 1 : .75, buf = p?.env.sound(p.sndId); let v = 0; for (let t = 0; t < 6; t += .02) v = Math.max(v, shapeOf(c, t, h, buf, [{ age: t, h }]) || 0); q = { at: now, v: Math.max(.05, v) }; phoneTop.set(c, q); return q.v;
+}
 const phoneOuts = () => S.act.outs.filter(o => /^phone/.test(o.kind));
 Object.assign(Device.prototype, {
   phoneStep(d, v, c, now) { // 出力1つぶん。tick から、1コマに1回
+    if (v && c && !this.force && !S.sketch) v = clamp(v / (phonePeak(c, now) * .9)); // いちばん強い所を1にそろえる。そこでは、指定した色がそのまま出る
     const F = this.pout ||= { b: 0, s: null }; if (d.kind === 'phonebuzz') { const L = S.sketch || this.force ? [] : S.cards.filter(c => outsOn(c).some(([k]) => k === d.n)).map(c => S.players.get(c.id)); if ((this.rattle ||= new Rattle()).step(v, this.force || S.sketch ? v > 0 : L.some(p => p.on), Math.max(0, ...L.map(p => p.kicks.at(-1)?.t || 0)), now)) F.b = 1; return; }
     S.pix.step(d.free ? { ...d, free: false } : d, v, c, now, S.hue.blinks, () => 0); const s = S.pix.get(d.n).show; if (!F.s || s.bri * s.part > F.s.bri * F.s.part) F.s = s;
   },
@@ -26,6 +31,6 @@ Object.defineProperty(Device.prototype, 'phoneShakes', { get() { return !!this.f
 Object.defineProperty(Device.prototype, 'softShake', { get() { if (!this.phoneShakes) return false; for (const [k, o] of this.outs) if (!isLamp(k) && outDef(k)?.kind !== 'phonebuzz' && o.v > .03) return false; return true; } }); // 震えているのが、スマホだけか
 Object.defineProperty(Device.prototype, 'canBuzz', { get() { return this.phone.state === 'on' && this.phone.info?.buzz !== false; } });
 function addPhoneOuts() { for (const [n, kind] of [['buzz', 'phonebuzz'], ['screen', 'phonescreen']]) { if (S.act.outs.length >= 6 || S.act.outs.some(o => o.kind === kind)) continue; let m = n, i = 2; while (S.act.outs.some(o => o.n === m)) m = n + i++; const { rest, lo, hi } = OUT_KIND[kind]; S.act.outs.push({ n: m, kind, rest, lo, hi }); } }
-const phoneNote = o => { const D = S.dev, t = !D.handy ? 'スマホをつなぐと動きます。' : o.kind === 'phonebuzz' ? D.phone.info?.buzz === false ? 'このスマホは振動できません（iPhoneなど）。画面の色だけが出ます。' : '左下の「出力」のバーが出ている間、震えます。強さは変えられないので、強弱は画面の色や明るさで見せます。サイレントにしていると、震えないことがあります。' : 'スマホの画面いっぱいに色が出ます。速い点滅は、おさえて出します。'; const p = el('p', { className: 'fine', textContent: t }); p.style.gridColumn = '1/-1'; return p; };
+const phoneNote = o => { const D = S.dev, t = !D.handy ? 'スマホをつなぐと動きます。' : o.kind === 'phonebuzz' ? D.phone.info?.buzz === false ? 'このスマホは振動できません（iPhoneなど）。画面の色だけが出ます。' : '左下の「出力」のバーが出ている間、震えます。強さは変えられないので、強弱は画面の色や明るさで見せます。サイレントにしていると、震えないことがあります。' : 'いちばん強い所で、選んだ色がそのまま出ます。速い点滅は、おさえて出します。暗く感じるときは、スマホの画面の明るさを上げてください（ここからは変えられません）。'; const p = el('p', { className: 'fine', textContent: t }); p.style.gridColumn = '1/-1'; return p; };
 const phoneFace = () => el('span', { className: 'pface', title: 'スマホの画面の色と振動' }, el('i'));
 function paintPhone(f) { for (const e of document.querySelectorAll('.pface')) { const s = f.s, k = (s ? s.col + s.bri.toFixed(2) + s.part.toFixed(2) : '') + (f.b > 0); if (e.k === k) continue; e.k = k; const i = e.firstChild; i.style.background = s?.col || '#000'; i.style.opacity = s ? s.bri.toFixed(2) : 0; i.style.height = Math.round(100 * (s?.part || 0)) + '%'; e.classList.toggle('buzz', f.b > 0); } }

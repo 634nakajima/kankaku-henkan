@@ -1825,9 +1825,14 @@ class Rattle { // 震えるか、止まるか。v：エフェクトの強さ　a
     if (v > (act ? .1 : .2)) { if (this.on || act || kick !== this.k) { this.on = true; this.at = now; } } else if (this.on && !(act && now - this.at < 70)) { this.on = false; this.k = kick; } return this.on;
   }
 }
+const phoneTop = new WeakMap(); // カードごとの、エフェクトのいちばん強い所。エフェクトによっては0.3ほどしかないので、そのまま明るさにすると、指定した色より暗くなる
+function phonePeak(c, now) { // 1秒ごとに測り直す（エフェクトやつまみを変えたとき）
+  let q = phoneTop.get(c); if (q && now - q.at < 1000) return q.v; const p = S.players.get(c.id), h = c.follow || p?.again ? 1 : .75, buf = p?.env.sound(p.sndId); let v = 0; for (let t = 0; t < 6; t += .02) v = Math.max(v, shapeOf(c, t, h, buf, [{ age: t, h }]) || 0); q = { at: now, v: Math.max(.05, v) }; phoneTop.set(c, q); return q.v;
+}
 const phoneOuts = () => S.act.outs.filter(o => /^phone/.test(o.kind));
 Object.assign(Device.prototype, {
   phoneStep(d, v, c, now) { // 出力1つぶん。tick から、1コマに1回
+    if (v && c && !this.force && !S.sketch) v = clamp(v / (phonePeak(c, now) * .9)); // いちばん強い所を1にそろえる。そこでは、指定した色がそのまま出る
     const F = this.pout ||= { b: 0, s: null }; if (d.kind === 'phonebuzz') { const L = S.sketch || this.force ? [] : S.cards.filter(c => outsOn(c).some(([k]) => k === d.n)).map(c => S.players.get(c.id)); if ((this.rattle ||= new Rattle()).step(v, this.force || S.sketch ? v > 0 : L.some(p => p.on), Math.max(0, ...L.map(p => p.kicks.at(-1)?.t || 0)), now)) F.b = 1; return; }
     S.pix.step(d.free ? { ...d, free: false } : d, v, c, now, S.hue.blinks, () => 0); const s = S.pix.get(d.n).show; if (!F.s || s.bri * s.part > F.s.bri * F.s.part) F.s = s;
   },
@@ -1844,7 +1849,7 @@ Object.defineProperty(Device.prototype, 'phoneShakes', { get() { return !!this.f
 Object.defineProperty(Device.prototype, 'softShake', { get() { if (!this.phoneShakes) return false; for (const [k, o] of this.outs) if (!isLamp(k) && outDef(k)?.kind !== 'phonebuzz' && o.v > .03) return false; return true; } }); // 震えているのが、スマホだけか
 Object.defineProperty(Device.prototype, 'canBuzz', { get() { return this.phone.state === 'on' && this.phone.info?.buzz !== false; } });
 function addPhoneOuts() { for (const [n, kind] of [['buzz', 'phonebuzz'], ['screen', 'phonescreen']]) { if (S.act.outs.length >= 6 || S.act.outs.some(o => o.kind === kind)) continue; let m = n, i = 2; while (S.act.outs.some(o => o.n === m)) m = n + i++; const { rest, lo, hi } = OUT_KIND[kind]; S.act.outs.push({ n: m, kind, rest, lo, hi }); } }
-const phoneNote = o => { const D = S.dev, t = !D.handy ? 'スマホをつなぐと動きます。' : o.kind === 'phonebuzz' ? D.phone.info?.buzz === false ? 'このスマホは振動できません（iPhoneなど）。画面の色だけが出ます。' : '左下の「出力」のバーが出ている間、震えます。強さは変えられないので、強弱は画面の色や明るさで見せます。サイレントにしていると、震えないことがあります。' : 'スマホの画面いっぱいに色が出ます。速い点滅は、おさえて出します。'; const p = el('p', { className: 'fine', textContent: t }); p.style.gridColumn = '1/-1'; return p; };
+const phoneNote = o => { const D = S.dev, t = !D.handy ? 'スマホをつなぐと動きます。' : o.kind === 'phonebuzz' ? D.phone.info?.buzz === false ? 'このスマホは振動できません（iPhoneなど）。画面の色だけが出ます。' : '左下の「出力」のバーが出ている間、震えます。強さは変えられないので、強弱は画面の色や明るさで見せます。サイレントにしていると、震えないことがあります。' : 'いちばん強い所で、選んだ色がそのまま出ます。速い点滅は、おさえて出します。暗く感じるときは、スマホの画面の明るさを上げてください（ここからは変えられません）。'; const p = el('p', { className: 'fine', textContent: t }); p.style.gridColumn = '1/-1'; return p; };
 const phoneFace = () => el('span', { className: 'pface', title: 'スマホの画面の色と振動' }, el('i'));
 function paintPhone(f) { for (const e of document.querySelectorAll('.pface')) { const s = f.s, k = (s ? s.col + s.bri.toFixed(2) + s.part.toFixed(2) : '') + (f.b > 0); if (e.k === k) continue; e.k = k; const i = e.firstChild; i.style.background = s?.col || '#000'; i.style.opacity = s ? s.bri.toFixed(2) : 0; i.style.height = Math.round(100 * (s?.part || 0)) + '%'; e.classList.toggle('buzz', f.b > 0); } }
 
@@ -1854,6 +1859,7 @@ function paintPhone(f) { for (const e of document.querySelectorAll('.pface')) { 
 //   色は、弱いときの色 a から強いときの色 b まで、色相の輪に沿って動かす。way：near 近回り／far 遠回り／round 虹を1周
 const LIT = { mode: 'bri', a: '#2f6bff', b: '#ff4b2b', way: 'near', bri: .7 }, LIT_MODE = [['bri', '明るさ'], ['hue', '色'], ['both', '明るさと色']], LIT_WAY = [['near', '近回り'], ['far', '遠回り'], ['round', '虹を1周']];
 const litOf = q => { const L = q?.lit || {}, c = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d; return { mode: /^(hue|both|bar)$/.test(L.mode) ? L.mode : 'bri', a: c(L.a, LIT.a), b: c(L.b, LIT.b), way: L.way === 'far' || L.way === 'round' ? L.way : 'near', bri: Number.isFinite(L.bri) ? clamp(L.bri, .05, 1) : LIT.bri }; };
+const litFor = (o, q) => { const L = litOf(q); if (o.kind === 'phonescreen' && !Number.isFinite(q?.lit?.bri)) L.bri = 1; return L; }; // スマホの画面は、はじめから選んだ色どおりの明るさ
 function hsOf(hex) { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), M = Math.max(r, g, b), c = M - Math.min(r, g, b); return [c ? 60 * ((M === r ? (g - b) / c + 6 : M === g ? (b - r) / c + 2 : (r - g) / c + 4) % 6) : 0, M ? c / M : 0]; } // 色あい（度）と、あざやかさ
 function hsHex(h, s) { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; h = (h % 360 + 360) % 360; return '#' + f(5) + f(3) + f(1); }
 function huePath(L) { // 始めの色あい、動く角度、始めと終わりのあざやかさ
@@ -1864,7 +1870,7 @@ const alongHue = (L, v) => { const [h, d, s, z] = huePath(L); v = clamp(v); retu
 const hueSlew = L => L.mode !== 'hue' && L.mode !== 'both' ? Infinity : 450 / Math.max(1, Math.abs(huePath(L)[1])); // 強さが1秒に動いてよい幅。色相の輪は1秒に1.25周までにして、赤が何度も現れる速いちらつきを防ぐ
 const litBar = L => `linear-gradient(90deg,${Array.from({ length: 13 }, (_, i) => alongHue(L, i / 12)).join()})`;
 function litRow(c, o, upd, test) { // カードの、光る出力の行の下に出す
-  const L = litOf(outsOf(c)[o.n]), put = x => { Object.assign(L, x); setOut(c, o.n, { lit: { ...L } }); }, sel = (xs, cur, name, fn) => { const s = el('select', {}, ...xs.map(([k, n]) => el('option', { value: k, textContent: n, selected: k === cur }))); s.setAttribute('aria-label', name); s.onchange = () => fn(s.value); return s; };
+  const L = litFor(o, outsOf(c)[o.n]), put = x => { Object.assign(L, x); setOut(c, o.n, { lit: { ...L } }); }, sel = (xs, cur, name, fn) => { const s = el('select', {}, ...xs.map(([k, n]) => el('option', { value: k, textContent: n, selected: k === cur }))); s.setAttribute('aria-label', name); s.onchange = () => fn(s.value); return s; };
   const mode = sel(o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : o.kind === 'phonescreen' ? [...LIT_MODE, ['bar', '光る高さ']] : LIT_MODE, L.mode, '反応の強さで変えるもの', v => { put({ mode: v }); upd(); setTimeout(test); }), head = el('div', { className: 'tint' }, el('span', { textContent: '変える' }), mode); const r = el('input', { type: 'range', min: .05, max: 1, step: .05, value: L.bri }), v = el('b', { textContent: Math.round(L.bri * 100) + '%' }), bri = el('div', { className: 'tint' }, el('span', {}, '明るさ ', v), r); r.setAttribute('aria-label', '電球の明るさ'); r.oninput = () => { put({ bri: +r.value }); v.textContent = Math.round(r.value * 100) + '%'; }; r.onchange = test;
   if (L.mode === 'bri' || L.mode === 'bar') return el('div', { className: 'lit' }, head, tintRow(c, upd, test), L.mode === 'bar' ? bri : null);
   const bar = el('i', { className: 'litbar' }), draw = () => bar.style.background = litBar(L), pick = (k, name) => { const i = el('input', { type: 'color', value: L[k] }); i.setAttribute('aria-label', name); i.title = name; i.oninput = () => { put({ [k]: i.value }); draw(); }; i.onchange = test; return i; }; draw();
@@ -2026,7 +2032,7 @@ class Pixels {
     if (o.free || (p.out ||= blinks.ok(t, p))) p.fade -= dt * 4; if (p.fade <= 0) { p.calm = new Calm(); p.y = 0; } return p.y;
   }
   step(o, v, c, now, blinks, put) { // v：強さ0〜1　c：動かしているカード
-    const p = this.get(o.n), t = now / 1000, dt = clamp(t - p.t, 0, .1); p.t = t; if (c) { p.lit = litOf(outsOf(c)[o.n]); p.tint = hueColOf(c); } const L = p.lit, hue = L.mode === 'hue' || L.mode === 'both', y = this.level(p, o, v, dt, t, blinks, hue);
+    const p = this.get(o.n), t = now / 1000, dt = clamp(t - p.t, 0, .1); p.t = t; if (c) { p.lit = litFor(o, outsOf(c)[o.n]); p.tint = hueColOf(c); } const L = p.lit, hue = L.mode === 'hue' || L.mode === 'both', y = this.level(p, o, v, dt, t, blinks, hue);
     if (y > 0) { p.col = hue ? alongHue(L, y) : p.tint || HUE_WARM; p.show = { col: p.col, bri: (L.mode === 'hue' || L.mode === 'bar' ? L.bri : mix(o.lo, o.hi, y)) * Math.max(0, p.fade), part: L.mode === 'bar' ? y : 1 }; } else p.show = { col: p.col, bri: o.rest, part: o.rest > 0 ? 1 : 0 };
     if (now - p.at < PIX_GAP) return; const s = p.show, n = s.part ? Math.max(1, Math.round(100 * s.part)) : 0, x = n ? pixHex(s.col, s.bri) : '000000', key = n + x; if (key !== p.key) p.left = 3; else if (n ? now - p.at < 150 : p.left <= 0) return; if (!n) p.left--; p.key = key; p.at = now; put(o.n, n, x);
   }
@@ -2296,7 +2302,7 @@ const DEMOS = [['なでると鳴く毛布', 'dog', () => { S.bg.pic = 'nadete'; 
   ['振る・たたく・押さえる', 'ice', () => { S.bg.pic = 'night'; addCard({ trig: newTrig('たたく', 'tap'), pic: 'mochi', snd: 'po', move: 'poyon', out: true, outMax: 1 }); addCard({ trig: newTrig('振る', 'shake'), pic: 'ice', snd: 'glass', move: 'kira', out: true, outMax: .8 }); addCard({ trig: newTrig('押さえる', 'press'), pic: 'marble', snd: 'breeze', move: 'torori', out: true, outMax: .6 }); }],
   ['スマホが震えて光る', 'marble', () => { // スマホ1台で、入力にも出力にも使う
     S.bg.pic = 'night'; S.act.outs = []; addPhoneOuts(); const both = lit => ({ out: true, outs: { buzz: { on: true, max: 1 }, screen: { on: true, max: 1, ...(lit ? { lit } : {}) } } }), line = (name, L) => { const t = { id: uid(), kind: 'act', name, how: 'line', takes: [], sense: .5, line: { below: false, src: 'usb', ...L } }; S.trigs.push(t); return t.id; };
-    addCard({ trig: line('さわる', { ch: 'pt', at: .5, far: 1, btn: true }), pic: 'mochi', snd: 'po', move: 'poyon', outCol: '#ff8fb0', ...both() }); addCard({ trig: line('右に傾ける', { ch: 'pax', at: 350, far: 950 }), pic: 'marble', snd: null, move: 'torori', ...both({ mode: 'both', a: '#2f6bff', b: '#ff4b2b', way: 'near', bri: .7 }) });
+    addCard({ trig: line('さわる', { ch: 'pt', at: .5, far: 1, btn: true }), pic: 'mochi', snd: 'po', move: 'poyon', outCol: '#ff8fb0', ...both() }); addCard({ trig: line('右に傾ける', { ch: 'pax', at: 350, far: 950 }), pic: 'marble', snd: null, move: 'torori', ...both({ mode: 'both', a: '#2f6bff', b: '#ff4b2b', way: 'near', bri: 1 }) });
   }]];
 async function demoWork([name, , make]) { if (!await leaveWork()) return confirmLoss(); await extReady(); $('#dlg').open && $('#dlg').close(); await blankWork(name, () => { S.ext = { device: true }; make(); }); extOpened(); render(); }
 
