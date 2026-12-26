@@ -39,3 +39,5 @@ body.withapp:not(.big) #sim{grid-template-columns:minmax(0,1fr);grid-auto-rows:m
 @media(min-width:1001px){body:not(.withapp) #side{position:sticky;top:0;align-self:start;height:calc(100vh - 84px)}}
 .withapp .codebox{flex:none}.withapp #code{overflow:visible}.withapp #mon{flex:none;height:340px}
 @media(max-width:1000px){.codebox{flex:none}#code{overflow:visible}#mon{flex:none;height:340px}}
+#clash{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--y);border:2.5px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:700}#clash p{margin:0;flex:1 1 240px}
+.big #clash{flex:none;width:236px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;gap:6px;padding:6px 10px;font-size:12.5px;line-height:1.35;border-radius:12px}.big #clash p{flex:none}.big #clash span{display:none}.big #swap{min-height:30px;padding:0 6px;font-size:12px}
