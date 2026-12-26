@@ -8552,7 +8552,7 @@ const condDemo = tip => () => SIM_HERE ? openSim('microbit').then(() => { if (S.
 DEMOS.push(['傾けている間だけ鳴る', 'ice', () => {
   const a = condLine('Aボタン', { ch: 'a', at: .5, far: 1, btn: true }), right = condLine('右に傾ける', { ch: 'ax', at: 400, far: 900 });
   S.bg.pic = 'night'; addCard({ trig: a, only: [right], pic: 'ice', snd: 'glass', move: 'kira' }); addCard({ trig: null, only: [right], pic: 'mochi', snd: 'po', move: 'poyon' });
-}, condDemo('「傾きを保つ」を押してから、ボードを右へ引き、A を押すと鳴ります')], ['ななめに傾けている間だけ鳴る', 'marble', () => {
+}, condDemo('「傾きを保つ」を押してから、ボードを右へ引き、A を押すと鳴ります')], ['ななめに傾けた間だけ鳴る', 'marble', () => {
   const a = condLine('Aボタン', { ch: 'a', at: .5, far: 1, btn: true }), right = condLine('右に傾ける', { ch: 'ax', at: 400, far: 900 }), down = condLine('手前に傾ける', { ch: 'ay', at: 300, far: 900 });
   S.bg.pic = 'night'; addCard({ trig: a, only: [right, down], pic: 'marble', snd: 'glass', move: 'torori' });
 }, condDemo('「傾きを保つ」を押してから、ボードを右ななめ下へ引き、A を押すと鳴ります')]);
