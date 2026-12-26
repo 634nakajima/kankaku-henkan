@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬Arduino（試作1）</title>
+<title>模擬Arduino（試作1.1）</title>
 <meta name="description" content="画面の中で動く Arduino Uno。センサを動かすと値が出て、合図でモーターやサーボやLEDが動きます。感覚変換アプリと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬Arduino<small>試作1</small></h1><p id="note" role="status"></p><nav><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
+<header><h1>模擬Arduino<small>試作1.1</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
 <main>
-<section id="appside" hidden><div class="appbar"><b>感覚変換アプリ</b><span id="appnote"></span><button class="link" id="appre">読み直す</button><button class="link" id="appx">閉じる</button></div><div id="appbox"><div id="appwait"></div></div></section>
+<section id="appside" hidden><div id="appbox"><div id="appwait"></div></div></section><div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="アプリと模擬の境目。左右の矢印キーでも動きます" hidden></div>
 <section id="sim">
  <div id="bench"><svg id="wires" aria-hidden="true"></svg>
   <div class="row" id="outs" aria-label="出力"></div>
@@ -20,7 +20,7 @@
  </div>
 </section></main>
 <dialog id="help"><h2>使い方</h2>
-<ol><li>下のセンサを、マウスでさわって動かします。キーボードの 1〜4 を押している間も、同じ番号のセンサが動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの模擬Arduinoとつながります。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、「まとめて動かす」やセンサで反応を試します。モーターを使うときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>部品の種類とピンを変えると、右のプログラムの数字も変わります。コピーしたものは、そのまま実物の Arduino で使えます。</li></ol>
+<ol><li>下のセンサを、マウスでさわって動かします。キーボードの 1〜4 を押している間も、同じ番号のセンサが動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの模擬Arduinoとつながります。「模擬を広げる」を押すと、線のつながりやシリアルモニタも横に並びます。境目を引くと、幅を変えられます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、「まとめて動かす」やセンサで反応を試します。モーターを使うときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>部品の種類とピンを変えると、右のプログラムの数字も変わります。コピーしたものは、そのまま実物の Arduino で使えます。</li></ol>
 <h3>自分のプログラムを動かす</h3><p>このページでは、プログラムの文を書きかえて組み立てることはできません。Arduino IDE でボードを Arduino Uno にし、「スケッチ」の「コンパイルしたバイナリを出力」で作った .hex ファイルを読み込むと、ここで動きます。ファイルは、このページの外には送りません。</p>
 <h3>実物とちがうところ</h3><ul><li>CPU、時計、ピン、文字のやり取りは、実物と同じ機械語を1つずつ実行してまねています。</li><li>センサとモーターの動きは、傾向だけをまねた作りものです。値の大きさ、導電糸や布の手ざわり、混ざる雑音は、実物で必ず変わります。</li><li>電気は計算していません。電源が足りない、線のつなぎまちがい、部品が熱くなる、といったことは起きません。モーターをピンに直接つないでも壊れませんが、実物では電池とICが要ります。</li><li>ここで覚えさせたふるまいは、実物では使えません。実物の機器をつないだら、覚え直してください。</li><li>センサを動かしてからアプリに届くまで、約0.02〜0.03秒かかります。パソコンが忙しいと、もっと遅れることがあります。</li></ul>
 <h3>使っているもの</h3><p id="lic"></p><button class="btn main" id="helpx">閉じる</button></dialog>
