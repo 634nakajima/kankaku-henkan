@@ -1,4 +1,4 @@
-// 感覚変換アプリを、同じ画面の中に並べる。アプリのファイルは書きかえず、読み込むときに USB の口だけを模擬に差し替える
+// CrossCueを、同じ画面の中に並べる。アプリのファイルは書きかえず、読み込むときに USB の口だけを模擬に差し替える
 const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1180, TALL = 720, VIEW = BOX + 'view'; let frame = null, appUrl = null, view = { big: true, w: .6 }; try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW))); } catch (e) { }
 // 試作版10までの本体は、細い画面で出力の強さのつまみがつぶれる。その書き方が残っている間だけ、つまみと出力の選択を1段下げて幅を取る。本体が直れば何もしない
 const SQUASHED = '.outbox{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr auto;', ROOMY = '<style>.outbox{grid-template-columns:auto minmax(48px,1fr) auto!important}.outbox>.follow{grid-column:1/-1}.outbox>input[type=range]{min-height:32px}.outbox>select{min-width:56px}</style>';
@@ -13,7 +13,7 @@ async function openApp() {
   try {
     if (location.protocol === 'file:') throw Error('公開ページから開いてください。ファイルを直接開いたときは、アプリを読み込めません。'); let text = null, from = ''; for (const u of APPS) { const url = new URL(u, location.href), r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) continue; const t = await r.text(); if (/EXT_TAG = /.test(t)) { text = t; from = url.href; break; } } if (!text) throw Error('機器とつなげる版のアプリが、まだ公開されていません。');
     const m = /<head[^>]*>/i.exec(text), at = m ? m.index + m[0].length : 0; text = text.slice(0, at) + `<base href="${from}">` + SHIM + text.slice(at); if (!text.includes('stepper:')) text = text.replace("other: 'other' }[", () => "other: 'other', stepper: 'other' }["); if (text.includes(SQUASHED)) text = text.replace('</head>', () => ROOMY + '</head>'); if (appUrl) URL.revokeObjectURL(appUrl); appUrl = URL.createObjectURL(new Blob([text], { type: 'text/html' }));
-    frame = el('iframe', { title: '感覚変換アプリ', allow: 'camera; microphone; autoplay; fullscreen; clipboard-write' }); frame.onload = () => { wait.hidden = true; const v = /試作版[\d.]+/.exec(text); $('#appnote').textContent = (v ? v[0] + '　' : '') + 'ここで作った作品は、ふだんのページとは別に保存されます'; }; box.append(frame); frame.src = appUrl; layout();
+    frame = el('iframe', { title: 'CrossCue', allow: 'camera; microphone; autoplay; fullscreen; clipboard-write' }); frame.onload = () => { wait.hidden = true; const v = /試作版[\d.]+/.exec(text); $('#appnote').textContent = (v ? v[0] + '　' : '') + 'ここで作った作品は、ふだんのページとは別に保存されます'; }; box.append(frame); frame.src = appUrl; layout();
   } catch (e) { console.warn(e); wait.replaceChildren(el('p', { textContent: 'アプリを読み込めませんでした。' + (/^[\x00-\x7f]+$/.test(e.message) ? '通信を確かめて、「読み直す」を押してください。' : e.message) })); }
 }
 function closeApp() { frame?.remove(); frame = null; SIM_BRIDGE.gone(); document.body.classList.remove('withapp', 'big'); $('#appside').hidden = $('#split').hidden = true; $('#appb').hidden = false; $('#appnote').textContent = ''; layout(); if (!CABLE.holder) monitorOn(); }

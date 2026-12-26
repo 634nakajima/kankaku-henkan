@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬Arduino（試作1.7）</title>
-<meta name="description" content="画面の中で動く Arduino Uno。センサを動かすと値が出て、合図で「強さ」や「入/切」、サーボ、LEDが動きます。感覚変換アプリと並べて、実物なしで作品の動きを試せます。">
+<title>模擬Arduino（試作1.7.1）</title>
+<meta name="description" content="画面の中で動く Arduino Uno。センサを動かすと値が出て、合図で「強さ」や「入/切」、サーボ、LEDが動きます。CrossCueと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬Arduino<small>試作1.7</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
+<header><h1>模擬Arduino<small>試作1.7.1</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">CrossCueを並べる</button></nav></header>
 <main>
 <section id="appside" hidden><div id="appbox"><div id="appwait"></div></div></section><div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="アプリと模擬の境目。左右の矢印キーでも動きます" hidden></div>
 <section id="sim">
@@ -21,7 +21,7 @@
 </section></main>
 <dialog id="wire"><h2 id="wireh"></h2><div id="wirebody"></div><p class="foot"><a id="wirel" href="../guide.html" target="_blank">ほかの部品と、ピンの割り当て</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
 <dialog id="help"><h2>使い方</h2>
-<ol><li>下のセンサを、マウスでさわって動かします。キーボードの 1〜4 を押している間も、同じ番号のセンサが動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの模擬Arduinoとつながります。「模擬を広げる」を押すと、線のつながりやシリアルモニタも横に並びます。境目を引くと、幅を変えられます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、「まとめて動かす」やセンサで反応を試します。モーターを使うときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>部品の種類とピンを変えると、右のプログラムの数字も変わります。コピーしたものは、そのまま実物の Arduino で使えます。</li></ol>
+<ol><li>下のセンサを、マウスでさわって動かします。キーボードの 1〜4 を押している間も、同じ番号のセンサが動きます。</li><li>「CrossCueを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの模擬Arduinoとつながります。「模擬を広げる」を押すと、線のつながりやシリアルモニタも横に並びます。境目を引くと、幅を変えられます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、「まとめて動かす」やセンサで反応を試します。モーターを使うときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>部品の種類とピンを変えると、右のプログラムの数字も変わります。コピーしたものは、そのまま実物の Arduino で使えます。</li></ol>
 <h3>自分のプログラムを動かす</h3><p>このページでは、プログラムの文を書きかえて組み立てることはできません。Arduino IDE でボードを Arduino Uno にし、「スケッチ」の「コンパイルしたバイナリを出力」で作った .hex ファイルを読み込むと、ここで動きます。ファイルは、このページの外には送りません。</p>
 <h3>出力の分け方</h3><p>出力は、部品の名前ではなく、ボードが出す信号の種類で選びます。</p><ul><li><b>強さ（PWM）</b>：0〜100の強さ。振動モーター、DCモーター、ペルチェなど。</li><li><b>入/切</b>：50以上で入。リレー、SSR、電磁弁など。</li><li><b>サーボ、ステッピング、LED</b>：それぞれの動きが見えます。</li><li><b>NeoPixel</b>：1粒ずつ色の変わるテープ。1本だけ使えます。</li></ul><p>「強さ」と「入/切」の先につなぐドライバと電源は、部品に合わせて用意してください。DCモーターの逆回転と、ペルチェの温めると冷やすの切り替えには、まだ対応していません。</p>
 <h3>実物とちがうところ</h3><ul><li>CPU、時計、ピン、文字のやり取りは、実物と同じ機械語を1つずつ実行してまねています。</li><li>センサとモーターの動きは、傾向だけをまねた作りものです。値の大きさ、導電糸や布の手ざわり、混ざる雑音は、実物で必ず変わります。</li><li>ステッピングモーターは、4本の合図の順番から回り方を計算し、速すぎると段を飛ばします。どこまで速く回せるかは、モーターの資料に合うように決めた値で、重い物を回すと実物はもっと遅くなります。</li><li>NeoPixelは、1本の線に来る合図の長さを測って色を読みます。出ている電流は、1粒の1色で約20mAとした目安です。画面の色は、実物の光より暗く、濃く見えます。</li><li>色を送る間、Arduinoはほかの仕事を止めます。そのためにサーボが震えたり、文字を読み落としたりすると、画面に出ます。</li><li>電気は計算していません。電源が足りない、線のつなぎまちがい、部品が熱くなる、といったことは起きません。ここでは電源もドライバも描いていませんが、実物では要ります。部品のカードの「つなぎ方」に、実物の配線図があります。</li><li>ここで覚えさせたふるまいは、実物では使えません。実物の機器をつないだら、覚え直してください。</li><li>センサを動かしてからアプリに届くまで、約0.02〜0.03秒かかります。パソコンが忙しいと、もっと遅れることがあります。</li></ul>
