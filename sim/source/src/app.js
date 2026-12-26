@@ -1,5 +1,5 @@
 // 感覚変換アプリを、同じ画面の中に並べる。アプリのファイルは書きかえず、読み込むときに USB の口だけを模擬に差し替える
-const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1300; let frame = null, appUrl = null;
+const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1180; let frame = null, appUrl = null;
 const SHIM = `<script>(()=>{const up=parent.SIM_BRIDGE;if(!up)return;Object.defineProperty(navigator,'serial',{value:up.serial,configurable:true});
 const P='mogi-arduino/';for(const n of ['open','deleteDatabase']){const f=IDBFactory.prototype[n];IDBFactory.prototype[n]=function(name,...a){return f.call(this,P+name,...a)}}
 for(const n of ['getItem','setItem','removeItem']){const f=Storage.prototype[n];Storage.prototype[n]=function(k,...a){return f.call(this,P+k,...a)}}
