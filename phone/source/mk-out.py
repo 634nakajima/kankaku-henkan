@@ -2,7 +2,7 @@
 import sys,os,subprocess
 root,base=sys.argv[1:3]; os.makedirs('out/out',exist_ok=True)
 L='nets mel tone eye motion moves stage play samples aec listen backdrop intro watch store main act pad shape animals link phone light hue pixel stretch own ext mock forget works'.split()
-js=''.join(f'/* ===== {n}.js ===== */\n'+open(f'{root}/src/{n}.js',encoding='utf8').read()+'\n' for n in L)
+js=''.join(f'/* ===== {n}.js ===== */\n'+open(f'{root}/src/{n}.js',encoding='utf8').read()+'\n' for n in L)+open(os.path.dirname(os.path.abspath(__file__))+'/src/out-start.js',encoding='utf8').read()
 for a,b in (("DB_NAME = 'kankaku-henkan'","DB_NAME = 'kankaku-henkan-phone-out'"),("'kankaku-henkan/serial'","'kankaku-henkan-phone-out/serial'"),("'kankaku-henkan/hue'","'kankaku-henkan-phone-out/hue'")): assert js.count(a)==1,a; js=js.replace(a,b)
 css=open(f'{root}/src/style.css',encoding='utf8').read(); m='/* スマホ入力 */'; f=f'{root}/font-extra.css'
 open('out/out/all.js','w').write(js); open('out/out/style.css','w').write(open(f,encoding='utf8').read()+css[css.index(m):])
