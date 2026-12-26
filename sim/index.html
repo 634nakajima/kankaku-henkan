@@ -3352,15 +3352,16 @@ class Board {
 }
 
 // 別の作業場（Worker）で、実物と同じ速さで動かす。画面が重くても、機器の時計は止まらない
-let B = null, speed = 1, used = 0, seen = 0, buf = [], baud = 0, last = 0, told = 0;
+const B = new Board(AVR); let going = false, speed = 1, used = 0, seen = 0, buf = [], baud = 0, last = 0, told = 0;
+B.onTx = (b, r) => { buf.push(b); baud = r; };
 const flushTx = () => { if (!buf.length) return; const u = Uint8Array.from(buf); buf = []; postMessage({ tx: u, baud }, [u.buffer]); };
 function loop() {
   const now = performance.now(); let n = Math.floor(now - last); if (n > 0) { const m = Math.min(n, 40); last += n; const t = performance.now(); B.run(m); used += performance.now() - t; seen += n; speed += (m / n - speed) * Math.min(1, n / 500); flushTx(); }
   if (now - told > 15) { told = now; const r = B.report(); r.speed = speed; r.busy = seen > 200 ? used / seen : 0; if (seen > 1000) { used /= 2; seen /= 2; } postMessage({ now: r }); } setTimeout(loop, 1);
 }
 onmessage = ({ data: d }) => {
-  if (d.load) { const first = !B; B ||= new Board(AVR); B.onTx = (b, r) => { buf.push(b); baud = r; }; B.load(d.load); B.reset(d.wait ?? 0); if (first) { last = performance.now(); loop(); } }
-  if (!B) return; if (d.reset !== undefined) { buf = []; B.reset(d.reset); } if (d.rx) B.send(d.rx);
+  if (d.load) { B.load(d.load); B.reset(d.wait ?? 0); if (!going) { going = true; last = performance.now(); loop(); } }
+  if (d.reset !== undefined) { buf = []; B.reset(d.reset); } if (d.rx) B.send(d.rx);
   if (d.sensor) { const s = B.sensors[d.sensor.i]; if (d.sensor.kind !== undefined) s.kind = d.sensor.kind; if (d.sensor.hand) Object.assign(s.hand, d.sensor.hand); }
   if (d.out) Object.assign(B.outs[d.out.i], d.out.set); if (d.imu) { const { on, ...o } = d.imu; if (on !== undefined && on !== B.imu.on) { B.imu.on = on; if (on) B.imu.power(); } if (o.tilt) Object.assign(B.imu.tilt, o.tilt); if (o.jolt !== undefined) B.imu.jolt = o.jolt; }
   if (d.go !== undefined) B.hand.go(d.go); if (d.echo !== undefined) B.echo = d.echo; if (d.ping) postMessage({ pong: d.ping, count: B.count });
