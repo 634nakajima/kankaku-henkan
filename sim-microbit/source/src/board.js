@@ -1,4 +1,4 @@
-// 模擬の板。中身は Microsoft MakeCode の micro:bit シミュレータ（MIT）で、画面・時計・シリアル通信・部品をこちらで受け持つ
+// 模擬のボード。中身は Microsoft MakeCode の micro:bit シミュレータ（MIT）で、画面・時計・シリアル通信・部品をこちらで受け持つ
 const PIN = { P0: 100, P1: 101, P2: 102, P8: 108 }, IN_PINS = ['P0', 'P1'], OUT_PINS = ['P2', 'P8'];
 class Board {
   constructor(px) {

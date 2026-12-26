@@ -1,4 +1,4 @@
-// 模擬の時計。シミュレータの中の「待つ」「いま何ミリ秒」を、ぜんぶこの時計で動かす。画面が重くても、板の中の時間は狂わない
+// 模擬の時計。シミュレータの中の「待つ」「いま何ミリ秒」を、ぜんぶこの時計で動かす。画面が重くても、ボードの中の時間は狂わない
 class Clock {
   constructor() { this.T = 0; this.q = []; this.id = 0; this.cpu = 0; this.stir = false; const C = this; this.Date = class extends Date { static now() { C.cpu += .01; return 1.7e12 + C.T + C.cpu; } }; this.perf = { now: () => C.T + C.cpu }; }
   at(fn, t, every = 0, args = []) { const o = { id: ++this.id, t, fn, every, args }; let i = this.q.length; while (i && this.q[i - 1].t > t) i--; this.q.splice(i, 0, o); return o.id; }

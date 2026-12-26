@@ -1,4 +1,4 @@
-// 画面なしで、板とコンパイラを動かす
+// 画面なしで、ボードとコンパイラを動かす
 const fs = require('fs'), vm = require('vm'), path = require('path'), H = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(H, f), 'utf8');
 const base = () => { const g = { console, TextEncoder, TextDecoder, btoa, atob, URL, setTimeout, clearTimeout, setInterval, clearInterval, performance, MessageChannel, Math, postMessage() { } }; g.self = g; g.globalThis = g; return vm.createContext(g); };
 exports.simText = () => { const { wrap } = require('../src/wrap.js'); return R('src/parts.js') + '\n' + R('src/clock.js') + '\n' + wrap(R('vendor/pxtsim.js'), R('vendor/sim.js')) + '\n' + R('src/board.js'); };

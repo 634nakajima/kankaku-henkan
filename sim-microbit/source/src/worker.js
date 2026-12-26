@@ -1,4 +1,4 @@
-// 別の作業場（Worker）で、実物と同じ速さで動かす。画面が重くても、板の時計は止まらない
+// 別の作業場（Worker）で、実物と同じ速さで動かす。画面が重くても、ボードの時計は止まらない
 const B = new Board(SIM); let going = false, busy = false, speed = 1, used = 0, seen = 0, last = 0, told = 0, mute = false; const ch = new MessageChannel(), drops = []; ch.port1.onmessage = () => drops.shift()?.(); const settle = () => new Promise(r => { drops.push(r); ch.port2.postMessage(0); }); // 約束（Promise）の続きが全部終わるまで待つ
 B.onTx = (u, baud) => postMessage({ tx: u, baud }); B.onError = e => postMessage({ crash: e });
 // 時計合わせ：Worker の setTimeout は、パソコンによっては0.2秒おきにしか来ない。画面の描き替え、主画面からの合図、届いた文字のどれでも進める

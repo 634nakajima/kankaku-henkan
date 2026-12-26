@@ -1,6 +1,6 @@
 # 模擬ボード（micro:bit のプログラム用）の元のプログラム
 
-Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どちらも MIT License）を、画面の中の板として使えるようにしたものです。
+Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どちらも MIT License）を、画面の中のボードとして使えるようにしたものです。
 
 - `fw/` … 用意したプログラム。`app.ts`（アプリとつなぐ）、`guide.ts`（つなぎ方のページと同じもの）、`solo.ts`（ひとりで動く）
 - `src/` … ページの元のプログラム
@@ -24,4 +24,4 @@ Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どち�
 - 時計を、ページの負荷で狂わない模擬の時計に替えた（`clock.js`）
 - シリアル通信の受信は、もとは空なので作った。文字の速さ、受信の箱の大きさ、送り終わるまでの待ちも、micro:bit V2 の公開プログラム（codal）に合わせた（`board.js`、`target.js`）
 - 端子の読み書きを、画面の部品につないだ（`board.js`、`parts.js`）
-- 板の絵は使わず、描き直した（`look.js`）
+- ボードの絵は使わず、描き直した（`look.js`）

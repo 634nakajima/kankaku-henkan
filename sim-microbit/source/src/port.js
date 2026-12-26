@@ -9,7 +9,7 @@ class SimPort extends EventTarget {
   makeW() { this.w = new WritableStream({ write: x => { if (!CABLE.in || !this.isOpen) throw new DOMException('The device has been lost.', 'NetworkError'); toBoard(new Uint8Array(x.buffer ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x), this.baud); } }); }
   get readable() { if (!this.isOpen) return null; if (!this.r) this.makeR(); return this.r; }
   get writable() { return this.isOpen ? this.w : null; }
-  async setSignals(s) { if (!this.isOpen) throw new DOMException('The port is closed.', 'InvalidStateError'); if (s.dataTerminalReady !== undefined) this.dtr = s.dataTerminalReady; } // Uno とちがい、つないでも板は動き直さない
+  async setSignals(s) { if (!this.isOpen) throw new DOMException('The port is closed.', 'InvalidStateError'); if (s.dataTerminalReady !== undefined) this.dtr = s.dataTerminalReady; } // Uno とちがい、つないでもボードは動き直さない
   async getSignals() { return { dataCarrierDetect: false, clearToSend: false, ringIndicator: false, dataSetReady: false }; }
   async close() { if (this.r?.locked || this.w?.locked) throw new TypeError('Cannot close a locked port.'); this.end(); }
   async forget() { this.end(); allowed.on = false; }
@@ -24,7 +24,7 @@ function fromBoard(u, baud) { boardBaud = baud; if (!CABLE.in) return; const P =
 // 一度えらんだ機器は、実物と同じく、ページを開き直しても選び直さずにつながる
 const ALLOW = BOX + 'allowed', allowed = { get on() { try { return !!localStorage.getItem(ALLOW); } catch (e) { return !!this.v; } }, set on(v) { this.v = v; try { v ? localStorage.setItem(ALLOW, '1') : localStorage.removeItem(ALLOW); } catch (e) { } } };
 class SimSerial extends EventTarget { // navigator.serial の代わり
-  async requestPort({ filters } = {}) { if (filters?.length && !filters.some(f => (f.usbVendorId === undefined || f.usbVendorId === 0x0d28) && (f.usbProductId === undefined || f.usbProductId === 0x204))) throw new DOMException('No port selected by the user.', 'NotFoundError'); if (!CABLE.in) { note('USBケーブルが抜けています。板の上の差し込み口を押すと、挿さります。'); throw new DOMException('No port selected by the user.', 'NotFoundError'); } CABLE.port ||= new SimPort(); allowed.on = true; if (CABLE.holder === 'monitor') monitorOff(); return CABLE.port; }
+  async requestPort({ filters } = {}) { if (filters?.length && !filters.some(f => (f.usbVendorId === undefined || f.usbVendorId === 0x0d28) && (f.usbProductId === undefined || f.usbProductId === 0x204))) throw new DOMException('No port selected by the user.', 'NotFoundError'); if (!CABLE.in) { note('USBケーブルが抜けています。ボードの上の差し込み口を押すと、挿さります。'); throw new DOMException('No port selected by the user.', 'NotFoundError'); } CABLE.port ||= new SimPort(); allowed.on = true; if (CABLE.holder === 'monitor') monitorOff(); return CABLE.port; }
   async getPorts() { return CABLE.in && allowed.on ? [CABLE.port ||= new SimPort()] : []; }
   tell(type) { if (!allowed.on) return; const P = CABLE.port ||= new SimPort(); const mk = () => { const e = new Event(type); Object.defineProperty(e, 'target', { value: P }); return e; }; P.dispatchEvent(new Event(type)); this.dispatchEvent(mk()); const f = this['on' + type]; if (typeof f === 'function') f.call(this, mk()); }
 }
