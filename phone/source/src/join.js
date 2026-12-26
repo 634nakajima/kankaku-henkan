@@ -11,9 +11,9 @@ class Eye { // カメラに映ったQRコードを読む。ブラウザに読む
 }
 const jcopy = (get, label) => { const b = mk('button', { className: 'link', type: 'button', textContent: label }); b.onclick = async () => { try { await navigator.clipboard.writeText(await get()); b.textContent = 'コピーしました'; } catch (e) { b.textContent = 'コピーできませんでした'; } setTimeout(() => b.textContent = label, 1600); }; return b; };
 // つながらないときの案内。スマホの機種と、どこまで届いたかで、先に試すことを変える
-function phoneHelp(q, r, mac = /Mac/.test(navigator.platform)) {
+function phoneHelp(q, mac = /Mac/.test(navigator.platform)) {
   const android = !q || q.os === 2, L = [], A = ['スマホ（Android）の許可', `スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これがないと、Chromeは同じWi-Fiの機器と通信できません。${q?.os === 2 && q.ver && q.ver < 17 ? `（このスマホはAndroid ${q.ver}なので、項目がなければとばします）` : ''}`], M = ['Macの許可', '「システム設定」→「プライバシーとセキュリティ」→「ローカルネットワーク」で、お使いのブラウザをオンにします。そのあとブラウザを終了して、開き直します。'];
-  if (r?.got) { if (mac) L.push(M); if (android) L.push(A); } else { if (android) L.push(A); if (mac) L.push(M); } if (q?.os === 1) L.push(['スマホ（iPhone）', 'いま出ているQRコードを読み直し、カメラの許可をたずねられたら「許可」を押します。映像は使わず、つなぐ番地を知るためだけに使います。']);
+  if (android) L.push(A); if (mac) L.push(M); if (q?.os === 1) L.push(['スマホ（iPhone）', 'いま出ているQRコードを読み直し、カメラの許可をたずねられたら「許可」を押します。映像は使わず、つなぐ番地を知るためだけに使います。']);
   L.push(['Wi-Fi', '2台を同じ名前のWi-Fiにつなぎ、VPNを切ります。ゲスト用のWi-Fiや、ルーターの「プライバシーセパレーター」（端末どうしの通信を止める設定）は、使わないようにします。'], ['スマホのテザリング', '上がうまくいかないときや、会場のWi-Fiで使います。スマホの「設定」→「ネットワークとインターネット」→「テザリング」でWi-Fiのテザリングをオンにします（iPhoneは「インターネット共有」）。パソコンのWi-Fiの一覧からスマホの名前を選び、新しく出るQRコードを読み直します。']); return L;
 }
 function joinBox(link, { done, cancel } = {}) {
@@ -27,7 +27,7 @@ function joinBox(link, { done, cancel } = {}) {
     if (dead || watching) return; if (link.T) { box.close(); return done?.(); } watching = true; const r = await link.route().catch(() => null); watching = false; if (dead) return; if (r) { knock.textContent = r.got ? 'スマホからの合図が届きました' : ''; knock.classList.toggle('ok', !!r.got); }
     if (joined && performance.now() - joined > 10000 && !renew) { renew = 1; const q = link.q; await trouble(q, r); try { await fresh(true); await look(); } catch (e) { console.warn(e); } if (!dead && !link.T) tellMsg(`まだつながりません。下の「試すこと」を見てください。直れば、このまま自動でつながります。つながらないときのために、新しいQRコードも出しました。`, true); renew = 0; }
   }, timer = setInterval(watch, 500);
-  const trouble = async (q, r) => { const code = mk('code', { textContent: await link.diag() }); help.replaceChildren(mk('h3', { textContent: r?.got ? 'スマホの合図は届いていますが、こちらの返事が届いていません' : 'スマホの合図が、パソコンに届いていません' }), mk('b', { textContent: '試すこと（上から順に）' }), mk('ol', {}, ...phoneHelp(q, r).map(([a, t]) => mk('li', {}, mk('b', { textContent: a + '　' }), t))), mk('p', { className: 'jdiag' }, mk('b', { textContent: 'いまの様子　' }), code), jcopy(() => link.diag(), 'いまの様子をコピー')); help.hidden = false; };
+  const trouble = async (q, r) => { const code = mk('code', { textContent: await link.diag() }); help.replaceChildren(mk('h3', { textContent: r?.got ? 'スマホの合図は届いていますが、こちらの返事が届いていません' : 'スマホの合図が、パソコンに届いていません' }), mk('b', { textContent: '試すこと（上から順に）' }), mk('ol', {}, ...phoneHelp(q).map(([a, t]) => mk('li', {}, mk('b', { textContent: a + '　' }), t))), mk('p', { className: 'jdiag' }, mk('b', { textContent: 'いまの様子　' }), code), jcopy(() => link.diag(), 'いまの様子をコピー')); help.hidden = false; };
   const go = async () => { // カメラの許可を先にもらう。許可があると、QRコードに本当の番地が入り、スマホから見つけやすい
     let cam = true; try { await look(); } catch (e) { cam = false; box.querySelector('details').open = true; tellMsg(e.name === 'NotAllowedError' ? 'カメラが許可されていません。アドレス欄の左のボタンから、カメラを許可してください。' : 'カメラを使えません。ほかのアプリが使っていないか、確かめてください。', true); }
     if (dead) return eye.stop(); try { await fresh(false); if (cam) tellMsg(ask); } catch (e) { console.error(e); tellMsg(e.message === 'NOHOST' ? 'ネットワークにつながっていません。Wi-Fiを確かめて、開き直してください。' : 'このブラウザでは用意できませんでした。Google Chrome で開いてください。', true); }

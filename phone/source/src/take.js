@@ -1,6 +1,6 @@
 // パソコンの側：QRコードを出し、返事を読み、届いた値を機器と同じ「1行の文字」にして渡す。アプリに入れる部品（画面は join.js）
 //   うまくいかないときは、前のつなぎを待たせたまま、新しいQRコードを出せる（tries）。先につながったものを使い、残りは片づける
-const PHONE_PAGE = 'https://www.634nakajima.com/kankaku-henkan/phone/', PHONE_VER = '1.1';
+const PHONE_PAGE = 'https://www.634nakajima.com/kankaku-henkan/phone/', PHONE_VER = '1.2';
 class PhoneLink {
   constructor({ line, change, page }) { this.line = line; this.change = change; this.page = page || PHONE_PAGE; this.state = 'off'; this.tries = []; this.reset(); this.want = { move: true, turn: true, touch: true }; } // state：off / wait（QRを見せている）/ join（返事を読んだ）/ on / lost
   reset() { this.last = 0; this.off = null; this.got = this.miss = 0; this.lag = []; this.rtt = []; this.at = -1e9; this.info = null; this.T = this.pc = this.p = this.q = null; }

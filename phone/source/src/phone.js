@@ -34,11 +34,11 @@ async function start() {
 const note = t => { $('#note').textContent = t; $('#note').hidden = false; };
 function drawReply() { show('p-qr'); $('#note').hidden = $('#stuck').hidden = true; const q = qrcode(0, 'M'); q.addData(reply, 'Byte'); q.make(); const n = q.getModuleCount(), k = 12, w = (n + 8) * k, c = $('#qr'), g = c.getContext('2d'); c.width = c.height = w; g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * k, (y + 4) * k, k, k); }
 $('#go').onclick = start; $('#stop').onclick = () => { G.close(); show('p-end'); $('#endname').textContent = '切りました'; sleepy(); }; $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(reply); $('#copy').textContent = 'コピーしました'; } catch (e) { $('#copy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#copy').textContent = '文字でコピー', 1800); };
-const SET17 = 'スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これが要ります。許可したら、この画面に戻ってください。';
+const SET17 = 'スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これが要ります。項目がなければ、とばします。許可したら、この画面に戻ってください。';
 async function lookNet() { // QRコードを見せている間、パソコンと通信できているかを見て、進まないときの案内を出す
   if (G.state !== 'show') return; const d = await G.diag().catch(() => null); if (d) { $('#live').textContent = d.back ? 'パソコンとの通信が通りました' : d.got ? 'パソコンの合図が届きました。返事を待っています' : ''; $('#diag').textContent = d.text; if (nowT() - shownAt > 25000 && !d.back) { $('#stuckhow').textContent = (G.me?.os === 2 ? SET17 : '') + '2台を同じWi-Fiにつなぎ、スマホのVPNは切ります。'; $('#stuck').hidden = false; } } setTimeout(lookNet, 1000);
 }
 $('#diagcopy').onclick = async () => { try { await navigator.clipboard.writeText((await G.diag()).text); $('#diagcopy').textContent = 'コピーしました'; } catch (e) { $('#diagcopy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#diagcopy').textContent = 'いまの様子をコピー', 1800); };
-$('#askios').hidden = !isApple(); device().then(d => { $('#a17').hidden = !(d.os === 2 && d.ver >= 17 && !/Samsung|Firefox/.test(d.browser)); });
+$('#askios').hidden = !isApple(); device().then(d => { $('#a17').hidden = !(d.os === 2 && !(d.ver > 10 && d.ver < 17) && !/Samsung|Firefox/.test(d.browser)); });
 const first = () => show(location.hash.length > 60 ? 'p-start' : 'p-none'); addEventListener('hashchange', () => { G.close(); first(); }); addEventListener('pagehide', () => { if (G.state === 'on') G.say('bye'); }); first();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => 0); // 一度開いたスマホでは、ネットにつながらない所でもこのページが開く

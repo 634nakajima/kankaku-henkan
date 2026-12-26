@@ -11,7 +11,7 @@ h1,h2,p{margin:0}h1{font-size:24px;line-height:1.35}button{font:inherit;color:in
 #stuck p,#a17 p{margin:6px 0 0}#diag{font:12px/1.6 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}#live{min-height:24px;font-weight:700}
 </style></head><body>
 <main class="page" id="p-none" hidden><h1>スマホ入力</h1><p>このページは、パソコンの画面に出たQRコードを、スマホのカメラで読んで開きます。</p><p><a href="pc/">パソコンで開くページはこちら</a></p></main>
-<main class="page" id="p-start" hidden><h1>スマホを、センサとして使います</h1><p>傾き、振り、回転と、画面をさわった場所を、QRコードを出したパソコンへ送ります。ほかの所へは送りません。</p><button class="btn" id="go">はじめる</button><p class="fine" id="askios" hidden>「動作と方向へのアクセス」をたずねられたら、「許可」を押してください。</p><div class="warn" id="a17" hidden><b>はじめに1回だけ、スマホの設定が要ります</b><p>「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。</p><p class="fine">Android 17からは、これがないと、Chromeは同じWi-Fiのパソコンと通信できません。</p></div></main>
+<main class="page" id="p-start" hidden><h1>スマホを、センサとして使います</h1><p>傾き、振り、回転と、画面をさわった場所を、QRコードを出したパソコンへ送ります。ほかの所へは送りません。</p><div class="warn" id="a17" hidden><b>はじめに1回だけ、Chromeの許可</b><p>スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にして、この画面に戻ります。</p><p class="fine">Android 17からは、これがないとパソコンとつながりません。項目がなければ、とばします。</p></div><button class="btn" id="go">はじめる</button><p class="fine" id="askios" hidden>「動作と方向へのアクセス」をたずねられたら、「許可」を押してください。</p></main>
 <main class="page" id="p-qr" hidden><h1>この画面を、パソコンのカメラに見せる</h1><p>20cmくらいまで近づけます。読めないときは、画面を明るくします。</p><canvas id="qr" role="img" aria-label="パソコンに読ませるQRコード"></canvas><p class="warn" id="note" hidden></p><button class="link" id="copy">文字でコピー</button><p class="fine" id="live" role="status"></p><div class="warn" id="stuck" hidden><b>パソコンに読ませても進まないとき</b><p id="stuckhow"></p><p class="fine"><code id="diag"></code></p><button class="link" id="diagcopy">いまの様子をコピー</button></div></main>
 <div id="pad" hidden><canvas id="dots"></canvas><div class="mid"><span id="padname">傾ける、振る、さわる</span><p id="padnote">画面のどこをさわっても、場所が伝わります。</p></div><div class="top"><span id="state" role="status">つながっています</span><button id="stop">切る</button></div></div>
 <main class="page" id="p-end" hidden><h1 id="endname">切りました</h1><p id="endnote">もう一度つなぐときは、パソコンに出たQRコードを、スマホのカメラで読んでください。</p></main>
@@ -109,7 +109,7 @@ class Giver {
   row(s, t = performance.now()) { // 1行を送る。直前の2行も添えるので、1〜2回届かなくても抜けない。詰まっているときは古い行を捨てる
     this.back.push(`${++this.n},${Math.round(t * 10) / 10}|${s}`); if (this.back.length > 3) this.back.shift(); const c = this.p?.fast; if (!c || c.bufferedAmount > 3000) return false; return this.put(c, this.back.join('\n'));
   }
-  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.1（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
+  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.2（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
   say(s) { return this.put(this.p?.sure, s); }
   close() { clearInterval(this.timer); const pc = this.pc; if (this.state === 'on') this.say('bye'); this.pc = this.p = null; if (pc) setTimeout(() => pc.close(), 150); this.state = 'off'; }
 }
@@ -151,12 +151,12 @@ async function start() {
 const note = t => { $('#note').textContent = t; $('#note').hidden = false; };
 function drawReply() { show('p-qr'); $('#note').hidden = $('#stuck').hidden = true; const q = qrcode(0, 'M'); q.addData(reply, 'Byte'); q.make(); const n = q.getModuleCount(), k = 12, w = (n + 8) * k, c = $('#qr'), g = c.getContext('2d'); c.width = c.height = w; g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * k, (y + 4) * k, k, k); }
 $('#go').onclick = start; $('#stop').onclick = () => { G.close(); show('p-end'); $('#endname').textContent = '切りました'; sleepy(); }; $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(reply); $('#copy').textContent = 'コピーしました'; } catch (e) { $('#copy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#copy').textContent = '文字でコピー', 1800); };
-const SET17 = 'スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これが要ります。許可したら、この画面に戻ってください。';
+const SET17 = 'スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これが要ります。項目がなければ、とばします。許可したら、この画面に戻ってください。';
 async function lookNet() { // QRコードを見せている間、パソコンと通信できているかを見て、進まないときの案内を出す
   if (G.state !== 'show') return; const d = await G.diag().catch(() => null); if (d) { $('#live').textContent = d.back ? 'パソコンとの通信が通りました' : d.got ? 'パソコンの合図が届きました。返事を待っています' : ''; $('#diag').textContent = d.text; if (nowT() - shownAt > 25000 && !d.back) { $('#stuckhow').textContent = (G.me?.os === 2 ? SET17 : '') + '2台を同じWi-Fiにつなぎ、スマホのVPNは切ります。'; $('#stuck').hidden = false; } } setTimeout(lookNet, 1000);
 }
 $('#diagcopy').onclick = async () => { try { await navigator.clipboard.writeText((await G.diag()).text); $('#diagcopy').textContent = 'コピーしました'; } catch (e) { $('#diagcopy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#diagcopy').textContent = 'いまの様子をコピー', 1800); };
-$('#askios').hidden = !isApple(); device().then(d => { $('#a17').hidden = !(d.os === 2 && d.ver >= 17 && !/Samsung|Firefox/.test(d.browser)); });
+$('#askios').hidden = !isApple(); device().then(d => { $('#a17').hidden = !(d.os === 2 && !(d.ver > 10 && d.ver < 17) && !/Samsung|Firefox/.test(d.browser)); });
 const first = () => show(location.hash.length > 60 ? 'p-start' : 'p-none'); addEventListener('hashchange', () => { G.close(); first(); }); addEventListener('pagehide', () => { if (G.state === 'on') G.say('bye'); }); first();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => 0); // 一度開いたスマホでは、ネットにつながらない所でもこのページが開く
 </script></body></html>
