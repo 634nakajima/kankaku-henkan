@@ -85,13 +85,14 @@ loops.everyInterval(20, function () {
     if (text) serial.writeLine(text.substr(1))
 
     let now = input.runningTime()
-    // 1秒に1回、つないでいる出力の種類をアプリに知らせる
+    // 1秒に1回、値と出力の種類をアプリに知らせる
     if (now - told >= 1000) {
         told = now
         let outs = ""
         if (O1 != "none") outs += ",o1=" + O1
         if (O2 != "none") outs += ",o2=" + O2
         if (outs) serial.writeLine("# out " + outs.substr(1))
+        if (BUTTONS) serial.writeLine("# in a=button,b=button")
     }
     // 0.5秒たよりがなければ、モーターや LED を止める（サーボは、いまの角度のまま）
     if (now - heard > 500) {

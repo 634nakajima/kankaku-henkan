@@ -25,3 +25,4 @@ Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どち�
 - シリアル通信の受信は、もとは空なので作った。文字の速さ、受信の箱の大きさ、送り終わるまでの待ちも、micro:bit V2 の公開プログラム（codal）に合わせた（`board.js`、`target.js`）
 - 端子の読み書きを、画面の部品につないだ（`board.js`、`parts.js`）
 - ボードの絵は使わず、描き直した（`look.js`）
+- つなぎ方のページ（guide.html）の micro:bit 用プログラムが変わったら、`python3 test/guide.py guide.html --take` で `fw/guide.ts` に取り込み、`fw/app.ts` も見直す。違ったままだと、画面の説明に「新しくなりました」と出る
