@@ -5909,8 +5909,9 @@ class Stage {
 /* ===== play.js ===== */
 // きっかけ → 音と絵。カード1枚の「いま」を持つ
 const volOf = c => (c.sndMax ?? 1) ** 2, picOf = c => c.picMax ?? 1; // 素材ごとの最大の音量・不透明度（つまみ 0〜1）。音量は、つまみの動きと耳に聞こえる変化が合うように2乗する
+const LAPS = 12; // 重ねるときに、1枚のカードで同時に鳴る数。超えたら、いちばん古い音から短く消す
 class Player {
-  constructor(card, env) { this.c = card; this.env = env; this.kicks = []; this.voices = []; this.on = false; this.vis = 0; this.flow = 0; this.t0 = 0; this.level = 0; this.offAt = -1e9; this.born = -1e9; this.run = null; this.want = false; this.vk = 0; this.bag = []; }
+  constructor(card, env) { this.c = card; this.env = env; this.kicks = []; this.voices = []; this.on = false; this.vis = 0; this.flow = 0; this.t0 = 0; this.level = 0; this.offAt = -1e9; this.born = -1e9; this.run = null; this.want = false; this.vk = 0; this.bag = []; this.hits = []; }
   get bus() { // このカードの音の出口。つまみの「音量」が、いちばん大きく鳴ったときの大きさになる
     const { ctx, out } = this.env; if (this.gain?.context !== ctx) { this.gain = ctx.createGain(); this.gain.gain.value = this.lv = this.vol; this.gain.connect(out); } const v = this.vol; if (v !== this.lv) { this.lv = v; this.gain.gain.setTargetAtTime(v, ctx.currentTime, this.c.on === false ? .5 : .03); } return this.gain; }
   get vol() { return this.c.on === false ? 0 : volOf(this.c); } // 無効のカードは鳴らさない（鳴っている途中なら、余韻を残して消える）
@@ -5924,7 +5925,7 @@ class Player {
   pick() { // 全部の組が1回ずつ出るまで、同じ組は出ない。つづけて同じ組も出ない
     const set = this.c.set; this.bag = this.bag.filter(id => set.some(x => x.id === id)); if (!this.bag.length) { const a = set.map(x => x.id); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } if (a.length > 1 && a.at(-1) === this.now?.id) a.unshift(a.pop()); this.bag = a; } const id = this.bag.pop(); return this.now = set.find(x => x.id === id);
   }
-  fire(s) { if (!this.many) return this.go(s); if (this.c.on === false) return; this.want = true; this.wantS = s; if (this.run && this.env.cut?.(this.c)) { const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; this.vis = 0; this.offAt = -1e9; this.run = null; } if (!this.run) this.begin(s); } // cut：組の途中でも、反応したら次の組へ
+  fire(s) { if (!this.many) return this.go(s); if (this.c.on === false) return; this.want = true; this.wantS = s; if (this.run && this.env.cut?.(this.c)) { if (!this.env.lap?.(this.c)) { const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; } this.vis = 0; this.offAt = -1e9; this.run = null; } if (!this.run) this.begin(s); } // cut：組の途中でも、反応したら次の組へ
   begin(s) { this.pick(); this.kicks = []; const t = this.env.ctx.currentTime, m = this.env.picture(this.picId), a = this.env.sound(this.sndId), c = this.c; this.run = { end: t + clamp(Math.max(a?.duration || 0, isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : 0, m?.video && isFinite(m.el.duration) ? m.el.duration : 0, m?.live ? 1.8 : 1), 1, 12), done: 0 }; this.go(s); }
   release() { if (!this.many) return this.ease(); this.want = false; }
   step(dt) { // 毎コマ：組の終わりと、次の組へのつなぎ、出力の消え方
@@ -5933,7 +5934,7 @@ class Player {
   }
   get least() { const c = this.c; return isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : c.move === 'torori' ? mix(4.5, 1.3, c.speed) : suuRise(c.speed) * 1.3; }
   get strength() { // いまの出力の強さ 0〜1（出力ごとの最大の強さは、送るときにかける）。モーターは回り出すまで少しかかるので、音の遅れぶんは待たない
-    const c = this.c; if (!c.out || !this.vk || !this.kicks.length) return 0; const t = this.env.ctx.currentTime; return clamp(shapeOf(c, t - this.kicks.at(-1).t, this.level, this.env.sound(this.sndId), this.kicks.map(k => ({ age: t - k.t, h: k.h }))) * this.vk);
+    const c = this.c; if (!c.out || !this.vk || !this.kicks.length) return 0; const t = this.env.ctx.currentTime; if (this.hits.length > 1 && (c.move === 'none' || ownOnce(c))) return clamp(Math.max(...this.hits.map(k => shapeOf(c, t - k.t, k.h, this.env.sound(k.snd), [{ age: t - k.t, h: k.h }]))) * this.vk); return clamp(shapeOf(c, t - this.kicks.at(-1).t, this.level, this.env.sound(this.sndId), this.kicks.map(k => ({ age: t - k.t, h: k.h }))) * this.vk);
   }
   go(s) { // 反応し始め
     if (this.c.on === false) return;
@@ -5944,18 +5945,18 @@ class Player {
   get shownFor() { return minShow(this.c, this.env.picture(this.picId), this.env.sound(this.sndId)); } // 最低でも出ている時間（追加の動き方）
   get busy() { if (this.c.on === false) return false; const t = this.env.ctx.currentTime; if (this.on) return true; if (!this.kicks.length) return false; return t - this.offAt < tailOf(this.c) * .6 || isNew(this.c.move) && t - this.kicks.at(-1).t < this.shownFor; }
   kick(t, h) {
-    this.kicks.push({ t, h }); if (this.kicks.length > 5) this.kicks.shift(); this.offAt = t;
+    this.kicks.push({ t, h }); if (this.kicks.length > 5) this.kicks.shift(); this.offAt = t; const lap = !!this.env.lap?.(this.c); this.hits = lap ? [...this.hits.slice(-(LAPS - 1)), { t, h, snd: this.sndId }] : [];
     const a = this.env.sound(this.sndId); if (this.again && this.run && !this.run.done) this.run.end = Math.max(this.run.end, t + clamp(a?.duration || 1, 1, 12)); if (!a) return; // 組の途中で鳴らし直したら、その音が終わるまで次の組へ進まない
-    this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= 3) this.voices.shift().kill(t);
-    if (isNew(this.c.move)) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
-    const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again, own: this.c.own }); v.until = t + 30; this.voices.push(v); this.env.onPlay && this.env.onPlay();
+    this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= (lap ? LAPS : 3)) this.voices.shift().kill(t);
+    if (isNew(this.c.move) && !lap) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
+    const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again, own: this.c.own }); v.until = t + (this.c.move === 'none' ? a.duration + .1 : 30); this.voices.push(v); this.env.onPlay && this.env.onPlay();
   }
   hold(s, shake) { // 反応している間。shake: 振った瞬間
     this.level += (this.hitOf(s) - this.level) * .2; const t = this.env.ctx.currentTime; this.offAt = t;
     if (shake && (this.again || this.c.follow && (this.c.move === 'poyon' || ownOnce(this.c)))) this.kick(t + .005, this.hitOf(s)); else if (this.c.follow) this.voices.forEach(v => v.push(s));
   }
   ease() { if (!this.on) return; this.on = false; const t = this.env.ctx.currentTime; this.offAt = t; this.voices.forEach(v => v.off(t)); }
-  stop() { this.on = false; this.run = null; this.want = false; this.vk = 0; const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; this.kicks = []; this.vis = 0; this.offAt = -1e9; }
+  stop() { this.on = false; this.run = null; this.want = false; this.vk = 0; const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; this.kicks = []; this.hits = []; this.vis = 0; this.offAt = -1e9; }
   layer(dt) { const L = this.look(dt); if (L && this.many) L.solid = true; if (L?.mat.live) { L.age = Math.max(0, this.env.ctx.currentTime - this.lag - this.kicks.at(-1).t); L.voice = envAt(this.env.sound(this.sndId), L.age); } return L; } // 描いて動く絵（動物）には、声の大きさも渡す
   look(dt) { // 絵の状態。何も見えないときは null
     const c = this.c, t = this.env.ctx.currentTime - this.lag, T = tailOf(c), m = this.env.picture(this.picId), last = this.kicks.length ? this.kicks.at(-1).t : -1e9; if (!m) return null;
@@ -6410,7 +6411,7 @@ async function toDataUrl(m) { if (m.fixing) return; m.fixing = true; const f = n
 const ctxNow = () => S.ctx.currentTime, env = { onPlay: () => S.listen.played(), get ctx() { return S.ctx; }, get out() { return S.out; }, get room() { return S.room; }, sound: id => mat(id)?.buf, picture: id => { const m = mat(id); return m?.el ? m : null; }, opening: () => S.intro, say, forget: id => S.stage?.forget(id),
   quiet: soft => { for (const c of S.cards) { const p = S.players.get(c.id); soft ? p.release() : p.stop(); } playClip.src?.stop(); }, // カードの音と絵を止める
   resume: () => { for (const c of S.cards) { const L = S.live.get(c.trig), t = trig(c.trig); if (L?.on && (t?.kind === 'obj' || t?.kind === 'act') && c.on !== false && !S.teaching?.quiet) S.players.get(c.id).fire(L.s); } }, // はじまりの間に見せられて、いまも映っている物には反応する
-  cut: c => cutOf(c), sure: id => trig(id)?.kind === 'act' ? S.dev.sure(id) : trig(id)?.kind === 'obj' && !!S.live.get(id)?.on, // 次の組へ進んでよいか：いまも確かに反応が続いているか
+  lap: c => lapOf(c), cut: c => cutOf(c), sure: id => trig(id)?.kind === 'act' ? S.dev.sure(id) : trig(id)?.kind === 'obj' && !!S.live.get(id)?.on, // 次の組へ進んでよいか：いまも確かに反応が続いているか
   notice: () => { const n = $('#notice'); n.classList.remove('go'); void n.offsetWidth; n.classList.add('go'); }, changed: () => { const b = $('#introTry'); if (b) b.lastChild.textContent = S.open.playing ? '止める' : 'ためす'; } };
 function addCard(o = {}) { const c = { id: uid(), trig: null, pic: null, snd: null, move: 'poyon', power: .6, speed: .5, follow: true, picMax: 1, sndMax: 1, on: true, ...o }; if (c.set) c.set = c.set.map(x => ({ ...x })); ownCard(c); if (!MOVES[c.move] && c.move !== 'own') c.move = 'poyon'; S.cards.push(c); S.players.set(c.id, new Player(c, env)); return c; }
 
@@ -7297,6 +7298,7 @@ function actView(c, t, c1) {
   const need = t.how === 'line' ? ['この機器の線を決める', 'line'] : !D.takesOf(t).length ? ['この機器で覚えさせる', 'show'] : ['「何もない状態」を覚えさせる', 'none']; c1.append(el('button', { className: 'link', onclick: () => teachAct(c, t, need[1]), textContent: 'あと1つ：' + need[0] }));
 }
 const cutOf = c => c.cut ?? trig(c.trig)?.how === 'line'; // 組の途中でも、次の反応で次の組へ進むか。線で決めるきっかけなら、はじめから進む
+const lapOf = c => hasDev() && (c.lap ?? true); // 連打の音を重ねるか。機器を足した作品だけ、はじめから重ねる
 const waitText = v => v ? v.toFixed(1) + '秒' : 'すぐ';
 function waitKnob(t) { // 次に反応するまでの時間（反応の始まりから数える）。0〜10秒、短いほうを細かく
   const i = el('input', { type: 'range', min: 0, max: 1, step: .01, value: Math.sqrt((t.wait || 0) / 10) }), v = el('b', { textContent: waitText(t.wait || 0) }); i.setAttribute('aria-label', '次に反応するまでの時間'); i.oninput = () => { const x = Math.round(100 * i.value ** 2) / 10; if (x) t.wait = x; else delete t.wait; v.textContent = waitText(x); }; return el('label', { className: 'range wait', title: '反応したあと、次の反応を受け付けるまでの時間です' }, el('span', {}, '次に反応するまで ', v), i);
@@ -7307,6 +7309,7 @@ function tintRow(c, upd, test) { // 電球の色
 function extMats(c, c2, p, upd, test) {
   const sw = el('button', { className: 'link many', textContent: c.many ? '1つに戻す' : 'いくつかから毎回選ぶ' }); sw.onclick = () => { p.stop(); c.many = !c.many; if (c.many && !c.set?.length) c.set = c.pic || c.snd ? [{ id: uid(), pic: c.pic, snd: c.snd }] : []; upd(); };
   if (c.many) { c2.classList.add('has-set'); const box = el('div', { className: 'pairs' }, ...(c.set || []).map(x => { const m = mat(x.pic), s = mat(x.snd), b = el('button', { className: 'pair', title: [m?.name, s?.name].filter(Boolean).join('・') || '空の組' }, m ? el('img', { src: m.thumb, alt: '' }) : el('img', { src: s?.thumb || '', alt: '' }), m && s ? icon('ear') : null); b.setAttribute('aria-label', b.title + 'の組を変える'); b.onclick = () => pairDialog(c, x); return b; }), (c.set?.length || 0) < 12 ? el('button', { className: 'pair plus', textContent: '＋', title: '組を増やす', onclick: () => { const x = { id: uid(), pic: null, snd: null }; (c.set ||= []).push(x); pairDialog(c, x); } }) : null); c2.querySelectorAll('.tile').forEach(n => n.remove()); c2.prepend(el('p', { className: 'setnote', textContent: `${c.set?.length || 0}組から、反応のたびに1組` }), box, (() => { const k = el('input', { type: 'checkbox', checked: cutOf(c) }); k.onchange = () => { c.cut = k.checked; }; return el('label', { className: 'follow cut', title: '入れると、反応するたびに、途中でも次の組に進みます。外すと、いまの組が終わってから進みます' }, k, el('span', { textContent: '途中でも次の組へ' })); })()); c2.querySelectorAll('.max').forEach(n => { n.classList.remove('off'); n.querySelector('input').disabled = false; }); }
+  const lap = el('input', { type: 'checkbox', checked: lapOf(c) }); lap.onchange = () => { c.lap = lap.checked; }; if (c.many ? c.set?.some(x => x.snd) : c.snd) c2.querySelector('.ga').before(el('label', { className: 'follow cut', title: '入れると、続けて反応したとき、前の音を止めずに重ねて鳴らします（同時に12まで）。外すと、前の音を止めて、頭から鳴らし直します' }, lap, el('span', { textContent: '連打の音を重ねる' })));
   const rows = S.act.outs.map(o => { // 出力1つに1行。オンの行にだけ、強さのつまみが出る
     const q = outsOf(c)[o.n] || { on: false, max: 1 }, f = el('input', { type: 'checkbox', checked: !!q.on }), name = OUT_KIND[o.kind]?.name || '出力', r = el('input', { type: 'range', min: 0, max: 1, step: .05, value: q.max ?? 1 }), v = el('b', { textContent: Math.round((q.max ?? 1) * 100) + '%' }); f.setAttribute('aria-label', `${name} ${o.n} を動かす`); r.setAttribute('aria-label', `${name} ${o.n} の最大の強さ`);
     f.onchange = () => { setOut(c, o.n, { on: f.checked }); upd(); if (f.checked) setTimeout(test); }; r.oninput = () => { setOut(c, o.n, { max: +r.value }); v.textContent = Math.round(r.value * 100) + '%'; }; r.onchange = test; return el('div', { className: 'outline' + (q.on ? '' : ' off') }, el('label', { className: 'follow', title: 'チェックを入れた出力を、動き方に合わせて、いっしょに動かします' }, f, el('span', {}, name + ' ', el('small', { textContent: o.n }))), ...(q.on ? [v, r, o.kind === 'hue' ? tintRow(c, upd, test) : null] : []));
