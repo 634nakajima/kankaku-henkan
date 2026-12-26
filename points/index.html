@@ -8106,7 +8106,7 @@ function ptsPane(A) {
     Q.forEach((p, i) => { const r = rows.children[i]; r.classList.toggle('sel', i === sel); show(r.t, sec(p[0] * d)); show(r.y, String(p[1])); r.k.value = p[2]; const end = i === n - 1 && !(own.loop && Q[0][0] + 1 - p[0] > 1e-6); r.k.style.visibility = end ? 'hidden' : ''; r.x.disabled = n < 3; }); show(len, sec(d)); lenTo.textContent = own.wide ? `実際は${ownLen(own, K.c.speed).toFixed(2)}秒` : ''; addB.disabled = n >= PTS_MAX;
     const p = Q[sel], v = p[1] / 100, h = clamp(clamp(K.c.power) * mix(.6, 1.15, .75)), plus = q => (q > 0 ? '+' : '') + (+q.toFixed(1)), T = own.wide && ownTime(own); let s = side === 'wave' ? `点${sel + 1}：音の高さ ${plus(ownSemi(own.wide ? ownDrive(h) : h) * v)}半音、振動 ${Math.round(100 * Math.abs(v) * mix(.35, 1, K.c.power) * mix(.6, 1, .75))}%` : `点${sel + 1}：進む時間 ${slowOf(v).toFixed(2)}倍、絵の幅 ${broadOf(v).toFixed(2)}倍`; if (T) s += `、実際の時間 ${(T[Math.round(p[0] * (T.length - 1))] * d).toFixed(2)}秒`; tell.textContent = s;
   };
-  const reveal = () => { const r = rows.children[sel]; if (r) rows.scrollTop = clamp(rows.scrollTop, r.offsetTop + r.offsetHeight - rows.offsetTop - rows.clientHeight, r.offsetTop - rows.offsetTop); };
+  const reveal = () => { const r = rows.children[sel]; if (r) rows.scrollTop = clamp(rows.scrollTop, r.offsetTop + r.offsetHeight + 3 - rows.clientHeight, r.offsetTop - 3); };
   /* 図の上で、押す・つかむ */
   const M = .1, GAP = 14, spot = (e, r) => [(e.clientX - r.left - GAP) / (r.width - 2 * GAP), clamp((1 - (e.clientY - r.top) / r.height * 2) / (1 - M), -1, 1)], tidy = ([x, y]) => { const t = Math.round(clamp(x) * D() * 100) / 100, v = Math.round(y * 100); return [ptX(t / D()), Math.abs(v) < 4 ? 0 : v]; };
   const down = e => {
