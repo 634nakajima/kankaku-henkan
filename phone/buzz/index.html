@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>震えの確かめ｜CrossCue</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><style>
+:root{--ink:#1d1a26;--y:#ffd94a;--a:#e8f3f4;color-scheme:light}*{box-sizing:border-box}body{margin:0;background:var(--a);color:var(--ink);font:500 17px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:auto;padding:20px 20px 40px;display:grid;gap:12px}h1{font-size:24px;line-height:1.35;margin:0}h2{font-size:19px;margin:14px 0 0}p{margin:0}.fine{font-size:15px}
+#mark{position:sticky;top:8px;z-index:1;min-height:52px;border-radius:26px;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;font-weight:700}#mark.on{background:var(--y)}
+button{font:inherit;color:inherit;text-align:left;display:flex;gap:14px;align-items:center;min-height:72px;width:100%;padding:10px 16px;border-radius:18px;border:2px solid var(--ink);background:#fff;font-weight:700;line-height:1.4;touch-action:manipulation}button:active{background:#d9e6e8}button b{flex:none;width:40px;height:40px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-size:20px}button small{display:block;font-size:14px;font-weight:500}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.row button{justify-content:center;text-align:center;min-height:60px;padding:6px}.warn{background:var(--y);border-radius:14px;padding:10px 14px}[hidden]{display:none}
+</style></head><body><main>
+<h1>震えの確かめ</h1><p class="warn" id="no" hidden>このスマホ（ブラウザ）では、振動は使えません。AndroidのChromeで開いてください。</p>
+<p>上の印が黄色の間だけ、震えるはずです。印が白に戻っても震えていたら、「止まらない」です。</p><div id="mark" role="status">止まっているはず</div>
+<h2>止める命令が効くか</h2>
+<button data-t="1"><b>1</b><span>0.2秒だけ震える<small>止める命令は使いません</small></span></button>
+<button data-t="2"><b>2</b><span>3秒頼み、0.5秒後に止める<small>止める命令を使います</small></span></button>
+<button data-t="3"><b>3</b><span>3秒頼み、0.5秒後に上書きする<small>ごく短い震えに置きかえて止めます</small></span></button>
+<p class="fine">2も3も、0.5秒で止まるのが正しい動きです。3秒続いた番号を教えてください。</p>
+<h2>ちょうどよい長さ</h2><div class="row"><button data-ms="100">0.1秒</button><button data-ms="200">0.2秒</button><button data-ms="400">0.4秒</button></div>
+</main><script>
+const $ = s => document.querySelector(s), V = p => navigator.vibrate?.(p); let till = 0, job = 0;
+const mark = ms => { till = performance.now() + ms; }; (function f() { requestAnimationFrame(f); const on = performance.now() < till, m = $('#mark'); if (m.classList.contains('on') !== on) { m.classList.toggle('on', on); m.textContent = on ? '震えているはず' : '止まっているはず'; } })();
+$('#no').hidden = typeof navigator.vibrate === 'function' && /Android/.test(navigator.userAgent);
+for (const b of document.querySelectorAll('button')) b.onclick = () => { clearTimeout(job); if (b.dataset.ms || b.dataset.t === '1') { const ms = +b.dataset.ms || 200; V(ms); return mark(ms); } V(3000); mark(500); job = setTimeout(() => V(b.dataset.t === '2' ? 0 : 1), 500); };
+</script></body></html>
