@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>センサと機器のつなぎ方（感覚変換アプリ）</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;background:#e8f3f4;color:#1d1a26;font:500 16px/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}header{padding:32px max(20px,calc(50vw - 440px)) 8px}h1{font-size:34px;font-weight:900;margin:8px 0 4px}main{max-width:920px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}section{background:#fff;border:2.5px solid #1d1a26;border-radius:20px;padding:18px 24px;overflow:hidden}.y{background:#ffd94a}.p{background:#ffe3e8}h2{font-size:23px;font-weight:900;margin:0 0 8px}h3,h4{font-size:18px;margin:18px 0 0}h4{font-size:17px}p{margin:8px 0}a{color:inherit;text-underline-offset:3px}svg{width:100%;height:auto;display:block;margin:6px 0;font-family:inherit}ul,ol{padding-left:1.4em;margin:8px 0}li{margin:5px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-top:1.5px solid rgba(29,26,38,.25)}th{border:0;font-weight:700}td:first-child{font-weight:700;min-width:8.5em}td:empty,th:empty{padding:0}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:rgba(29,26,38,.07);border-radius:5px;padding:1px 5px}.code{position:relative}pre{background:#1d1a26;color:#f4f1fa;border-radius:14px;padding:16px;overflow:auto;max-height:340px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}.code button{position:absolute;right:14px;top:12px;font:inherit;font-weight:700;font-size:14px;border:0;border-radius:18px;padding:6px 16px;background:#ffd94a;color:#1d1a26;cursor:pointer}@media(max-width:640px){table,tbody,tr,td{display:block}th{display:none}td{border:0;padding:2px 0}tr{border-top:1.5px solid rgba(29,26,38,.25);padding:8px 0;display:block}}</style></head><body>
+<header><a href="./">← アプリへ</a><h1>センサと機器のつなぎ方</h1><p>感覚変換アプリの拡張機能で、micro:bit や Arduino のセンサをきっかけにし、モーターや明かりを動かすための説明です。</p></header>
+<main>
+<section class="y"><h2>全体の流れ</h2><ol><li>アプリの右上「作品」の下にある「拡張機能」で、「センサと機器」を足す。</li><li>下のプログラムを機器に入れ、センサと出力をつなぐ。</li><li>左下の「USBでつなぐ」を押し、機器を選ぶ。</li><li>カードの「ふるまいを覚えさせる」を押し、合図に合わせて3回やってみせる。</li><li>はじめの1回だけ、「何もない状態」も覚えさせる。</li></ol>
+<p>機器がまだなくても、画面の中のクッションを押したり動かしたりして、同じ手順を試せます。</p></section>
+<section><h2>ふるまいの覚えさせ方</h2><p>届いている値は、名前がいくつあっても、まとめて見ます。圧力だけ、加速度だけでは似てしまう動きも、組み合わせれば見分けやすくなります。</p><ul><li><b>つづく動き</b>（こする、揺らす、傾けたままにするなど）は、3秒間つづけてやってみせます。</li><li><b>一瞬の動き</b>（たたく、振り下ろすなど）は、3秒の間に、間をあけて2回ほど入れます。</li><li><b>何人かでやってみせる</b>と、ほかの人の動きにも反応しやすくなります。1人だけの例では、強さや速さのちがう人の動きを取りこぼすことがあります。</li><li><b>まちがって反応する動き</b>があれば、「反応してほしくない動きを足す」で教えます。</li><li><b>関係のない値</b>は、「機器の設定」で押して外せます。何もつないでいない端子は、でたらめな値になるので外します。</li><li><b>1つの値がある大きさを超えたら</b>、という簡単な使い方は、「1つの値の線で決める」で作れます。</li></ul><p>一度に反応するふるまいは1つです。1秒を超える長い手順や、文字を書くような形は見分けられません。</p></section>
+<section><h2>部品の例</h2><table><tr><th>部品</th><th>向いていること</th><th>選び方</th></tr>
+<tr><td>micro:bit</td><td>揺れ・傾き・たたく</td><td>加速度センサが入っているので、本体を物に入れるだけで使えます。平らに置くと、縦の値がおよそ -1000 になります（<a href="https://makecode.microbit.org/reference/input/acceleration" target="_blank" rel="noopener">MakeCode の説明</a>）。</td></tr>
+<tr><td>IMU の基板</td><td>Arduino で、揺れ・傾き・回転</td><td>LSM6DSOX をのせた基板（<a href="https://www.adafruit.com/products/4438" target="_blank" rel="noopener">一例</a>）が、5V の Arduino にもそのままつなげます。MPU-6050 の基板でも動きますが、この部品はメーカーが生産を終えています（<a href="https://invensense.tdk.com/?p=559" target="_blank" rel="noopener">TDK の案内</a>）。</td></tr>
+<tr><td>圧力センサ（FSR）</td><td>押す・のせる</td><td>Interlink FSR 402 など。感じはじめは約0.2N（約20gの重さ）です（<a href="https://pololu.com/file/0J749/FSR400-Series-Integration-Guide-13.pdf" target="_blank" rel="noopener">メーカーの資料</a>）。</td></tr>
+<tr><td>導電糸の布</td><td>そっと触れる・なでる</td><td>作り方は下の「作品の例」。</td></tr>
+<tr><td>明るさ・距離など</td><td>かざす・近づく</td><td>電圧が変わるセンサなら、圧力センサと同じ端子につなげます。</td></tr>
+<tr><td>抵抗 10kΩ・1kΩ</td><td></td><td>圧力センサは10kΩ、導電糸は1kΩから試します。</td></tr></table></section>
+<section class="p"><h2>してはいけないこと</h2><ul><li><b>モーターを端子に直接つながない。</b>micro:bit の端子が流せるのは数mAで、モーターはその10倍以上を使います。Arduino でも同じです。</li><li><b>電池の＋を、機器の3Vや5Vにつながない。</b>つなぐのはGND（−）どうしだけです。</li><li><b>micro:bit に5Vを入れない。</b>センサの電源は3Vの端子から取ります。micro:bit の上限は3.6Vです。</li><li><b>モーターやサーボを micro:bit の3Vで動かさない。</b>外の部品に使えるのは、V2で190mA、V1で90mAまでが目安です（<a href="https://tech.microbit.org/hardware/powersupply/" target="_blank" rel="noopener">micro:bit の資料</a>）。</li></ul></section>
+<section><h2>micro:bit</h2><svg viewBox="0 0 900 480" role="img" aria-label="micro:bitのつなぎ方"><path d="M230 110H340" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M470 110H560V180H230" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 180V200" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 246V262H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 262V396H340" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 396V452H830V430" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 346H340" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 346H600" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M680 346H770" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 396H720V346" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="60" width="190" height="336" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135.0" y="234.0" text-anchor="middle" font-size="22" font-weight="700">micro:bit</text><rect x="340" y="86" width="130" height="48" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="405.0" y="116.0" text-anchor="middle" font-size="17" font-weight="700">センサ</text><rect x="515" y="200" width="90" height="46" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="560.0" y="229.0" text-anchor="middle" font-size="17" font-weight="700">10kΩ</text><rect x="340" y="318" width="160" height="110" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="420.0" y="379.0" text-anchor="middle" font-size="17" font-weight="700"></text><text x="420" y="368" text-anchor="middle" font-size="16" font-weight="700">TBD62003</text><text x="420" y="388" text-anchor="middle" font-size="14">APG</text><circle cx="640" cy="346" r="40" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="640" y="342" text-anchor="middle" font-size="14" font-weight="700">振動</text><text x="640" y="360" text-anchor="middle" font-size="14" font-weight="700">モーター</text><rect x="770" y="318" width="112" height="112" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="826.0" y="374.0" text-anchor="middle" font-size="16" font-weight="700">単3×2</text><text x="826.0" y="394.0" text-anchor="middle" font-size="13">3V</text><text x="784" y="352" font-size="20" font-weight="900">＋</text><text x="820" y="424" font-size="20" font-weight="900">−</text><circle cx="230" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="115" text-anchor="end" font-size="15" font-weight="700">3V</text><circle cx="230" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="185" text-anchor="end" font-size="15" font-weight="700">P0</text><circle cx="230" cy="262" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="267" text-anchor="end" font-size="15" font-weight="700">GND</text><circle cx="230" cy="346" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="351" text-anchor="end" font-size="15" font-weight="700">P2</text><circle cx="340" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="351" text-anchor="middle" font-size="13" font-weight="700">1</text><circle cx="340" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="401" text-anchor="middle" font-size="13" font-weight="700">8</text><circle cx="500" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="351" text-anchor="middle" font-size="13" font-weight="700">16</text><circle cx="500" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="401" text-anchor="middle" font-size="13" font-weight="700">9</text><circle cx="560" cy="180" r="6" fill="#1d1a26"/><circle cx="270" cy="262" r="6" fill="#1d1a26"/><circle cx="270" cy="396" r="6" fill="#1d1a26"/><circle cx="720" cy="346" r="6" fill="#1d1a26"/></svg><p>加速度センサだけを使うなら、左の「センサ」と抵抗は要りません。プログラムの <code>PIN_P0</code> と <code>PIN_P1</code> を <code>false</code> にします。つないでいないピンは、でたらめな値を送るためです。</p><p>2つ目のセンサは P1、2つ目の出力は P8 に、同じ形でつなぎます。P8 はワニ口クリップでは挟めないので、端子を引き出す基板が要ります。</p><p>本体のボタン A・B は <code>a</code>、<code>b</code> の名前で届きます。明るさ、まわりの音（V2だけ）も、プログラムの上のほうで <code>true</code> にすると送れます。値は1秒に50回届きます。</p>
+<h3>プログラム</h3><p>MakeCode で新しいプロジェクトを作り、画面の上を「JavaScript」に切り替え、全部消してから貼り付けます。</p><div class="code"><button data-for="mb">コピー</button><pre id="mb">// 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
+// 本体のセンサと、端子につないだ物の値を送り、アプリから届いた強さで出力を動かす
+//   送る      ax:-12,ay:30,az:-998,a:0,b:1,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
+
+// ---- ここを、使う物に合わせて書きかえる ----
+const MOTION = true        // 傾きと振り（ax ay az。1000 で 1g）
+const BUTTONS = true       // ボタン（a b。押すと 1）
+const LIGHT = false        // 明るさ（light。0〜255）
+const SOUND = false        // まわりの音の大きさ（sound。0〜255。V2 だけ）
+const PIN_P0 = true        // P0 につないだセンサ（s1。0〜1023）。つながないときは false
+const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。つながないときは false
+const O1: string = &quot;motor&quot; // P2 につなぐ物：&quot;motor&quot;、&quot;light&quot;、&quot;servo&quot;、&quot;none&quot;
+const O2: string = &quot;light&quot; // P8 につなぐ物：同じ
+// ------------------------------------------------
+
+const V2 = control.hardwareVersion().charAt(0) != &quot;1&quot;
+let o1 = 0
+let o2 = 0
+let heard = 0
+let told = -1000
+
+function drive(pin: AnalogPin, kind: string, value: number) {
+    if (kind == &quot;servo&quot;) {
+        pins.servoWritePin(pin, Math.round(value * 1.8))
+    } else if (kind != &quot;none&quot;) {
+        pins.analogWritePin(pin, Math.round(value * 10.23))
+    }
+}
+
+function apply(name: string, value: number) {
+    value = Math.constrain(value, 0, 100)
+    if (name == &quot;o1&quot;) {
+        o1 = value
+        drive(AnalogPin.P2, O1, value)
+    } else if (name == &quot;o2&quot;) {
+        o2 = value
+        drive(AnalogPin.P8, O2, value)
+    }
+    heard = input.runningTime()
+}
+
+// 4回読んで平均し、細かい雑音をならす
+function read(pin: AnalogReadWritePin): number {
+    let sum = 0
+    for (let i = 0; i &lt; 4; i++) {
+        sum += pins.analogReadPin(pin)
+    }
+    return Math.round(sum / 4)
+}
+
+serial.redirectToUSB()
+serial.setBaudRate(BaudRate.BaudRate115200)
+serial.setRxBufferSize(64)
+serial.setWriteLinePadding(0)
+input.setAccelerometerRange(AcceleratorRange.FourG)
+apply(&quot;o1&quot;, 0)
+apply(&quot;o2&quot;, 0)
+// モーターや LED は、1秒に1000回の点滅で強さを変える
+if (O1 == &quot;motor&quot; || O1 == &quot;light&quot;) pins.analogSetPeriod(AnalogPin.P2, 1000)
+if (O2 == &quot;motor&quot; || O2 == &quot;light&quot;) pins.analogSetPeriod(AnalogPin.P8, 1000)
+
+serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    let line = serial.readUntil(serial.delimiters(Delimiters.NewLine))
+    for (let part of line.split(&quot;,&quot;)) {
+        let kv = part.split(&quot;:&quot;)
+        if (kv.length == 2) {
+            apply(kv[0], parseInt(kv[1]))
+        }
+    }
+})
+
+// 1秒に50回、値を送る
+loops.everyInterval(20, function () {
+    let text = &quot;&quot;
+    if (MOTION) {
+        text += &quot;,ax:&quot; + input.acceleration(Dimension.X) + &quot;,ay:&quot; + input.acceleration(Dimension.Y) + &quot;,az:&quot; + input.acceleration(Dimension.Z)
+    }
+    if (BUTTONS) {
+        text += &quot;,a:&quot; + (input.buttonIsPressed(Button.A) ? 1 : 0) + &quot;,b:&quot; + (input.buttonIsPressed(Button.B) ? 1 : 0)
+    }
+    if (LIGHT) text += &quot;,light:&quot; + input.lightLevel()
+    if (SOUND &amp;&amp; V2) text += &quot;,sound:&quot; + input.soundLevel()
+    if (PIN_P0) text += &quot;,s1:&quot; + read(AnalogReadWritePin.P0)
+    if (PIN_P1) text += &quot;,s2:&quot; + read(AnalogReadWritePin.P1)
+    if (text) serial.writeLine(text.substr(1))
+
+    let now = input.runningTime()
+    // 1秒に1回、値と出力の種類をアプリに知らせる
+    if (now - told &gt;= 1000) {
+        told = now
+        let outs = &quot;&quot;
+        if (O1 != &quot;none&quot;) outs += &quot;,o1=&quot; + O1
+        if (O2 != &quot;none&quot;) outs += &quot;,o2=&quot; + O2
+        if (outs) serial.writeLine(&quot;# out &quot; + outs.substr(1))
+        if (BUTTONS) serial.writeLine(&quot;# in a=button,b=button&quot;)
+    }
+    // 0.5秒たよりがなければ、モーターや LED を止める（サーボは、いまの角度のまま）
+    if (now - heard &gt; 500) {
+        if (o1 &gt; 0 &amp;&amp; O1 != &quot;servo&quot;) apply(&quot;o1&quot;, 0)
+        if (o2 &gt; 0 &amp;&amp; O2 != &quot;servo&quot;) apply(&quot;o2&quot;, 0)
+    }
+})
+</pre></div></section>
+<section><h2>Arduino</h2><svg viewBox="0 0 900 480" role="img" aria-label="Arduinoのつなぎ方"><path d="M230 110H340" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M470 110H560V180H230" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 180V200" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 246V262H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 262V396H340" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M270 396V452H830V430" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 346H340" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 346H600" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M680 346H770" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M500 396H720V346" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="60" width="190" height="336" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135.0" y="234.0" text-anchor="middle" font-size="22" font-weight="700">Arduino</text><rect x="340" y="86" width="130" height="48" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="405.0" y="116.0" text-anchor="middle" font-size="17" font-weight="700">センサ</text><rect x="515" y="200" width="90" height="46" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="560.0" y="229.0" text-anchor="middle" font-size="17" font-weight="700">10kΩ</text><rect x="340" y="318" width="160" height="110" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="420.0" y="379.0" text-anchor="middle" font-size="17" font-weight="700"></text><text x="420" y="368" text-anchor="middle" font-size="16" font-weight="700">TBD62003</text><text x="420" y="388" text-anchor="middle" font-size="14">APG</text><circle cx="640" cy="346" r="40" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="640" y="342" text-anchor="middle" font-size="14" font-weight="700">振動</text><text x="640" y="360" text-anchor="middle" font-size="14" font-weight="700">モーター</text><rect x="770" y="318" width="112" height="112" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="826.0" y="374.0" text-anchor="middle" font-size="16" font-weight="700">単3×2</text><text x="826.0" y="394.0" text-anchor="middle" font-size="13">3V</text><text x="784" y="352" font-size="20" font-weight="900">＋</text><text x="820" y="424" font-size="20" font-weight="900">−</text><circle cx="230" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="115" text-anchor="end" font-size="15" font-weight="700">5V</text><circle cx="230" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="185" text-anchor="end" font-size="15" font-weight="700">A0</text><circle cx="230" cy="262" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="267" text-anchor="end" font-size="15" font-weight="700">GND</text><circle cx="230" cy="346" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="351" text-anchor="end" font-size="15" font-weight="700">5</text><circle cx="340" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="351" text-anchor="middle" font-size="13" font-weight="700">1</text><circle cx="340" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="340" y="401" text-anchor="middle" font-size="13" font-weight="700">8</text><circle cx="500" cy="346" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="351" text-anchor="middle" font-size="13" font-weight="700">16</text><circle cx="500" cy="396" r="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="500" y="401" text-anchor="middle" font-size="13" font-weight="700">9</text><circle cx="560" cy="180" r="6" fill="#1d1a26"/><circle cx="270" cy="262" r="6" fill="#1d1a26"/><circle cx="270" cy="396" r="6" fill="#1d1a26"/><circle cx="720" cy="346" r="6" fill="#1d1a26"/></svg><p>2つ目のセンサは A1、2つ目の出力は 6番に、同じ形でつなぎます。図は5Vで動く Uno などの場合です。3.3Vで動く機種では、センサの電源を3.3Vの端子から取り、ピンの番号も機種に合わせて変えてください。</p><p>サーボ、LED、ステッピングモーター、ボタンの配線図は、下の<a href="#stepper">「Arduino：」で始まる所</a>にあります。</p>
+<h3>IMU を足す</h3><svg viewBox="0 0 900 300" role="img" aria-label="ArduinoとIMUのつなぎ方"><path d="M260 80H640" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M260 130H640" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M260 180H640" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M260 230H640" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="60" y="40" width="200" height="226" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="160.0" y="159.0" text-anchor="middle" font-size="20" font-weight="700">Arduino Uno</text><rect x="640" y="40" width="200" height="226" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="740.0" y="153.0" text-anchor="middle" font-size="19" font-weight="700">IMU の基板</text><text x="740.0" y="173.0" text-anchor="middle" font-size="13">SCL・SDA・電源・GND</text><circle cx="260" cy="80" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><circle cx="640" cy="80" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="276" y="71" font-size="15" font-weight="700">5V</text><text x="624" y="71" text-anchor="end" font-size="15" font-weight="700">VIN</text><circle cx="260" cy="130" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><circle cx="640" cy="130" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="276" y="121" font-size="15" font-weight="700">GND</text><text x="624" y="121" text-anchor="end" font-size="15" font-weight="700">GND</text><circle cx="260" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><circle cx="640" cy="180" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="276" y="171" font-size="15" font-weight="700">A4（SDA）</text><text x="624" y="171" text-anchor="end" font-size="15" font-weight="700">SDA</text><circle cx="260" cy="230" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><circle cx="640" cy="230" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="276" y="221" font-size="15" font-weight="700">A5（SCL）</text><text x="624" y="221" text-anchor="end" font-size="15" font-weight="700">SCL</text></svg><p>つなぐと、プログラムが自動で見つけ、加速度（ax・ay・az）と回転（gx・gy・gz）を送ります。5V につないでよいのは、電圧を変える部品がのった基板だけです。基板の説明を見て、なければ 3.3V につなぎます。A4・A5 は IMU が使うので、ほかのセンサには使えません。</p>
+<h3>プログラム</h3><p>Arduino IDE に貼り付けて書き込みます。書き込んだあとは、シリアルモニタを閉じてからアプリとつなぎます。</p><div class="code"><button data-for="ar">コピー</button><pre id="ar">// 感覚変換アプリ 拡張機能：Arduino 用（Arduino IDE に貼る）
+// いくつものセンサの値を1行にまとめて送り、届いた数で出力を動かす
+//   送る      s1:523,s2:410,ax:-12,ay:30,az:998,gx:1,gy:0,gz:-2
+//   受けとる  o1:0〜100、o2:0〜100
+#include &lt;Wire.h&gt;
+#include &lt;Servo.h&gt;
+
+// ---- ここを、つなぐ物に合わせて書きかえる ----
+const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
+const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
+const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… の順。使わないときは -1。ボタンは、ピンと GND の間に入れる
+const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
+const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
+const char KIND[] = {&#x27;M&#x27;, &#x27;L&#x27;};    // M＝モーター、L＝LEDや明かり、S＝サーボ
+// ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
+// ピンは続いた4本を使い、OUT には最初の番号だけを書く（8 なら、8・9・10・11番を IN1〜IN4 へ）
+const int NO = sizeof(OUT) / sizeof(OUT[0]);
+const int EVERY = 10;              // 何ミリ秒ごとに送るか
+const int FAST = 800;              // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
+const int TURN = 360;              // A のとき、100 で何度まで回すか
+// 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
+// MPU-6050 と LSM6DSOX に対応。つなぐのは SDA・SCL・電源・GND
+// ------------------------------------------------
+
+Servo servo[NO];
+int power[NO];
+unsigned long lastWord = 0, nextSend = 0, lastLook = 0, lastTell = 0;
+char line[48];
+byte len = 0;
+byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
+
+// ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
+// 1秒に約7800回の合図（タイマー2）の中で、決めた時刻に1段ずつ進める。
+// センサを読んだり文字を送ったりしている間も、回り方は変わらない
+const int START = 300;             // 止まった所から、いきなり出してよい速さ（段／秒）
+const int RAMP = 15;               // それより上は、10ミリ秒ごとにこれだけ速くする
+const byte COIL[] = {1, 3, 2, 6, 4, 12, 8, 9};  // IN1〜IN4 に電気を流す順番（8段で1周）
+struct StepMotor {
+  volatile long at, to;            // いまの位置と、目あての位置（段）
+  volatile unsigned int add, part; // add：速さ。part がひとまわりするたびに1段進む
+  volatile signed char way;        // 進む向き
+  byte phase;
+  int now;                         // いまの速さ（段／秒）
+  unsigned long rest;              // 止まった時刻
+  bool live;                       // コイルに電気が流れているか
+};
+StepMotor st[NO];
+
+bool spins(int i) { return (KIND[i] | 32) == &#x27;r&#x27;; }      // 回り続ける
+bool turns(int i) { return (KIND[i] | 32) == &#x27;a&#x27;; }      // 角度を決める
+bool isStep(int i) { return spins(i) || turns(i); }
+
+void coils(int i, byte bits) {
+  for (byte k = 0; k &lt; 4; k++) digitalWrite(OUT[i] + k, bits &gt;&gt; k &amp; 1);
+}
+
+ISR(TIMER2_OVF_vect, ISR_NOBLOCK) {
+  for (byte i = 0; i &lt; NO; i++) {
+    StepMotor &amp;s = st[i];
+    if (!s.add) continue;
+    unsigned int was = s.part;
+    s.part += s.add;
+    if (s.part &gt;= was) continue;
+    s.at += s.way;
+    s.phase = (s.phase + (KIND[i] &lt; &#x27;a&#x27; ? s.way : -s.way)) &amp; 7;  // 小文字は逆回り
+    coils(i, COIL[s.phase]);
+    if (turns(i) &amp;&amp; s.at == s.to &amp;&amp; s.add &lt;= START * 9L) s.add = 0;  // 速いときは止まりきれないので、行きすぎてから戻る
+  }
+}
+
+void plan(int i) {                 // 10ミリ秒ごとに、次の速さを決める
+  StepMotor &amp;s = st[i];
+  int want = 0;
+  if (spins(i)) {
+    want = (long)FAST * power[i] / 100;
+    s.way = 1;
+  } else {
+    noInterrupts();
+    long left = s.to - s.at;
+    interrupts();
+    signed char way = left &lt; 0 ? -1 : 1;
+    left = abs(left);
+    long brake = ((long)s.now * s.now - (long)START * START) / (200L * RAMP);
+    if (left == 0 &amp;&amp; s.now &lt;= START) s.now = 0;          // 着いた
+    else if (way != s.way &amp;&amp; (s.now || millis() - s.rest &lt; 50)) want = 0;  // 向きを変える前に、いちど止まる
+    else { s.way = way; want = left &gt; brake ? FAST : START; }
+  }
+  if (want &gt; s.now) s.now = min(want, max(s.now + RAMP, START));
+  else if (want &lt; s.now) s.now = s.now - RAMP &gt; START ? max(want, s.now - RAMP) : want;
+  unsigned int add = (unsigned long)s.now * 839 / 100;   // 65536 ÷ 7812.5 ≒ 8.39
+  noInterrupts();
+  s.add = add;
+  interrupts();
+  if (add) {
+    if (!s.live) { s.live = true; coils(i, COIL[s.phase]); }
+    s.rest = millis();
+  } else if (s.live &amp;&amp; millis() - s.rest &gt; 200) {        // 止まったら電気を切る（熱くなるのを防ぐ）
+    s.live = false;
+    coils(i, 0);
+  }
+}
+
+void beginStep() {                 // タイマー2を1秒に約7800回にする（3番と11番の強さの調節は、そのまま使える）
+  TCCR2A = _BV(WGM21) | _BV(WGM20);
+  TCCR2B = _BV(CS21);
+  TIMSK2 = _BV(TOIE2);
+}
+// ----------------------------------------------------------------
+
+void put(byte reg, byte value) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write(value);
+  Wire.endTransmission();
+}
+
+bool take(byte reg, byte *b, byte n) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false)) return false;
+  if (Wire.requestFrom(addr, n) != n) return false;
+  for (byte i = 0; i &lt; n; i++) b[i] = Wire.read();
+  return true;
+}
+
+bool here(byte a) {
+  Wire.beginTransmission(a);
+  return Wire.endTransmission() == 0;
+}
+
+void findImu() {
+  byte id = 0;
+  imu = 0;
+  for (addr = 0x6A; addr &lt;= 0x6B; addr++) {
+    if (here(addr) &amp;&amp; take(0x0F, &amp;id, 1) &amp;&amp; id == 0x6C) {
+      put(0x12, 0x44);             // 読んでいる途中で値が変わらないようにする
+      put(0x10, 0x58);             // 加速度 1秒208回、±4g
+      put(0x11, 0x58);             // 回転 1秒208回、±1000度/秒
+      imu = 2;
+      return;
+    }
+  }
+  for (addr = 0x68; addr &lt;= 0x69; addr++) {
+    if (here(addr)) {
+      put(0x6B, 0x01);             // 眠っているので起こす
+      put(0x1A, 0x03);             // 細かい雑音をならす
+      put(0x1B, 0x10);             // 回転 ±1000度/秒
+      put(0x1C, 0x08);             // 加速度 ±4g
+      imu = 1;
+      return;
+    }
+  }
+}
+
+void sendImu(bool first) {         // 加速度は 1000 で 1g、回転は 1秒あたりの度
+  static byte misses = 0;
+  byte b[14];
+  int16_t a[3], g[3];
+  if (!take(imu == 1 ? 0x3B : 0x22, b, imu == 1 ? 14 : 12)) {
+    if (++misses &gt; 20) { misses = 0; findImu(); }
+    return;
+  }
+  misses = 0;
+  for (byte i = 0; i &lt; 3; i++) {
+    if (imu == 1) {
+      a[i] = (int16_t)(b[i * 2] &lt;&lt; 8 | b[i * 2 + 1]);
+      g[i] = (int16_t)(b[i * 2 + 8] &lt;&lt; 8 | b[i * 2 + 9]);
+    } else {
+      g[i] = (int16_t)(b[i * 2 + 1] &lt;&lt; 8 | b[i * 2]);
+      a[i] = (int16_t)(b[i * 2 + 7] &lt;&lt; 8 | b[i * 2 + 6]);
+    }
+  }
+  const char *A[] = {&quot;ax&quot;, &quot;ay&quot;, &quot;az&quot;}, *G[] = {&quot;gx&quot;, &quot;gy&quot;, &quot;gz&quot;};
+  for (byte i = 0; i &lt; 3; i++) {
+    if (!(first &amp;&amp; i == 0)) Serial.print(&#x27;,&#x27;);
+    Serial.print(A[i]);
+    Serial.print(&#x27;:&#x27;);
+    Serial.print(imu == 1 ? a[i] / 8.192 : a[i] * 0.122, 0);
+  }
+  for (byte i = 0; i &lt; 3; i++) {
+    Serial.print(&#x27;,&#x27;);
+    Serial.print(G[i]);
+    Serial.print(&#x27;:&#x27;);
+    Serial.print(imu == 1 ? g[i] / 32.8 : g[i] * 0.035, 1);
+  }
+}
+
+void drive(int i, int value) {
+  power[i] = constrain(value, 0, 100);
+  if (turns(i)) {
+    long to = 4096L * TURN / 360 * power[i] / 100;
+    noInterrupts();
+    st[i].to = to;
+    interrupts();
+  } else if (spins(i)) return;     // 速さは plan() が見る
+  else if (KIND[i] == &#x27;S&#x27;) servo[i].write(map(power[i], 0, 100, 0, 180));
+  else analogWrite(OUT[i], map(power[i], 0, 100, 0, 255));
+}
+
+void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
+  for (char *p = strtok(line, &quot;,&quot;); p; p = strtok(NULL, &quot;,&quot;)) {
+    if (p[0] != &#x27;o&#x27; || p[2] != &#x27;:&#x27;) continue;
+    int i = p[1] - &#x27;1&#x27;;
+    if (i &gt;= 0 &amp;&amp; i &lt; NO) {
+      drive(i, atoi(p + 3));
+      lastWord = millis();
+    }
+  }
+}
+
+void tell() {                      // 出力と値の種類をアプリに知らせる「# out o1=motor,o2=light」「# in b1=button」
+  Serial.print(F(&quot;# out &quot;));
+  for (int i = 0; i &lt; NO; i++) {
+    if (i) Serial.print(&#x27;,&#x27;);
+    Serial.print(&#x27;o&#x27;);
+    Serial.print(i + 1);
+    Serial.print(&#x27;=&#x27;);
+    Serial.print(spins(i) ? F(&quot;stepper&quot;) : turns(i) ? F(&quot;stepangle&quot;) : KIND[i] == &#x27;S&#x27; ? F(&quot;servo&quot;) : KIND[i] == &#x27;L&#x27; ? F(&quot;light&quot;) : F(&quot;motor&quot;));
+  }
+  Serial.println();
+  if (BUTTON[0] &lt; 0) return;
+  Serial.print(F(&quot;# in &quot;));
+  for (int i = 0; i &lt; NB; i++) {
+    if (i) Serial.print(&#x27;,&#x27;);
+    Serial.print(&#x27;b&#x27;);
+    Serial.print(i + 1);
+    Serial.print(F(&quot;=button&quot;));
+  }
+  Serial.println();
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (int i = 0; i &lt; NO; i++) {
+    if (KIND[i] == &#x27;S&#x27;) servo[i].attach(OUT[i]);
+    else if (isStep(i)) {
+      for (byte k = 0; k &lt; 4; k++) pinMode(OUT[i] + k, OUTPUT);
+      coils(i, COIL[0]);           // はじめに少しだけ電気を流し、中の磁石をそろえる
+      st[i].live = true;
+      beginStep();
+    }
+    else pinMode(OUT[i], OUTPUT);
+    drive(i, 0);
+  }
+  for (int i = 0; i &lt; NB; i++) if (BUTTON[i] &gt;= 0) pinMode(BUTTON[i], INPUT_PULLUP);
+  Wire.begin();
+  Wire.setClock(400000);
+#ifdef WIRE_HAS_TIMEOUT
+  Wire.setWireTimeout(3000, true); // 線が外れても止まらないようにする
+#endif
+  delay(100);
+  findImu();
+  tell();
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == &#x27;\n&#x27; || c == &#x27;\r&#x27;) {
+      line[len] = 0;
+      if (len) obey();
+      len = 0;
+    } else if (len &lt; sizeof(line) - 1) {
+      line[len++] = c;
+    }
+  }
+
+  static unsigned long lastPlan = 0;
+  if (millis() - lastPlan &gt;= 10) {
+    lastPlan = millis();
+    for (int i = 0; i &lt; NO; i++) if (isStep(i)) plan(i);
+  }
+
+  // 0.5秒たよりがなければ、モーターやLEDを止める（サーボと A は、最後に決めた角度のまま）
+  if (millis() - lastWord &gt; 500) {
+    for (int i = 0; i &lt; NO; i++) if (power[i] &amp;&amp; KIND[i] != &#x27;S&#x27; &amp;&amp; !turns(i)) drive(i, 0);
+  }
+
+  if ((long)(millis() - nextSend) &gt;= 0) {
+    nextSend = millis() + EVERY;
+    for (int i = 0; i &lt; NS; i++) {
+      long sum = 0;                // 4回読んで平均し、細かい雑音をならす
+      for (int k = 0; k &lt; 4; k++) sum += analogRead(SENSOR[i]);
+      if (i) Serial.print(&#x27;,&#x27;);
+      Serial.print(&#x27;s&#x27;);
+      Serial.print(i + 1);
+      Serial.print(&#x27;:&#x27;);
+      Serial.print(sum / 4);
+    }
+    bool first = NS == 0;
+    for (int i = 0; i &lt; NB; i++) {
+      if (BUTTON[i] &lt; 0) continue;
+      if (!first) Serial.print(&#x27;,&#x27;);
+      first = false;
+      Serial.print(&#x27;b&#x27;);
+      Serial.print(i + 1);
+      Serial.print(digitalRead(BUTTON[i]) == LOW ? F(&quot;:1&quot;) : F(&quot;:0&quot;)); // 押すと 1
+    }
+    if (imu) {
+      sendImu(first);
+    } else if (millis() - lastLook &gt; 2000) {
+      lastLook = millis();         // 2秒ごとに、IMU がつながったかを見る
+      findImu();
+    }
+    Serial.println();
+    if (millis() - lastTell &gt; 2000) { // 2秒ごと。あとからつないだアプリにも伝わる
+      lastTell = millis();
+      tell();
+    }
+  }
+}
+</pre></div></section>
+<section><h2>出力</h2><p>カードの「動き方」が、そのまま出力の強さになります。どの出力も 0〜100 の数で届きます。何もないとき・弱いとき・強いときの数は、「機器の設定」で決めます。</p><ul><li>出力は6つまで、同時に動かせます。「機器の設定」で足すと、どのカードにもその出力の行が増え、動かすものにだけチェックを入れます。強さは行ごとに決めます。</li><li>2枚のカードが同じ出力を動かしたときは、強いほうに合わせます。</li><li>Arduino で3つ以上にするときは、プログラムの <code>OUT</code> にピン、<code>KIND</code> に種類を、同じ数だけ書き足します。Uno では、～の印のある 3、5、6、9、10、11 が使えます。サーボを1つでも使うと、9 と 10 はモーターやLEDの強さを変えられなくなります（サーボはどのピンでも動きます）。</li><li>micro:bit のプログラムは2つまでです。</li><li>種類は、プログラムの上のほうで決めます。Arduino は <code>KIND</code> を、モーターなら <code>&#39;M&#39;</code>、LEDなら <code>&#39;L&#39;</code>、サーボなら <code>&#39;S&#39;</code> に、micro:bit は <code>O1</code> と <code>O2</code> を <code>"motor"</code>、<code>"light"</code>、<code>"servo"</code> のどれかにします。</li><li>増やすほど電流も増えます。モーターやテープライトは、上の図のとおり別の電源から取ってください。</li></ul><table><tr><th>出力</th><th></th><th>つなぎ方</th></tr>
+<tr><td>振動モーター</td><td></td><td>上の図のとおり、TBD62003APG と電池を通します。このICは2.5V以上の信号で動き、モーターを止めたときの逆向きの電気を逃がすダイオードも入っています（<a href="https://toshiba.semicon-storage.com/info/docget.jsp?did=29886" target="_blank" rel="noopener">東芝の資料</a>）。一例の小型モーターは、回り出しに約106mAを使います（<a href="https://precisionmicrodrives.com/cdn/catalog_product/59072e84-3ff3-4155-a98a-733d7a611a29/310-103.pdf" target="_blank" rel="noopener">メーカーの資料</a>）。</td></tr>
+<tr><td>サーボ</td><td></td><td>外付けのドライバは要りませんが、別の5Vの電源を使います（<a href="#servo">配線図</a>）。0〜100 が 0〜180度になります。</td></tr>
+<tr><td>LED</td><td></td><td>1個なら、330Ωほどの抵抗を通すだけです（<a href="#light">配線図</a>）。明るいLEDやテープライトは、モーターと同じくICと別の電源を使います。1粒ずつ色を変えるテープには、このプログラムは対応していません。</td></tr>
+<tr><td>ステッピングモーター</td><td></td><td>Arduino だけで使えます。ドライバの基板と、別の5Vの電源が必ず要ります（<a href="#stepper">配線図</a>）。回り続ける「回転」と、向きを決める「角度」の2通りです。</td></tr>
+<tr><td>Philips Hueの電球</td><td></td><td>micro:bit や Arduino を通さず、パソコンから直接光らせます。下の「Philips Hueの電球」を見てください。</td></tr></table></section>
+<section id="stepper"><h2>Arduino：ステッピングモーター</h2><svg viewBox="0 0 900 500" role="img" aria-label="ステッピングモーターのつなぎ方" font-family="inherit"><path d="M230 90H400" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 136H400" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 182H400" fill="none" stroke="#e0a800" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 228H400" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M230 290H300V340H420V322" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M420 340V440H440" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M480 322V392H700V402" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M440 440H588" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M590 110H680" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M590 142H680" fill="none" stroke="#e0a800" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M590 174H680" fill="none" stroke="#f06595" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M590 206H680" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M590 238H680" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="50" width="190" height="290" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135" y="190" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">Arduino</text><text x="135" y="212" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">Uno</text><rect x="400" y="50" width="190" height="272" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="495" y="181" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">ULN2003</text><text x="495" y="203" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">の基板</text><rect x="680" y="92" width="180" height="160" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="770" y="156" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">28BYJ-48</text><text x="770" y="178" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">線の先の差し込みを</text><text x="770" y="200" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">そのまま挿す</text><rect x="590" y="402" width="210" height="88" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="695" y="454" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">5Vの電源</text><text x="695" y="476" text-anchor="middle" font-size="13" font-weight="500" fill="#1d1a26">1A以上のものを</text><text x="700" y="424" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">＋</text><text x="612" y="424" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">−</text><circle cx="420" cy="340" r="6" fill="#1d1a26"/><circle cx="230" cy="90" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="95" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">8</text><circle cx="400" cy="90" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="414" y="95" text-anchor="start" font-size="15" font-weight="700" fill="#1d1a26">IN1</text><circle cx="230" cy="136" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="141" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">9</text><circle cx="400" cy="136" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="414" y="141" text-anchor="start" font-size="15" font-weight="700" fill="#1d1a26">IN2</text><circle cx="230" cy="182" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="187" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">10</text><circle cx="400" cy="182" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="414" y="187" text-anchor="start" font-size="15" font-weight="700" fill="#1d1a26">IN3</text><circle cx="230" cy="228" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="233" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">11</text><circle cx="400" cy="228" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="414" y="233" text-anchor="start" font-size="15" font-weight="700" fill="#1d1a26">IN4</text><circle cx="230" cy="290" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="295" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">GND</text><text x="420" y="312" text-anchor="middle" font-size="20" font-weight="700" fill="#1d1a26">−</text><text x="480" y="312" text-anchor="middle" font-size="20" font-weight="700" fill="#1d1a26">＋</text></svg><p><b>ドライバの基板が要ります。</b>モーターは1つのコイルに約0.1A、同時に2つのコイルに流すと約0.2Aを使います（5V ÷ 50Ω。<a href="https://cdn.shopify.com/s/files/1/0015/7571/4865/files/datasheet_28BYJ-48.pdf" target="_blank" rel="noopener">モーターの資料</a>）。Uno のピンに流してよい目安は0.02Aなので（<a href="https://shop.pimoroni.com/products/arduino-uno-rev3" target="_blank" rel="noopener">Uno の仕様</a>）、直接つなぐと Arduino が壊れるおそれがあります。ULN2003 は、ピンの小さな合図で、1本あたり0.5Aまでの電気を入り切りする部品です（<a href="https://www.ti.com/lit/gpn/ULN2003AI" target="_blank" rel="noopener">メーカーの資料</a>）。</p><ol><li>電源を全部切ってから、モーターの差し込みを基板に挿す。向きは1通りです。</li><li>基板の IN1〜IN4 を、8・9・10・11番のピンに順番どおりにつなぐ。</li><li>5Vの電源の＋を基板の＋に、−を基板の−につなぐ。</li><li>基板の−と、Arduino の GND をつなぐ。これを忘れると、合図が伝わらず動きません。</li></ol><h4>プログラムの書き方</h4><ul><li><code>OUT</code> には、4本のうち最初の番号（8）だけを書きます。</li><li><code>KIND</code> は、回り続けるなら <code>R</code>、角度を決めるなら <code>A</code>。小文字の <code>r</code>・<code>a</code> にすると逆に回ります。</li><li><b>回り続ける（R）</b>：0で止まり、100で1分に約12回転。サーボには無い動きです。</li><li><b>角度（A）</b>：0〜100で1回転ぶん。電源を入れたときの向きが0になります。1回転に約5秒かかるので、すばやい動きにはサーボが向きます。</li></ul><h4>うまくいかないとき</h4><ul><li><b>震えるだけで回らない</b>：IN1〜IN4 の順番が入れ替わっていないかを見ます。</li><li><b>回ったり止まったりする</b>：速すぎるか、重すぎます。<code>FAST</code> を800から500へ下げます。進みそこねた段のぶん、角度もずれます。</li><li><b>Arduino が勝手に動き直す</b>：電気が足りません。モーターの電源を、Arduino の5Vの端子ではなく、別の5Vから取ります。</li><li><b>熱い</b>：コイルに電気が流れている間は、止まっていても熱くなります。資料では、まわりより40度近く上がることがあります。このプログラムは、止まって0.2秒たつと電気を切ります。さわれないほど熱いときは電源を抜き、つなぎ方を見直します。肌にふれる作品では、モーターを直接さわれない所に入れます。</li></ul></section>
+<section id="servo"><h2>Arduino：サーボ</h2><svg viewBox="0 0 900 430" role="img" aria-label="サーボのつなぎ方" font-family="inherit"><path d="M230 110H600" fill="none" stroke="#e8590c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M600 170H540V322" fill="none" stroke="#d6336c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M600 230H452V290H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M452 290V322" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="60" width="190" height="280" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135" y="195" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">Arduino</text><text x="135" y="217" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">Uno</text><rect x="600" y="60" width="250" height="220" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="725" y="154" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">サーボ</text><text x="725" y="176" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">中に、動かす回路が</text><text x="725" y="198" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">入っている</text><rect x="390" y="322" width="210" height="88" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="495" y="374" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">5Vの電源</text><text x="495" y="396" text-anchor="middle" font-size="13" font-weight="500" fill="#1d1a26">1A以上のものを</text><text x="540" y="344" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">＋</text><text x="452" y="344" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">−</text><circle cx="452" cy="290" r="6" fill="#1d1a26"/><circle cx="230" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="115" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">9</text><circle cx="230" cy="290" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="295" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">GND</text><circle cx="600" cy="110" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="588" y="98" text-anchor="end" font-size="14" font-weight="700" fill="#1d1a26">橙・黄・白</text><circle cx="600" cy="170" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="588" y="158" text-anchor="end" font-size="14" font-weight="700" fill="#1d1a26">赤</text><circle cx="600" cy="230" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="588" y="218" text-anchor="end" font-size="14" font-weight="700" fill="#1d1a26">茶・黒</text><text x="614" y="115" text-anchor="start" font-size="13" font-weight="700" fill="#1d1a26">信号</text><text x="614" y="175" text-anchor="start" font-size="16" font-weight="700" fill="#1d1a26">＋</text><text x="614" y="235" text-anchor="start" font-size="16" font-weight="700" fill="#1d1a26">−</text></svg><p><b>外付けのドライバは要りません。</b>サーボの中に、角度を測る部品と、モーターを動かす回路が入っています（<a href="https://learn.sparkfun.com/tutorials/hobby-servo-tutorial/all" target="_blank" rel="noopener">SparkFun の説明</a>）。9番のピンが送るのは「何度にする」という合図だけです。</p><h4>3本の線の見分け方</h4><table><tr><th>線</th><th>よくある色</th><th>つなぐ所</th></tr><tr><td>信号</td><td>橙、黄、白</td><td>9番のピン</td></tr><tr><td>＋</td><td>赤</td><td>5Vの電源の＋</td></tr><tr><td>−</td><td>茶、黒</td><td>電源の−と、Arduino の GND</td></tr></table><p>色はメーカーで違います。SG90 は、橙が信号、赤が＋、茶が−です（<a href="https://protosupplies.com/product/servo-motor-micro-sg90/" target="_blank" rel="noopener">販売店の仕様</a>）。まん中が＋の並びが多いのですが、挿す前に、手元のサーボの説明で確かめます。</p><h4>電源</h4><ul><li>SG90 は、動いている間に0.1〜0.25A、無理に止めると0.36Aほど使います（同じ仕様）。</li><li>小さなサーボ1つを軽く試すだけなら、Arduino の5Vの端子でも動くことがあります。作品では、図のように別の5Vを使います。</li><li>別の電源を使うときは、−どうし（GND）を必ずつなぎます。5Vの＋は、Arduino の5Vの端子にはつなぎません。</li><li>動くたびに Arduino が止まるときは、電気が足りていません。</li></ul><p>サーボを1つでも使うと、9番と10番のピンでは、モーターやLEDの強さを変えられなくなります。</p></section>
+<section id="light"><h2>Arduino：LED</h2><svg viewBox="0 0 900 280" role="img" aria-label="LEDのつなぎ方" font-family="inherit"><path d="M230 100H370" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M490 100H640" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M700 100H790V210H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="50" width="190" height="200" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135" y="145" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">Arduino</text><text x="135" y="167" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">Uno</text><rect x="370" y="76" width="120" height="48" rx="12" fill="#fff" stroke="#1d1a26" stroke-width="3"/><text x="430" y="106" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">330Ω</text><path d="M640 70V130L700 100Z" fill="#ffec7a" stroke="#1d1a26" stroke-width="3" stroke-linejoin="round"/><path d="M700 70V130" stroke="#1d1a26" stroke-width="4"/><text x="622" y="88" text-anchor="end" font-size="14" font-weight="700" fill="#1d1a26">長い足</text><text x="712" y="88" text-anchor="start" font-size="14" font-weight="700" fill="#1d1a26">短い足</text><text x="670" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#1d1a26">LED</text><circle cx="230" cy="100" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="105" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">6</text><circle cx="230" cy="210" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="215" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">GND</text></svg><p><b>ドライバは要りませんが、抵抗が要ります。</b>抵抗がないと電気が流れすぎて、LEDやピンが傷みます。330Ωなら、赤いLED（約2V）で約0.009Aです。ピンの目安の0.02Aより少なく、安心して使えます。</p><ul><li>6番のピン → 330Ωの抵抗 → LEDの長い足。短い足は GND へつなぎます。</li><li>光らないときは、まずLEDの向きを逆にしてみます。</li><li>抵抗は、短い足の側に入れても同じです。</li><li>強さを変えるには、～の印のピン（3・5・6・9・10・11番）を使います。</li><li>明るいLEDや、LEDをたくさん並べた物は、ピンから直接光らせません。振動モーターと同じICと、別の電源を使います。</li></ul></section>
+<section id="button"><h2>Arduino：ボタン</h2><svg viewBox="0 0 900 230" role="img" aria-label="ボタンのつなぎ方" font-family="inherit"><path d="M230 90H440" fill="none" stroke="#2b8a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M560 90H720V170H230" fill="none" stroke="#1d1a26" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="40" y="40" width="190" height="170" rx="12" fill="#e8f3f4" stroke="#1d1a26" stroke-width="3"/><text x="135" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">Arduino</text><text x="135" y="142" text-anchor="middle" font-size="14" font-weight="500" fill="#1d1a26">Uno</text><rect x="440" y="60" width="120" height="60" rx="12" fill="#ffe3e8" stroke="#1d1a26" stroke-width="3"/><text x="500" y="96" text-anchor="middle" font-size="18" font-weight="700" fill="#1d1a26">ボタン</text><circle cx="230" cy="90" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="95" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">A0</text><circle cx="230" cy="170" r="7" fill="#ffd94a" stroke="#1d1a26" stroke-width="3"/><text x="216" y="175" text-anchor="end" font-size="15" font-weight="700" fill="#1d1a26">GND</text></svg><p><b>ピンと GND の間に、ボタンを入れるだけです。</b>抵抗は要りません。Arduino の中の抵抗を使います。</p><ul><li>プログラムの <code>BUTTON</code> に、つないだピン（A0）を書きます。使わないときは <code>-1</code> にします。</li><li>アプリには <code>b1</code>、<code>b2</code>… として届き、押している間が1、放すと0です。アプリでは「押したら」を選びます。</li><li>ピンは、2・4・7・12番や、空いている A0〜A3 が使えます。</li><li>4本足のボタンは、2本ずつ中でつながっています。押さなくても1のままなら、対角の2本につなぎ直します。</li></ul></section>
+<section id="pins"><h2>Arduino：ピンの割り当て（Uno）</h2><p>0番と1番はUSBのやり取りに、A4とA5は動きのセンサ（IMU）に使うので、空けておきます。強さを変えられるのは、～の印の3・5・6・9・10・11番だけです。</p>
+<table><tr><th>組み合わせ</th><th>ピンの例</th><th>残り</th></tr><tr><td>ステッピング1台</td><td>8〜11番</td><td>モーターやLEDは3・5・6番に3つまで</td></tr><tr><td>ステッピング1台とサーボ</td><td>8〜11番と、7番</td><td>モーターやLEDは3・5・6番に3つまで</td></tr><tr><td>ステッピング2台</td><td>2〜5番と8〜11番</td><td>モーターかLEDは6番に1つ。サーボは7・12番</td></tr><tr><td>サーボと、モーターやLED</td><td>サーボは9番か10番</td><td>モーターやLEDは3・5・6・11番に4つまで</td></tr></table>
+<p>どの組み合わせでも、センサは A0〜A3 に4つと、IMU を同時に使えます。</p></section>
+<section><h2>ステッピングモーターに、もっと力が要るとき</h2><p>28BYJ-48 は小さくて遅く、重い物は動かせません。大きなモーター（NEMA17 など）には、A4988 のような別の種類のドライバを使います。違いは次のとおりです。</p><ul><li>合図は「1段進め」と「向き」の2本です。いまのプログラムのままでは動きません。</li><li>モーター用に8V以上の電源と、そのすぐ近くに47μF以上の電解コンデンサが要ります。</li><li>流す電気の上限を、モーターに合わせて先に調整します。</li><li>電源を入れたままモーターの線を抜き挿しすると、ドライバが壊れることがあります。</li></ul><p><a href="https://www.pololu.com/product/1182" target="_blank" rel="noopener">A4988 の基板の説明（Pololu）</a></p></section>
+<section><h2>Philips Hueの電球</h2><p>カードの反応に合わせて、電球の明るさと色をなめらかに変えます。色は、素材の絵から取るか、自分で選びます。micro:bit や Arduino がなくても、カメラやマイクのきっかけで使えます。電球のほかに、Hueのブリッジが要ります。</p><ol><li>「機器の設定」で「Hueの電球を足す」を押し、カードに増えた「Hueの電球」の行にチェックを入れます。モーターなど、ほかの出力と同時にも使えます。ここまでなら、電球がなくても、画面の電球で試せます。</li><li>パソコンを、ブリッジと同じWi-Fi（ルーター）につなぎます。</li><li>「Hueとつなぐ」で、ブリッジの番号を入れて「つなぐ」を押します。Chromeが家の中の機器につなぐ許可を聞くので、「許可」を押します（<a href="https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access?hl=ja" target="_blank" rel="noopener">Chromeの説明</a>）。</li><li>ブリッジのまん中の丸いボタンを押し、光らせる電球を選びます。</li></ol><ul><li><b>細かい震えは伝わりません。</b>ブリッジが受け取れるのは、電球あわせて1秒に10回ほどです（<a href="https://developers.meethue.com/?p=497" target="_blank" rel="noopener">Hueの説明</a>）。アプリが震えをならし、大きな変わりめだけを送ります。</li><li><b>速い点滅はしません。</b>光に敏感な人のために、明るくなり直すのは1秒に2回までに抑えています。1秒に3回までという国際的な基準（<a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html" target="_blank" rel="noopener">WCAG</a>）より少なめです。</li><li><b>終わると元に戻ります。</b>使い始める前の明るさと色を覚えておき、反応が終わったときと、つながりを切ったときに戻します。</li><li><b>会場のWi-Fiに気をつけてください。</b>学校やホテルのWi-Fiでは、機器どうしがつながらないことがあります。小さなルーターを1台用意し、ブリッジとパソコンをつなぐのが確かです。</li><li><b>鍵は作品に入りません。</b>つなぐための鍵は、そのパソコンのブラウザだけに残ります。ほかのパソコンでは、つなぎ直しが要ります。</li></ul></section>
+<section><h2>置き方</h2><ul><li>IMU や micro:bit は、動かす物にしっかり固定します。中で遊ぶと、同じ動きでも値がばらつきます。</li><li>圧力センサは、硬くて平らな板に貼り、上にうすいスポンジを1枚のせます。手の力が、センサの面に広く伝わります。</li><li>モーターとセンサは、別の板にのせるか、間にスポンジをはさみます。それでも残る震えは、覚えさせるときの「出力の響きを測る」で、手の動きと分けます。</li><li>物の向きや置き場所を変えたら、「空の状態を覚え直す」を押します。</li></ul></section>
+<section><h2>作品の例：なでると鳴く毛布</h2><p>圧力センサだけでは、軽くなでる力は弱すぎることがあります。Flagg ら（2012）は、毛皮に導電糸を混ぜ、毛どうしが触れ合って電気の通りやすさが変わることを使いました。1秒に144回読み、「なでる・かく・軽く触れる」を7人分をまとめた1つのモデルで82.4%見分けています（<a href="https://www.cs.ubc.ca/labs/spin/sites/default/files/local_pdfs/Conductive_fur_sensing_for_a_gesture-aware_furry_robot.pdf" target="_blank" rel="noopener">論文</a>）。</p><ul><li>10cm角、毛足が約3cmの毛皮の両端に、幅1cmの導電布を縫い付けます。この2本が、図の「センサ」の両足になります。</li><li>導電糸（10cmで約30Ω）を、毛足3cmと1cmの2段で、輪にして縫い込みます。3cmの段には、抵抗の大きい糸（10cmで1000Ω未満）も少し混ぜます。</li><li>糸の位置は正確でなくてよく、密度がそろっていれば動く、と書かれています。</li><li>論文の回路は5Vと1kΩです。アプリに届く値が上か下に張り付くときは、抵抗を変えてください。</li></ul><p>導電糸を A0（s1）、下に置いた圧力センサを A1（s2）につなぐと、「なでる」と「押さえる」を見分けやすくなります。アプリの「拡張機能」にある見本の作品を開き、自分の機器で覚えさせ直すと、そのまま使えます。</p></section>
+<section><h2>文字の決まり</h2><p>ほかの機器でも、この決まりに合わせれば使えます。速さは115200、1行ごとに改行します。</p><table><tr><th>向き</th><th>例</th><th>意味</th></tr><tr><td>機器 → アプリ</td><td><code>s1:523,ax:-12</code></td><td>名前と値を、コンマで区切って16個まで。名前は英字で始まる12文字まで。数字だけの行は s1、s2… と読みます。1秒に50行以上が目安です。</td></tr><tr><td>アプリ → 機器</td><td><code>o1:63</code></td><td>出力の名前と 0〜100。変わったときと、動いている間に送ります。0.5秒届かなければ、機器が自分で止めます。</td></tr><tr><td>機器 → アプリ</td><td><code># out o1=motor,o2=light</code></td><td>なくても動きます。出力の種類を知らせると、アプリの表示と強さの初めの値が合います。motor、servo、light、stepper（回り続ける）、stepangle（角度）、other のどれかで、1〜2秒ごとに送ります。アプリで種類を選び直したときは、そちらを使います。</td></tr><tr><td>機器 → アプリ</td><td><code># in a=button,s1=value</code></td><td>なくても動きます。値の種類を知らせます。button は0と1だけのボタン（押すと1）、value はふつうの値です。知らせがなければ、届いた値が0と1だけのとき、アプリがボタンとみなします。</td></tr></table></section>
+<section class="y"><h2>うまくいかないとき</h2><table><tr><th>ようす</th><th></th><th>確かめること</th></tr><tr><td>一覧に機器が出ない</td><td></td><td>ケーブルが充電専用でないか。「機器の設定」の「一覧に出てこないとき」を押すと、すべての機器が並びます。</td></tr><tr><td>つなげませんでした、と出る</td><td></td><td>Arduino IDE のシリアルモニタや、機器とつないだままの MakeCode を閉じます。</td></tr><tr><td>値が来ていません、と出る</td><td></td><td>上のプログラムが入っているか。</td></tr><tr><td>ax などが出てこない</td><td></td><td>IMU の4本の線。つなぎ直すと、2秒ほどで見つけます。</td></tr><tr><td>やってみせても反応しない</td><td></td><td>「届いている値」が動くか。動かなければセンサの線を、動くのに反応しなければ「例を足す」か「感じやすさ」を試します。</td></tr><tr><td>弱い振動が出ない</td><td></td><td>「機器の設定」で、出力の「弱いとき」を上げます。</td></tr><tr><td>「USBでつなぐ」が使えない</td><td></td><td>パソコンの Chrome か Edge で開いているか（<a href="https://developer.chrome.com/docs/capabilities/serial" target="_blank" rel="noopener">対応しているブラウザ</a>）。</td></tr></table></section>
+<section><h2>まだ確かめていないこと</h2><p>このページの回路とプログラムは、資料と模擬で確かめたものです。実物の機器では、まだ動かしていません。Hueも、模擬のブリッジで確かめただけです。はじめて電源を入れるときは、モーターやICが熱くならないか確かめてください。ふるまいの見分けも、実物では模擬より難しくなることがあります。</p><h3>ステッピングモーターで、先に確かめること</h3><ul><li>ステッピングモーターが、R と A で右と左のどちらに回るか。逆だったら、小文字の <code>r</code>・<code>a</code> にします。</li><li>1分に約12回転の速さで、物を付けても回り続けるか。基板で電圧が約1V下がるので、資料の数字より弱くなります。</li><li>長く動かしたときの熱さ。</li><li>基板の＋と−の並び。基板によって違うので、書いてある印を見てつなぎます。</li><li>1回転の段数。資料の数字では4096段ですが、歯車を数えた人の計算では約4076段です（<a href="https://forum.arduino.cc/t/geared-stepper-motor/71308" target="_blank" rel="noopener">Arduino のフォーラム</a>）。角度は1回転で約2度ずれます。</li></ul></section>
+</main><script>document.querySelectorAll(".code button").forEach(b=>b.onclick=async()=>{const p=document.getElementById(b.dataset.for);try{await navigator.clipboard.writeText(p.textContent);b.textContent="コピーしました";setTimeout(()=>b.textContent="コピー",1600)}catch(e){getSelection().selectAllChildren(p)}})</script></body></html>
