@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 感覚変換アプリ（試作版15.1 のソース）に、スマホ入力を足す： python3 -I app-patch.py アプリのソースの場所
+# CrossCue（試作版15.1〜16.1 で確認したソース）に、スマホ入力を足す： python3 -I app-patch.py アプリのソースの場所
 # out/phone-in-app.js と src/app.js を src/phone.js として置き、下の所だけを書きかえる。どれか1つでも見つからなければ、何も書かずに止まる
 import sys,os
 root=sys.argv[1]; here=os.path.dirname(os.path.abspath(__file__)); R=lambda p:open(p,encoding='utf8').read(); src=lambda f:os.path.join(root,f)
