@@ -6277,8 +6277,8 @@ class Stage {
   forget(id) { for (const k of [id, id + '/soft']) { const t = this.tex.get(k); if (t) { this.gl.deleteTexture(t); this.tex.delete(k); } } }
   draw(layers, bg = [.07, .065, .09]) {
     const gl = this.gl, W = this.cv.width, H = this.cv.height, u = this.u; gl.viewport(0, 0, W, H); gl.clearColor(...bg, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    let under = 0, over = 0; // under：背景も含む  over：ほかの反応だけ（ぽよんは背景の上ではっきり見せる）
-    // 下に絵があるほど、上の絵を半透明にする
+    let over = 0; // 先に描いた反応の濃さ。何もないときの背景は数えない（不透明度100%なら、背景は透けない）
+    // 下にほかの反応の絵があるほど、上の絵を半透明にして、どちらも見えるようにする
     for (const L of layers) {
       if (L.mat.live) L.mat.paint(L.age ?? performance.now() / 1000, L.voice || 0);
       const t = L.move === 'fuwa' ? this.soft(L.mat) : this.texture(L.mat); if (!t) continue; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u.uT, 0);
@@ -6288,7 +6288,7 @@ class Stage {
         const cut = this.cut(L.mat), whole = cut || L.move === 'none' && !L.mat.live; let w = 1, h = 1; if (cut) { h = .62; w = h * ar / sr; if (w > .7) { h *= .7 / w; w = .7; } } else if (whole) { w = Math.min(1, ar / sr); h = Math.min(1, sr / ar); } else { w = Math.max(1, ar / sr); h = Math.max(1, sr / ar); }
         L.w = w; L.h = h; gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, 1 / w, 1 / h); gl.uniform1f(u.uE0, whole ? 0 : 1); gl.uniform1f(u.uAsp, sr); gl.uniform2f(u.uD, L.dx || 0, L.dy || 0); }
       else { gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, sr > ar ? 1 : sr / ar, sr > ar ? ar / sr : 1); }
-      gl.uniform1f(u.uM, mode); gl.uniform1f(u.uB1, L.b1 || 0); gl.uniform1f(u.uB2, L.b2 || 0); gl.uniform1f(u.uP, L.power); const top = L.max ?? 1, group = top < 1 && (L.move === 'bara' || L.sparks) && this.sheet(W, H), al = L.alpha * (group ? 1 : top) * (L.solid ? 1 : mode && !(mode > 3 && L.w < 1) ? mix(1, .74, under) : mix(1, .74, over)); gl.uniform1f(u.uA, al); gl.uniform1f(u.uDim, L.sparks ? 1 - .2 * L.power : 1); under = Math.max(under, L.alpha * top); if (!L.backdrop) over = Math.max(over, L.alpha * top); gl.uniform1f(u.uR, L.rise ?? 1); gl.uniform1f(u.uF, L.flow || 0); gl.uniform1f(u.uMelt, L.melt || 0);
+      gl.uniform1f(u.uM, mode); gl.uniform1f(u.uB1, L.b1 || 0); gl.uniform1f(u.uB2, L.b2 || 0); gl.uniform1f(u.uP, L.power); const top = L.max ?? 1, group = top < 1 && (L.move === 'bara' || L.sparks) && this.sheet(W, H), al = L.alpha * (group ? 1 : top) * (L.solid ? 1 : mix(1, .74, over)); gl.uniform1f(u.uA, al); gl.uniform1f(u.uDim, L.sparks ? 1 - .2 * L.power : 1); if (!L.backdrop) over = Math.max(over, L.alpha * top); gl.uniform1f(u.uR, L.rise ?? 1); gl.uniform1f(u.uF, L.flow || 0); gl.uniform1f(u.uMelt, L.melt || 0);
       if (L.move === 'bara') { this.free(0, shardsAt(L.chop, L.power, L.w, L.h, sr, this.pts), al); if (group) this.paste(top); continue; }
       gl.drawArrays(gl.TRIANGLES, 0, this.n);
       if (L.sparks) { let n = 0; const P = this.pts, sx = Math.min(1.15, L.w * 1.35), sy = Math.min(1.1, L.h * 1.35); for (const s of L.sparks) { const r = s.size * .34, c = Math.cos(s.turn * .5) * r, i = Math.sin(s.turn * .5) * r; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, -1], [1, 1], [-1, 1]]) { P[n++] = s.x * sx + (x * c - y * i) / sr; P[n++] = s.y * sy + x * i + y * c; P[n++] = x; P[n++] = y; P[n++] = s.a; } } if (n) this.free(1, n / 5, L.alpha); if (group) this.paste(top); }
