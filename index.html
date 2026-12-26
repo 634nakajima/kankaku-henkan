@@ -67,7 +67,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
 <section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>動き方</h2></div><div id="cards"></div><button class="btn" id="add">カードを増やす</button></div></section>
 </main>
-<div id="start"><div class="hero"><div class="blob"></div><h1>感覚変換アプリ</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go">カメラとマイクをつないで始める</button><button class="link" id="goless">つながずに、動き方だけ試す</button><p id="startNote" role="status">映像と音はこのPCの中だけで使い、どこにも送りません。</p></div></div>
+<div id="start"><div class="hero"><div class="blob"></div><h1>感覚変換アプリ</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go" disabled>カメラとマイクをつないで始める</button><button class="link" id="goless" disabled>つながずに、動き方だけ試す</button><p id="startNote" role="status">読み込んでいます…</p></div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <!--
 このアプリに同梱しているもの
@@ -6268,4 +6268,6 @@ async function importWork(f) { // これまでの作品ファイルも読める�
   try { S.lost = []; await loadWork(o); await freshWork((o.name || f.name.replace(/\.json$/i, '')).slice(0, 20)); W.stop = false; await saveNow(); return true; } catch (e) { await blankWork(); throw e; }
 }
 const confirmLoss = () => { say('いまの作品がまだ保存できていません。先に「ファイルに書き出す」で残してください。', true); return false; };
+// 読み込みが終わるまでは、始めるボタンを押せないようにしておく
+$('#go').disabled = $('#goless').disabled = false; $('#startNote').textContent = '映像と音はこのPCの中だけで使い、どこにも送りません。';
 </script></body></html>
