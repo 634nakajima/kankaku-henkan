@@ -12,7 +12,7 @@ class SimPort extends EventTarget {
   async setSignals(s) { if (!this.isOpen) throw new DOMException('The port is closed.', 'InvalidStateError'); if (s.dataTerminalReady !== undefined) { if (s.dataTerminalReady && !this.dtr) bootBoard(1000); this.dtr = s.dataTerminalReady; } } // Uno は、つながれた瞬間にはじめから動き直す
   async getSignals() { return { dataCarrierDetect: false, clearToSend: false, ringIndicator: false, dataSetReady: false }; }
   async close() { if (this.r?.locked || this.w?.locked) throw new TypeError('Cannot close a locked port.'); this.end(); }
-  async forget() { this.end(); this.allowed = false; }
+  async forget() { this.end(); allowed.on = false; }
   end() { if (!this.isOpen) return; this.isOpen = false; this.dtr = false; try { this.rc?.close(); } catch (e) { } this.r = this.rc = null; if (CABLE.holder === 'app') CABLE.holder = null; portChanged(); }
   lose() { if (this.isOpen) { try { this.rc?.error(new DOMException('The device has been lost.', 'NetworkError')); } catch (e) { } this.isOpen = false; this.dtr = false; this.r = this.rc = null; if (CABLE.holder === 'app') CABLE.holder = null; } }
 }
@@ -21,10 +21,12 @@ const garble = (u, a, b) => a && b && Math.abs(a / b - 1) > .05 ? u.map(() => Ma
 function toBoard(u, baud) { for (const h of hearers) h('in', u); worker.postMessage({ rx: garble(u, baud, boardBaud) }); }
 let boardBaud = 115200;
 function fromBoard(u, baud) { boardBaud = baud; if (!CABLE.in) return; const P = CABLE.port; if (P?.isOpen) { u = garble(u, P.baud, baud); try { P.rc?.enqueue(u); } catch (e) { } } if (CABLE.holder) for (const h of hearers) h('out', u); }
+// 一度えらんだ機器は、実物と同じく、ページを開き直しても選び直さずにつながる
+const ALLOW = 'mogi-arduino/allowed', allowed = { get on() { try { return !!localStorage.getItem(ALLOW); } catch (e) { return !!this.v; } }, set on(v) { this.v = v; try { v ? localStorage.setItem(ALLOW, '1') : localStorage.removeItem(ALLOW); } catch (e) { } } };
 class SimSerial extends EventTarget { // navigator.serial の代わり
-  async requestPort({ filters } = {}) { if (filters?.length && !filters.some(f => (f.usbVendorId === undefined || f.usbVendorId === 0x2341) && (f.usbProductId === undefined || f.usbProductId === 0x43))) throw new DOMException('No port selected by the user.', 'NotFoundError'); if (!CABLE.in) { note('USBケーブルが抜けています。Arduinoの左の差し込み口を押すと、挿さります。'); throw new DOMException('No port selected by the user.', 'NotFoundError'); } CABLE.port ||= new SimPort(); CABLE.port.allowed = true; if (CABLE.holder === 'monitor') monitorOff(); return CABLE.port; }
-  async getPorts() { return CABLE.in && CABLE.port?.allowed ? [CABLE.port] : []; }
-  tell(type) { const P = CABLE.port; if (!P?.allowed) return; const mk = () => { const e = new Event(type); Object.defineProperty(e, 'target', { value: P }); return e; }; P.dispatchEvent(new Event(type)); this.dispatchEvent(mk()); const f = this['on' + type]; if (typeof f === 'function') f.call(this, mk()); }
+  async requestPort({ filters } = {}) { if (filters?.length && !filters.some(f => (f.usbVendorId === undefined || f.usbVendorId === 0x2341) && (f.usbProductId === undefined || f.usbProductId === 0x43))) throw new DOMException('No port selected by the user.', 'NotFoundError'); if (!CABLE.in) { note('USBケーブルが抜けています。Arduinoの左の差し込み口を押すと、挿さります。'); throw new DOMException('No port selected by the user.', 'NotFoundError'); } CABLE.port ||= new SimPort(); allowed.on = true; if (CABLE.holder === 'monitor') monitorOff(); return CABLE.port; }
+  async getPorts() { return CABLE.in && allowed.on ? [CABLE.port ||= new SimPort()] : []; }
+  tell(type) { if (!allowed.on) return; const P = CABLE.port ||= new SimPort(); const mk = () => { const e = new Event(type); Object.defineProperty(e, 'target', { value: P }); return e; }; P.dispatchEvent(new Event(type)); this.dispatchEvent(mk()); const f = this['on' + type]; if (typeof f === 'function') f.call(this, mk()); }
 }
 const simSerial = new SimSerial();
 function cable(on) { if (CABLE.in === on) return; CABLE.in = on; if (!on) { if (CABLE.holder === 'monitor') monitorOff(); CABLE.port?.lose(); simSerial.tell('disconnect'); worker.postMessage({ reset: 1e12 }); } else { bootBoard(1000); setTimeout(() => { if (CABLE.in) simSerial.tell('connect'); }, 350); } portChanged(); }
