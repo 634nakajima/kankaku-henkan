@@ -8,6 +8,8 @@
 // ---- ここを、つなぐ物に合わせて書きかえる ----
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
+const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… の順。使わないときは -1。ボタンは、ピンと GND の間に入れる
+const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
 const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 // ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
@@ -206,7 +208,7 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
   }
 }
 
-void tell() {                      // 出力の種類をアプリに知らせる「# out o1=motor,o2=light」
+void tell() {                      // 出力と値の種類をアプリに知らせる「# out o1=motor,o2=light」「# in b1=button」
   Serial.print(F("# out "));
   for (int i = 0; i < NO; i++) {
     if (i) Serial.print(',');
@@ -214,6 +216,15 @@ void tell() {                      // 出力の種類をアプリに知らせる
     Serial.print(i + 1);
     Serial.print('=');
     Serial.print(isStep(i) ? F("stepper") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
+  }
+  Serial.println();
+  if (BUTTON[0] < 0) return;
+  Serial.print(F("# in "));
+  for (int i = 0; i < NB; i++) {
+    if (i) Serial.print(',');
+    Serial.print('b');
+    Serial.print(i + 1);
+    Serial.print(F("=button"));
   }
   Serial.println();
 }
@@ -231,6 +242,7 @@ void setup() {
     else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }
+  for (int i = 0; i < NB; i++) if (BUTTON[i] >= 0) pinMode(BUTTON[i], INPUT_PULLUP);
   Wire.begin();
   Wire.setClock(400000);
 #ifdef WIRE_HAS_TIMEOUT
@@ -274,8 +286,17 @@ void loop() {
       Serial.print(':');
       Serial.print(sum / 4);
     }
+    bool first = NS == 0;
+    for (int i = 0; i < NB; i++) {
+      if (BUTTON[i] < 0) continue;
+      if (!first) Serial.print(',');
+      first = false;
+      Serial.print('b');
+      Serial.print(i + 1);
+      Serial.print(digitalRead(BUTTON[i]) == LOW ? F(":1") : F(":0")); // 押すと 1
+    }
     if (imu) {
-      sendImu(NS == 0);
+      sendImu(first);
     } else if (millis() - lastLook > 2000) {
       lastLook = millis();         // 2秒ごとに、IMU がつながったかを見る
       findImu();

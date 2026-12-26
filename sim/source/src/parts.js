@@ -11,7 +11,7 @@ class Sensor {
     else if (this.kind === 'light') { this.level = follow(this.level, 90 + 820 * v, 45); x = this.level + 3 * Math.sin(ms * .628); } // 部屋の明かりのちらつき（100Hz）
     else if (this.kind === 'press') { this.s = follow(this.s, v, v > this.s ? 14 : 28); const f = Math.max(0, this.s * (1 + .02 * this.w) + shake * .05 * (1 + this.s) * Math.sin(ms * 1.08)); this.w = follow(this.w, gauss() * 5, 18); x = 1023 * f * 9 / (1 + f * 9) + 2; } // 圧力センサと10kΩで分けた電圧。強く押すほど伸びが鈍る
     else if (this.kind === 'thread') { this.touch = follow(this.touch, on, 25); this.s = follow(this.s, clamp(sp), sp > this.s ? 12 : 55); this.w = follow(this.w, gauss() * 11 * this.s, 9); this.w2 = follow(this.w2, gauss() * 2.4, 60); x = 250 + this.drift + this.w2 * 3 + this.touch * 95 + this.w * 62 + shake * 60 * Math.sin(ms * 1.08 + 1); } // 導電糸：毛どうしの触れ合いで、こするとばらばらに変わる
-    else if (this.kind === 'button') { const p = v > .5; if (p !== this.was) { this.was = p; this.bounce = 4; } if (this.bounce > 0) this.bounce--; x = (this.bounce > 0 ? Math.random() < .5 : p) ? 1023 : 0; } // 押した瞬間は、数ミリ秒ばたつく
+    else if (this.kind === 'button') { const p = v > .5; if (p !== this.was) { this.was = p; this.bounce = 4; } if (this.bounce > 0) this.bounce--; this.down = this.bounce > 0 ? Math.random() < .5 : p; x = this.down ? 0 : 1023; } // ピンと GND の間に入れる。押すと 0V、放すと Arduino の中の抵抗で 5V になる // 押した瞬間は、数ミリ秒ばたつく
     else { this.float = clamp(this.float + gauss() * 9 + (430 - this.float) * .004, 0, 1023); x = this.float; } // 何もつながっていないピンは、ふらふらした値になる
     this.x = x;
   }

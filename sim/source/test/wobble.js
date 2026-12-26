@@ -1,0 +1,4 @@
+// 角度の目あてが、動いている途中で何度も変わるとき（ぽよん、など）に、段を飛ばさないか
+const {Board,A,P,patch}=require('./lib.js');
+const seqs={ぽよん:t=>t<1200?Math.max(0,60*Math.abs(Math.cos(t/90))*Math.exp(-t/500)):0,ふるふる:t=>t<1500?50+40*Math.sin(t/25):0,ばらばら:t=>t<2000?(Math.floor(t/130)*37)%100:0,ゆっくり:t=>t<2000?50-50*Math.cos(t/320):0};
+for(const n in seqs)for(const K of ['A','R']){const b=new Board(A);Object.assign(b.outs[0],{pin:8,kind:'stepper'});b.load(patch(P.app,{BUTTON:[-1],NB:1,SENSOR:[14],NS:1,EVERY:10,FAST:+process.argv[2]||800,TURN:360,OUT:[8],KIND:[K],NO:1}));const q=b.outs[0].stepper;q.th=Math.random()*8;b.run(300);const f0=q.field,t0=q.th;let worst=0,mx=0;for(let t=0;t<3000;t+=30){b.send(Buffer.from('o1:'+Math.round(seqs[n](t))+'\n'));b.run(30);worst=Math.max(worst,Math.abs(q.field-q.th));mx=Math.max(mx,Math.abs(q.th))}b.run(6000);console.log(n,K,'飛び',q.lost,'最大の遅れ(段)',worst.toFixed(1),'いちばん動いた角度',(mx/4075.77*360).toFixed(0),'終わり',q.field,q.th.toFixed(1),'コイル',q.bits)}

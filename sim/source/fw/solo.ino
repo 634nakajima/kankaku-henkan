@@ -1,9 +1,11 @@
-// ひとりで動く：センサの値がしきい値をこえたら、同じ番号の出力を動かす（アプリもパソコンもいらない）
+// ひとりで動く：センサの値がしきい値をこえるか、ボタンを押したら、同じ番号の出力を動かす（アプリもパソコンもいらない）
 #include <Servo.h>
 
 // ---- ここを、つなぐ物に合わせて書きかえる ----
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
+const int BUTTON[] = {-1};         // ボタンをつなぐピン。使わないときは -1。ボタンは、ピンと GND の間に入れる
+const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン（～の印のピン）
 const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 // ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
@@ -18,7 +20,7 @@ const int TURN = 360;              // A のとき、100 で何度まで回すか
 
 Servo servo[NO];
 int power[NO];
-bool on[NO];
+bool on[NO], over[NO], push[NO];
 unsigned long nextSend = 0;
 
 // ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
@@ -113,6 +115,7 @@ void drive(int i, int value) {
 
 void setup() {
   Serial.begin(115200);
+  for (int i = 0; i < NB; i++) if (BUTTON[i] >= 0) pinMode(BUTTON[i], INPUT_PULLUP);
   for (int i = 0; i < NO; i++) {
     if (KIND[i] == 'S') servo[i].attach(OUT[i]);
     else if (isStep(i)) {
@@ -129,21 +132,36 @@ void setup() {
 void loop() {
   bool say = (long)(millis() - nextSend) >= 0;
   if (say) nextSend = millis() + 50;           // 1秒に20回、値を知らせる
+  bool first = true;
   for (int i = 0; i < NS; i++) {
     int v = analogRead(SENSOR[i]);
-    if (i < NO) {
-      if (!on[i] && v > LIMIT) { on[i] = true; drive(i, STRONG); }
-      if (on[i] && v < LIMIT - BACK) { on[i] = false; drive(i, 0); }
-    }
+    if (i < NO) over[i] = v > (over[i] ? LIMIT - BACK : LIMIT);
     if (say) {
-      if (i) Serial.print(',');
+      if (!first) Serial.print(',');
+      first = false;
       Serial.print('s');
       Serial.print(i + 1);
       Serial.print(':');
       Serial.print(v);
     }
   }
+  for (int i = 0; i < NB; i++) {
+    if (BUTTON[i] < 0) continue;
+    bool down = digitalRead(BUTTON[i]) == LOW;  // 押すと LOW
+    if (i < NO) push[i] = down;
+    if (say) {
+      if (!first) Serial.print(',');
+      first = false;
+      Serial.print('b');
+      Serial.print(i + 1);
+      Serial.print(down ? F(":1") : F(":0"));
+    }
+  }
   if (say) Serial.println();
+  for (int i = 0; i < NO; i++) {   // しきい値をこえている間と、ボタンを押している間、同じ番号の出力を動かす
+    bool go = over[i] || push[i];
+    if (go != on[i]) { on[i] = go; drive(i, go ? STRONG : 0); }
+  }
   static unsigned long lastPlan = 0;
   if (millis() - lastPlan >= 10) {
     lastPlan = millis();

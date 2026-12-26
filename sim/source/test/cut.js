@@ -1,6 +1,6 @@
 // 合図が途切れてから止まるまで、往復の遅れ、サーボ、IMUの抜き差し、USB速度ちがい、入力の取りこぼし
-const {Board,A,P,patch}=require('./lib.js');const mk=c=>{const b=new Board(A);b.s='';b.onTx=x=>b.s+=String.fromCharCode(x);b.load(patch(P.app,{EVERY:10,...c,NS:c.SENSOR.length,NO:c.OUT.length}));c.OUT.forEach((p,i)=>{b.outs[i].pin=p;b.outs[i].kind=c.KIND[i]==='S'?'servo':'motor'});return b};
-const b=mk({SENSOR:[14,15],OUT:[5,9],KIND:['P','S']});b.sensors[0].kind='button';b.run(500);
+const {Board,A,P,patch}=require('./lib.js');const mk=c=>{const b=new Board(A);b.s='';b.onTx=x=>b.s+=String.fromCharCode(x);b.load(patch(P.app,{BUTTON:[-1],NB:1,EVERY:10,...c,NS:c.SENSOR.length,NO:c.OUT.length}));c.OUT.forEach((p,i)=>{b.outs[i].pin=p;b.outs[i].kind=c.KIND[i]==='S'?'servo':'motor'});return b};
+const b=mk({SENSOR:[14,15],OUT:[5,9],KIND:['P','S']});b.sensors[0].kind='press';b.run(500);
 let st=[];for(let k=0;k<20;k++){b.send(Buffer.from('o1:80\n'));let t=0;while(!(b.pins[5].hi)&&t<50){b.run(1);t++}for(let i=0;i<5;i++){b.send(Buffer.from('o1:80\n'));b.run(100)}t=0;while(b.report().duty[5]>.01&&t<900){b.run(1);t++}st.push(t+100);b.run(50)}console.log('最後の合図から止まるまで(ms)',Math.min(...st),Math.max(...st));
 b.send(Buffer.from('o2:50\n'));b.run(700);let r=b.report();console.log('サーボ',r.us[9].toFixed(0)+'us',r.outs[1].toFixed(0)+'度','→途切れても角度のまま');b.run(1000);console.log(b.report().outs[1].toFixed(0));
 let d=[];for(let k=0;k<40;k++){b.sensors[0].hand.v=0;b.run(100+Math.floor(Math.random()*20));b.s='';b.sensors[0].hand.v=1;let t=0;while(!/s1:(10[12]\d)/.test(b.s)&&t<200){b.run(1);t++}d.push(t)}console.log('ボタンを押してから値が出るまで(ms) 平均',d.reduce((a,x)=>a+x)/d.length,'最大',Math.max(...d));

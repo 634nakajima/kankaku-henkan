@@ -1,6 +1,6 @@
 // ステッピングモーター：速さ・角度・止まり方・電気の切れ方・ほかの仕事への影響
 const {Board,A,P,patch}=require('./lib.js');const T=4075.77;
-const mk=(c,kinds)=>{const b=new Board(A);b.s='';b.onTx=x=>b.s+=String.fromCharCode(x);b.imu.on=true;c.OUT.forEach((p,i)=>Object.assign(b.outs[i],{pin:p,kind:kinds[i]}));b.load(patch(P.app,{SENSOR:[14,15],NS:2,EVERY:10,FAST:800,TURN:360,...c,NO:c.OUT.length}));b.run(500);return b};
+const mk=(c,kinds)=>{const b=new Board(A);b.s='';b.onTx=x=>b.s+=String.fromCharCode(x);b.imu.on=true;c.OUT.forEach((p,i)=>Object.assign(b.outs[i],{pin:p,kind:kinds[i]}));b.load(patch(P.app,{BUTTON:[-1],NB:1,SENSOR:[14,15],NS:2,EVERY:10,FAST:800,TURN:360,...c,NO:c.OUT.length}));b.run(500);return b};
 const hold=(b,s,ms)=>{for(let t=0;t<ms;t+=100){b.send(Buffer.from(s+'\n'));b.run(100)}},lines=b=>b.s.split('\n').filter(x=>x[0]==='s').length;
 let b=mk({OUT:[5,6,8],KIND:['M','L','R']},['motor','light','stepper']),q=b.outs[2].stepper;
 for(const v of [1,10,50,100]){hold(b,'o3:'+v+',o1:60',1500);const a=q.field,n=lines(b);hold(b,'o3:'+v+',o1:60',2000);const f=(q.field-a)/2;console.log('速さ',v,'段/秒',f.toFixed(1),'期待',800*v/100,'回転/分',(f/T*60).toFixed(2),'飛んだ段',q.lost*8,'行/秒',(lines(b)-n)/2,'5番',b.report().duty[5].toFixed(2),'コイル',q.bits)}
