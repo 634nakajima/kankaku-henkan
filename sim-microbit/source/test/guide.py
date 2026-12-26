@@ -5,5 +5,5 @@ t=open(sys.argv[1],encoding='utf8').read(); f=os.path.dirname(os.path.abspath(__
 p=[x for x in (html.unescape(re.sub(r'<[^>]+>','',m)).strip() for m in re.findall(r'<pre[^>]*>(.*?)</pre>',t,re.S)) if 'serial.redirectToUSB' in x]
 if len(p)!=1: sys.exit('つなぎ方のページから、プログラムを取り出せない')
 if '--take' in sys.argv: open(f,'w',encoding='utf8').write(p[0]+'\n')
-if open(f,encoding='utf8').read().strip()!=p[0]: sys.exit('つなぎ方のページのプログラムが変わっている。--take で取り込み、fw/app.ts も見直す')
+if open(f,encoding='utf8').read().strip()!=p[0]: sys.exit('つなぎ方のページのプログラムが変わっている。--take で取り込む')
 print('つなぎ方のページと同じ')

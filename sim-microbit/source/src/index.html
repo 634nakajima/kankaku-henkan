@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬ボード：micro:bit のプログラム用（試作2）</title>
-<meta name="description" content="micro:bit 用のプログラムを、画面の中のボードで動かします。傾きやボタンの値が出て、合図で「強さ」や「入/切」、サーボ、ステッピングモーター、LEDが動きます。感覚変換アプリと並べて、実物なしで作品の動きを試せます。">
+<title>模擬ボード：micro:bit のプログラム用（試作3）</title>
+<meta name="description" content="micro:bit 用のプログラムを、画面の中のボードで動かします。傾きやボタンの値が出て、合図で「強さ」や「入/切」、サーボ、ステッピングモーター、LED、NeoPixelが動きます。感覚変換アプリと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬ボード<small>micro:bit のプログラム用　試作2</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
+<header><h1>模擬ボード<small>micro:bit のプログラム用　試作3</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
 <main>
 <section id="appside" hidden><div id="appbox"><div id="appwait"></div></div></section><div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="アプリと模擬の境目。左右の矢印キーでも動きます" hidden></div>
 <section id="sim">
@@ -23,10 +23,10 @@
 <dialog id="wire"><h2 id="wireh" tabindex="-1"></h2><div id="wirebody"></div><p class="foot"><a href="../guide.html" target="_blank">センサのつなぎ方と、ほかの説明</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
 <dialog id="help"><h2 tabindex="-1">使い方</h2>
 <ol><li>ボードを引くと傾き、すばやく左右に動かすと振れます。ボタンは押している間だけ効きます。キーボードの A と B、ボードを選んでからの矢印キーでも動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここのボードとつながります。「ボードを広げる」を押すと、プログラムも横に並びます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、ボードや「手の動き」で反応を試します。振動モーターの震えもボードに響かせるときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>送る値や部品を変えると、プログラムの上のほうの表が書きかわります。</li></ol>
-<h3>プログラムを書きかえる</h3><p>MakeCode の JavaScript と同じ書き方です。文を直して「書きこむ」を押すと、このページの中で組み立てて、すぐ動きます。文は外に送りません。「コピー」したものは、MakeCode（makecode.microbit.org）の JavaScript に貼ると、実物に書きこめます。使える拡張機能は servo だけです。</p>
-<h3>出力の分け方</h3><p>模擬Arduinoと同じく、部品の名前ではなく、ボードが出す信号の種類で選びます。</p><ul><li><b>強さ（PWM）</b>：0〜100の強さ。振動モーター、DCモーター、ペルチェなど。</li><li><b>入/切</b>：50以上で入。リレー、SSR、電磁弁など。</li><li><b>サーボ、ステッピング、LED</b>：それぞれの動きが見えます。</li></ul><p>「強さ」と「入/切」の先につなぐドライバと電源は、部品に合わせて用意してください。DCモーターの逆回転と、ペルチェの温めると冷やすの切り替えには、まだ対応していません。</p>
+<h3>プログラムを書きかえる</h3><p>MakeCode の JavaScript と同じ書き方です。文を直して「書きこむ」を押すと、このページの中で組み立てて、すぐ動きます。文は外に送りません。「コピー」したものは、MakeCode（makecode.microbit.org）の JavaScript に貼ると、実物に書きこめます。使える拡張機能は servo と neopixel です。</p>
+<h3>出力の分け方</h3><p>模擬Arduinoと同じく、部品の名前ではなく、ボードが出す信号の種類で選びます。</p><ul><li><b>強さ（PWM）</b>：0〜100の強さ。振動モーター、DCモーター、ペルチェなど。</li><li><b>入/切</b>：50以上で入。リレー、SSR、電磁弁など。</li><li><b>サーボ、ステッピング、LED</b>：それぞれの動きが見えます。</li><li><b>NeoPixel</b>：1粒ずつ色を変えられるテープ。送られた色と粒の数のとおりに光ります。使えるのは1本です。</li></ul><p>「強さ」と「入/切」の先につなぐドライバと電源は、部品に合わせて用意してください。DCモーターの逆回転と、ペルチェの温めると冷やすの切り替えには、まだ対応していません。</p>
 <h3>Arduinoとちがうところ</h3><ul><li><b>端子の数：</b>出力に使えるのは P2・P8・P13〜P16 の6本です。センサをつながなければ、P0・P1 も使えます。ほかの端子は、LEDの画面やボタンが使っています。P0・P1・P2 のほかは、端子を引き出す基板が要ります。</li><li><b>同時に使える数：</b>「強さ」・サーボ・LEDは、合わせて4つまでです（古い V1 は3つ）。「入/切」は、端子があるだけ使えます。</li><li><b>サーボといっしょのとき：</b>「強さ」とLEDの点滅が、1秒に1000回から50回に変わります。LEDはちらついて見えます。</li><li><b>ステッピング：</b>1分に約7回転で、Arduino（約12回転）より遅めです。</li><li><b>信号の電圧：</b>5Vではなく約3.3Vです。3.3Vで動くドライバを選びます。</li></ul>
-<h3>実物とちがうところ</h3><ul><li>V2 のボードのつもりで動きます。実物の V1 では、音の大きさと、さわるところ（ロゴ）が使えません。</li><li>プログラムは、MakeCode のシミュレータと同じ仕組みで動きます。実物の機械語を1つずつまねているのではないので、重い計算にかかる時間や、覚えておける量の限界は再現していません。</li><li>休む長さ、文字を送り終わるまでの待ち、加速度が新しくなる間隔は、実物の部品のプログラムに合わせています。</li><li>つながる端子は、上に書いた8本だけです。磁石（方角）、温度、無線、音を鳴らす、I2C の部品は再現していません。</li><li>部品と手の動きは、傾向だけをまねた作りものです。電気も計算していません。電源が足りない、線のつなぎまちがい、部品が熱くなる、といったことは起きません。実物では、ドライバと電源が要ります。部品のカードの「つなぎ方」に、配線図があります。</li><li>ステッピングモーターは、4本の合図の順番から回り方を計算し、速すぎると段を飛ばします。どこまで速く回せるかは、モーターの資料に合うように決めた値です。</li><li>ここで覚えさせたふるまいは、実物では使えません。実物をつないだら、覚え直してください。</li></ul>
+<h3>実物とちがうところ</h3><ul><li>V2 のボードのつもりで動きます。実物の V1 では、音の大きさと、さわるところ（ロゴ）が使えません。</li><li>プログラムは、MakeCode のシミュレータと同じ仕組みで動きます。実物の機械語を1つずつまねているのではないので、重い計算にかかる時間や、覚えておける量の限界は再現していません。</li><li>休む長さ、文字を送り終わるまでの待ち、加速度が新しくなる間隔は、実物の部品のプログラムに合わせています。</li><li>つながる端子は、上に書いた8本だけです。磁石（方角）、温度、無線、音を鳴らす、I2C の部品は再現していません。</li><li>部品と手の動きは、傾向だけをまねた作りものです。電気も計算していません。電源が足りない、線のつなぎまちがい、部品が熱くなる、といったことは起きません。実物では、ドライバと電源が要ります。部品のカードの「つなぎ方」に、配線図があります。</li><li>NeoPixel の色は、画面で近い見え方に直したものです。まぶしさや色味は、テープや、かぶせる布で変わります。実物に書きこむときは、MakeCode に拡張機能「neopixel」を足します。</li><li>ステッピングモーターは、4本の合図の順番から回り方を計算し、速すぎると段を飛ばします。どこまで速く回せるかは、モーターの資料に合うように決めた値です。</li><li>ここで覚えさせたふるまいは、実物では使えません。実物をつないだら、覚え直してください。</li></ul>
 <h3>使っているもの</h3><p id="lic"></p><button class="btn main" id="helpx">閉じる</button></dialog>
 <!--DATA-->
 <script>"use strict";

@@ -4,7 +4,7 @@ import re,os,sys,json,base64,subprocess,urllib.request,urllib.parse
 H=os.path.dirname(os.path.abspath(__file__)); V=f'{H}/../vendor'; R=lambda p:open(p,encoding='utf8').read(); out=sys.argv[1]; os.makedirs(out,exist_ok=True)
 work='"use strict";\n'+subprocess.check_output(['node','-e',f"const L=require({json.dumps(H+'/../test/lib.js')});process.stdout.write(L.simText())"]).decode()+'\n'+R(f'{H}/worker.js')
 maker='var pxtTargetBundle='+R(f'{V}/target-small.json')+';\n'+R(f'{V}/pxtworker.js')+'\n;onmessage=async({data:d})=>{let r;try{r=await build(d.src)}catch(e){r={bad:[{line:0,text:String(e&&e.message||e)}]}}postMessage({id:d.id,...r})};\n'+R(f'{H}/compile.js')
-prog=json.dumps({k:R(f'{H}/../fw/{k}.ts') for k in ('app','guide','solo')},ensure_ascii=False)
+prog=json.dumps({k:R(f'{H}/../fw/{f}.ts') for k,f in (('app','guide'),('solo','solo'))},ensure_ascii=False)
 js='\n'.join(f'/* ===== {f}.js ===== */\n'+R(f'{H}/{f}.js') for f in ('image','port','look','wiring','ui','app')); html=R(f'{H}/index.html'); css=R(f'{H}/style.css')
 text=html+js+css; need=''.join(sorted({c for c in text if ord(c)>0x7f}|{chr(i) for i in range(32,127)})); cache=f'{H}/font.css'
 if not(os.path.exists(cache) and set(need)<=set(R(cache).split('\n',1)[0])):

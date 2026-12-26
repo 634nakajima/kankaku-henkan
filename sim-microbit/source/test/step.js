@@ -1,7 +1,7 @@
 // ステッピングモーター：速さ・角度・止まり方・電気の切れ方・ほかの仕事への影響。COST=1.5 とすると、1行送るたびに 1.5 ミリ秒かかる（実物で計算が重いとき）
 const L = require('./lib.js'), TS = 4075.77, COST = +process.env.COST || 0;
 (async () => {
-  const build = L.compiler(), src = L.R('fw/app.ts'), ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'NG  ', n, x); if (!c) process.exitCode = 1; };
+  const build = L.compiler(), src = L.app(), ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'NG  ', n, x); if (!c) process.exitCode = 1; };
   const mk = async (kinds, pins, o = {}) => { let s = src.replace(/(const KIND = ).*/, (_, a) => a + JSON.stringify(kinds)).replace(/(const PIN = ).*/, (_, a) => a + JSON.stringify(pins)); for (const k in o) s = s.replace(new RegExp(`(const ${k} = )(\\w+)`), (_, a) => a + o[k]); const r = await build(s); if (!r.code) throw Error(JSON.stringify(r.bad)); const b = L.board(); if (COST) b.cost(COST); kinds.forEach((k, i) => Object.assign(b.B.outs[i], { kind: /step/.test(k) ? 'stepper' : k, pins: /step/.test(k) ? pins[i] ? [0, 1, 2, 3].map(n => pins[i] + n) : [0, 1, 2, 8] : [pins[i]] })); b.B.load(r.code); await b.run(500); return b; };
   const hold = async (b, s, ms) => { for (let t = 0; t < ms; t += 50) { b.say(s + '\n'); await b.run(50); } }, lines = b => b.out.filter(l => l[1][0] !== '#').length;
   for (const FAST of (process.env.FAST || '500').split(',').map(Number)) {

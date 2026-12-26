@@ -11,14 +11,14 @@ class Pwm {
 }
 class Board {
   constructor(px) {
-    this.px = px; this.sensors = [new Sensor(), new Sensor()]; this.imu = new Imu(); this.hand = new Hand(this.sensors, this.imu); this.outs = Array.from({ length: 6 }, () => ({ pins: [], kind: 'none', motor: new Motor(), horn: new Horn(), stepper: new Stepper(), now: 0, duty: 0, us: 0, at: 0, was: 0, on: false })); this.pwm = new Pwm();
+    this.px = px; this.sensors = [new Sensor(), new Sensor()]; this.imu = new Imu(); this.hand = new Hand(this.sensors, this.imu); this.outs = Array.from({ length: 6 }, () => ({ pins: [], kind: 'none', motor: new Motor(), horn: new Horn(), stepper: new Stepper(), now: 0, duty: 0, us: 0, at: 0, was: 0, on: false, px: null })); this.pwm = new Pwm();
     this.light = { v: .5, now: 128 }; this.sound = { v: .06, now: 14 }; this.echo = 0; this.ms = 0; this.code = null; this.rt = null; this.wait = 1e12; this.onTx = () => 0; this.onError = () => 0; this.btn = {}; this.line = { in: [], out: [], end: 0, inEnd: 0 }; this.baud = 115200; this.count = { boot: 0, lost: 0 }; this.patch();
   }
   get b() { return this.rt?.board; }
   get alive() { return !!this.rt && !this.rt.dead && !this.crash; }
   load(code) { this.code = code; this.boot(300); }
   boot(wait) { this.stop(); this.crash = null; this.wait = wait; } // 書きこんだあと、電気が入ってからプログラムが始まるまで
-  stop() { if (this.rt) { this.rt.kill?.(); this.rt.dead = true; } this.rt = null; clock.wipe(); this.line = { in: [], out: [], end: 0, inEnd: 0 }; this.rx = { buf: '', size: 20, delims: '', ready: false, waits: [] }; for (const o of this.outs) { o.duty = o.us = 0; o.stepper.stop(); } this.pwm = new Pwm(); }
+  stop() { if (this.rt) { this.rt.kill?.(); this.rt.dead = true; } this.rt = null; clock.wipe(); this.line = { in: [], out: [], end: 0, inEnd: 0 }; this.rx = { buf: '', size: 20, delims: '', ready: false, waits: [] }; this.dma = { b: [], p: 0, wake: 0 }; this.mask = [0, 0]; for (const o of this.outs) { o.duty = o.us = 0; o.stepper.stop(); if (this.off) o.px = null; } this.pwm = new Pwm(); }
   start() {
     const { px } = this; this.count.boot++; this.baud = 115200; let rt; const oops = e => { if (this.rt !== rt || this.crash) return; const at = where(rt); this.crash = { message: String(e?.message || e), at }; clock.wipe(); this.face(); this.onError(this.crash); };
     try { rt = this.rt = new px.Runtime({ type: 'run', id: 'mogi', code: this.code, yieldDelay: 1 }); rt.errorHandler = oops; const b = rt.board; b.hardwareVersion = this.old ? 1 : 2; b.runOptions = {}; b.viewHost = { getView: () => ({ querySelector: () => null }), removeEventListeners() { }, screenshotAsync: async () => null }; for (const p of b.edgeConnectorState.pins) if (p) p.sv = 0; rt.run(() => 0); this.pose(); clock.stir = true; } catch (e) { oops(e); }
@@ -51,6 +51,8 @@ class Board {
       analogSetPeriod: (id, us) => { const p = G(id); if (p && p.mode & PF.Analog && p.mode & PF.Output) me.pwm.time(us | 0); },
       servoWritePin: (id, v) => { const p = G(id); if (!p) return; analog(p); me.pwm.servo(id, 500 + clamp(v | 0, 0, 180) / 180 * 2000); },
       servoSetPulse: (id, us) => { const p = G(id); if (!p) return; analog(p); me.pwm.servo(id, us | 0); } })) P[name] = fn;
+    // NeoPixel。1粒3バイトを、割りこみを止めて一気に送る（pxt-microbit の light.cpp と sendbuffernrf52.s）。送る長さは、0 の桁が1.12、1 の桁が1.39マイクロ秒
+    px.sendBufferAsm = (buf, id) => { const d = buf?.data; if (!d?.length || !G(id)) return; P.digitalWritePin(id, 0); clock.cpu += .3; const from = clock.T + clock.cpu; let us = 0; for (const b of d) { us += 8.96; for (let x = b; x; x &= x - 1) us += .27; } clock.cpu += us / 1000; me.mask = [from, from + us / 1000]; for (const o of me.outs) if (o.kind === 'neopixel' && o.pins[0] === id - 100) { if (!o.px || o.px.length < d.length) { const n = new Uint8Array(d.length); if (o.px) n.set(o.px); o.px = n; } o.px.set(d); } };
     // 音は鳴らさない（鳴っている長さだけ待つ）
     const A = px.AudioContextManager; if (A) for (const k of ['tone', 'stop', 'stopAll', 'mute', 'setCurrentToneGain', 'setListenerPosition', 'sendMidiMessage']) A[k] = () => 0; if (px.codal?.music) { px.codal.music.__stopSoundExpressions = () => 0; px.codal.music.__playSoundExpression = (n, wait) => { const cb = cbOf(); clock.set(() => cb(), wait ? 500 : .01); }; }
     for (const k of ['logoIsPressed', 'soundLevel']) { const f = px.input[k]; px.input[k] = () => { if (me.old) throw Error('V1 にはない命令です'); return f(); }; } // old：V1 のまね（試験だけで使う）
@@ -64,7 +66,9 @@ class Board {
   }
   type(bytes) { const L = this.line; for (const c of bytes) { L.inEnd = Math.max(this.ms, L.inEnd) + 10000 / this.baud; L.in.push([L.inEnd, c]); } }
   hear() { // 届いた文字を、線の速さで1つずつ受けとる
-    const L = this.line, R = this.rx; let n = 0; while (n < L.in.length && L.in[n][0] <= this.ms) { const c = String.fromCharCode(L.in[n++][1]); this.rxAt = this.ms; if (!this.alive || this.away) continue; if (R.ready) { if (R.buf.length < R.size) R.buf += c; else this.count.lost++; } if (R.delims.includes(c)) this.event(12, 1); } if (!n) return; L.in.splice(0, n); if (R.waits.length) { const w = R.waits; R.waits = []; clock.stir = true; for (const f of w) if (!f()) R.waits.push(f); }
+    // V2 は、32文字の箱に自動で受けとり、「1文字届いた」の合図が来るたびに1文字ずつ取り出す。割りこみが止まっている間に何文字届いても、合図は1つ。残りは、次の文字が届くか、箱がいっぱいになるまで取り出されない（codal の NRF52Serial.cpp）
+    const L = this.line, R = this.rx, D = this.dma; let n = 0, got = 0; const take = () => { const c = String.fromCharCode(D.b[D.p++]); got++; if (R.ready) { if (R.buf.length < R.size) R.buf += c; else this.count.lost++; } if (R.delims.includes(c)) this.event(12, 1); }, serve = one => { if (one && D.p < D.b.length) take(); while (D.b.length >= 32) { while (D.p < 32) take(); D.b.splice(0, 32); D.p = 0; } }, wake = t => { if (D.wake && t >= D.wake) { D.wake = 0; serve(true); } };
+    while (n < L.in.length && L.in[n][0] <= this.ms) { const [t, c] = L.in[n++]; this.rxAt = this.ms; if (!this.alive || this.away) continue; wake(t); D.b.push(c); if (t >= this.mask[0] && t < this.mask[1]) D.wake = this.mask[1]; else serve(true); } wake(this.ms); if (n) L.in.splice(0, n); if (!got) return; if (R.waits.length) { const w = R.waits; R.waits = []; clock.stir = true; for (const f of w) if (!f()) R.waits.push(f); }
   }
   say() { const L = this.line; let n = 0; while (n < L.out.length && L.out[n].t <= this.ms) { this.txAt = this.ms; if (!this.away) this.onTx(L.out[n].u, this.baud); n++; } if (n) L.out.splice(0, n); }
   pose() { // 加速度は1秒に50回、新しくなる
@@ -72,7 +76,7 @@ class Board {
   }
   pinsOut() { // 端子に出ている電気から、部品を動かす
     let shake = 0; const E = this.b?.edgeConnectorState, PF = this.px.PinFlags, live = this.alive || this.crash; for (const o of this.outs) {
-      if (o.kind === 'none') { o.now = 0; o.motor.step(0); continue; } if (o.kind === 'stepper') { if (!live) o.stepper.bits = 0; o.now = o.stepper.run(this.ms - 1, this.ms, this.ms); continue; }
+      if (o.kind === 'none') { o.now = 0; o.motor.step(0); continue; } if (o.kind === 'stepper') { if (!live) o.stepper.bits = 0; o.now = o.stepper.run(this.ms - 1, this.ms, this.ms); continue; } if (o.kind === 'neopixel') { o.now = o.px ? o.px.reduce((a, b) => a + b, 0) / o.px.length / 255 : 0; continue; }
       const id = 100 + o.pins[0], p = live ? E?.getPin(id) : null, out = p && p.mode & PF.Output, an = out && p.mode & PF.Analog, per = this.pwm.period; o.duty = !out ? 0 : an ? this.pwm.duty(id) : p.value ? 1 : 0; const us = an ? o.duty * per : 0; o.us = per >= 10000 && per <= 30000 && us > 380 && us < 2700 ? us : 0;
       if (o.kind === 'servo') o.now = o.horn.step(544 + (o.us - 500) * .928, o.us > 0); else if (o.kind === 'pwm') { shake = Math.max(shake, o.motor.step(o.duty)); o.now = o.duty; } else if (o.kind === 'switch') { const on = o.duty >= .5; if (on !== o.on) { o.was = on ? 0 : this.ms - o.at; o.at = this.ms; o.on = on; } o.now = on ? 1 : 0; } else o.now = o.duty;
     } return shake;
@@ -85,7 +89,7 @@ class Board {
     this.hear(); if (!this.crash && !busy) clock.fire(); this.say();
   }
   leds() { const I = this.b?.ledMatrixState; if (!I || I.disabled || this.off) return null; const k = (I.brigthness ?? 255) / 255, d = I.image.data, grey = I.displayMode === this.px.DisplayMode.greyscale; return Array.from({ length: 25 }, (_, i) => d[i] ? k * (grey ? d[i] / 255 : 1) : 0); }
-  report() { const lit = t => this.ms - (t ?? -1e9) < 40; return { ms: this.ms, wait: this.wait, off: !!this.off, crash: !!this.crash, leds: this.leds(), x: this.sensors.map(s => Math.round(clamp(s.x || 0, 0, 1023))), outs: this.outs.map(o => o.now), duty: this.outs.map(o => o.duty), us: this.outs.map(o => o.us), period: this.pwm.period, held: this.outs.map(o => o.on ? this.ms - o.at : o.was), steps: this.outs.map(o => o.kind === 'stepper' ? { bits: o.stepper.bits, deg: (o.stepper.th - o.stepper.zero) / TURN_STEPS * 360, rpm: o.stepper.rate / TURN_STEPS * 60, slip: this.ms - o.stepper.slipAt < 900 } : 0), roll: this.imu.roll, pitch: this.imu.pitch, a: this.imu.a, acc: this.acc || [0, 0, -1023], light: Math.round(this.light.now), sound: Math.round(this.sound.now), tx: lit(this.txAt), rx: lit(this.rxAt), btn: this.btn }; }
+  report() { const lit = t => this.ms - (t ?? -1e9) < 40; return { ms: this.ms, wait: this.wait, off: !!this.off, crash: !!this.crash, leds: this.leds(), x: this.sensors.map(s => Math.round(clamp(s.x || 0, 0, 1023))), outs: this.outs.map(o => o.now), duty: this.outs.map(o => o.duty), us: this.outs.map(o => o.us), period: this.pwm.period, pix: this.outs.map(o => o.kind === 'neopixel' ? o.px : 0), held: this.outs.map(o => o.on ? this.ms - o.at : o.was), steps: this.outs.map(o => o.kind === 'stepper' ? { bits: o.stepper.bits, deg: (o.stepper.th - o.stepper.zero) / TURN_STEPS * 360, rpm: o.stepper.rate / TURN_STEPS * 60, slip: this.ms - o.stepper.slipAt < 900 } : 0), roll: this.imu.roll, pitch: this.imu.pitch, a: this.imu.a, acc: this.acc || [0, 0, -1023], light: Math.round(this.light.now), sound: Math.round(this.sound.now), tx: lit(this.txAt), rx: lit(this.rxAt), btn: this.btn }; }
 }
 // 止まった場所（自分のプログラムの何行目か）を、わかる範囲で返す
 function where(rt) { try { for (let s = rt.currFrame; s; s = s.parent) { const i = s.fn?.info; if (i?.fileName === 'main.ts') return i.line + 1; } } catch (e) { } return 0; }

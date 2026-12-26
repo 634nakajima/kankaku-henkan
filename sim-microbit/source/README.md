@@ -2,16 +2,17 @@
 
 Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どちらも MIT License）を、画面の中のボードとして使えるようにしたものです。
 
-- `fw/` … 用意したプログラム。`app.ts`（アプリとつなぐ）、`guide.ts`（つなぎ方のページと同じもの）、`solo.ts`（ひとりで動く）
+- `fw/` … 用意したプログラム。`guide.ts`（アプリとつなぐ。つなぎ方のページと同じもの）、`solo.ts`（ひとりで動く）
 - `src/` … ページの元のプログラム
 - `test/` … 画面なしの試験
 
 ## 組み立て
 
-`vendor/` に、npm の次の2つから4つのファイルを置きます。
+`vendor/` に、npm の次の2つから4つのファイルと、GitHub の次の2つの中身（LICENSE も）を置きます。
 
 - `pxt-core@13.3.3` の `built/web/pxtsim.js` と `built/web/pxtworker.js`
 - `pxt-microbit@9.1.3` の `built/sim.js` と `built/target.json`
+- `microsoft/pxt-neopixel` の v0.7.7（`vendor/pxt-neopixel/`）と `microsoft/pxt-ws2812b` の v0.1.1（`vendor/pxt-ws2812b/`）
 
 `node src/target.js vendor/target.json vendor/target-small.json` のあと、`python3 src/bundle.py out` で `out/index.html` ができます。
 
@@ -25,6 +26,7 @@ Microsoft MakeCode の micro:bit シミュレータとコンパイラ（どち�
 - シリアル通信の受信は、もとは空なので作った。文字の速さ、受信の箱の大きさ、送り終わるまでの待ちも、micro:bit V2 の公開プログラム（codal）に合わせた（`board.js`、`target.js`）
 - 端子の読み書きを、画面の部品につないだ（`board.js`、`parts.js`）
 - ボードの絵は使わず、描き直した（`look.js`）
-- つなぎ方のページ（guide.html）の micro:bit 用プログラムが変わったら、`python3 test/guide.py guide.html --take` で `fw/guide.ts` に取り込み、`fw/app.ts` も見直す。違ったままだと、画面の説明に「新しくなりました」と出る
+- つなぎ方のページ（guide.html）の micro:bit 用プログラムが変わったら、`python3 test/guide.py guide.html --take` で `fw/guide.ts` に取り込む。違ったままだと、画面の説明に「新しくなりました」と出る
 - 出力は、模擬Arduino と同じく信号の種類（強さ、入/切、サーボ、ステッピング、LED）で分ける。`src/board.js` の `Pwm` は、V2 の「同時に4本まで、くり返しの長さは共通」をまねる（codal-nrf52 の `NRF52Pin.cpp`）
 - `test/step.js` はステッピングモーターの試験。`COST=1.5 FAST=500,600 node test/step.js` で、1行送るたびの計算が重いときも見られる
+- NeoPixel は、本物の拡張機能（pxt-neopixel）をそのまま組み込み、最後の「テープへ送る」だけを `src/board.js` の `sendBufferAsm` で受ける。送る間は割りこみが止まることと、そのときのシリアルの受けとり方も、V2 の公開プログラムに合わせた。`test/neo.js` で試す
