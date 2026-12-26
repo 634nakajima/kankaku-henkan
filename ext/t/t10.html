@@ -6720,7 +6720,7 @@ class Gate { // q.line：{ ch, at, below, far }　far：いちばん強いとみ
 // s1 は物を押さえる圧力、ax・ay は物の加速度（横・縦）。Nキーを押している間は、物をつかんで左右に動かしつづける
 class Pad {
   constructor(rand = Math.random) { this.r = rand; this.x = this.y = this.vx = this.vy = 0; this.tx = this.ty = 0; this.down = 0; this.p = 0; this.t = 0; this.key = 0; }
-  grab(on) { this.held = !!on; if (on) { this.down = 1; this.least = this.t + .09; } } // ちょんと押しただけでも、0.09秒は押したことにする
+  grab(on) { this.held = !!on; if (on) { this.down = 1; this.least = this.t + (this.t - (this.least ?? -1) < .25 ? .05 : .09); } } // ちょんと押しただけでも、0.09秒（連打の間は0.05秒）は押したことにする
   next(dt) { // 1コマ進めて、機器から届くのと同じ形の値を返す
     this.t += dt; if (this.held === false && this.t >= (this.least || 0)) { this.down = 0; this.held = null; } const auto = this.key, dn = auto || this.down, tx = auto ? 90 * Math.sin(this.t * 2 * Math.PI * 2.4) : dn ? this.tx : 0, ty = auto ? 26 * Math.cos(this.t * 2 * Math.PI * 2.4) : dn ? this.ty : 0, k = dn ? 900 : 260, c = dn ? 52 : 26, n = () => (this.r() + this.r() - 1);
     const ax = (tx - this.x) * k - this.vx * c, ay = (ty - this.y) * k - this.vy * c; this.vx += ax * dt; this.vy += ay * dt; this.x += this.vx * dt; this.y += this.vy * dt; const v = Math.hypot(this.vx, this.vy); this.p += ((dn ? 430 + Math.min(260, v * .16) : 0) - this.p) * (1 - Math.exp(-dt / .02));
