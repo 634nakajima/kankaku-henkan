@@ -8352,7 +8352,7 @@ function undoBar(again) { const g = canUndo(); if (!g) return null; const b = el
 //   絵：1コマずつ合図を送り、できた絵を受けとって、素材の絵（m.el）に写す。舞台から見ると「描いて動く絵」（m.live）と同じ
 //   音：①波形にして、ふつうの音の素材（m.buf）と同じに使う　②その場で合成した波を、アプリの音の出口へ流しつづける
 //   保存：絵なら止め絵（PNG）、音なら波形（WAV）のファイルの後ろにコードを付ける。スクリプトを知らない版で開くと、止め絵と録音として使え、保存し直してもコードは残る
-const hasScript = () => !!S.ext?.script, SC_MARK = 'kankaku-script/1', SC_OK = 'kankaku-henkan-s21/script-ok', SC_OK0 = 'kankaku-henkan-script/script-ok', SC_MAX = 200000, SC_BOXES = 6;
+const hasScript = () => !!S.ext?.script, SC_MARK = 'kankaku-script/1', SC_OK = 'kankaku-henkan-s21/script-ok', SC_OK0 = 'kankaku-henkan-script-test/script-ok', SC_MAX = 200000, SC_BOXES = 6;
 const scText = id => $('#' + id).textContent.replaceAll('<\\/script', '</' + 'script'), scLibs = {}, scLib = id => scLibs[id] ||= (async () => new Response(new Blob([b64(id)]).stream().pipeThrough(new DecompressionStream('gzip'))).text())(); // 使うときに初めて広げる
 const scMats = () => S.mats.filter(m => m.script);
 
