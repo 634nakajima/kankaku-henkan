@@ -11,7 +11,7 @@ const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
 const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… の順。使わないときは -1。ボタンは、ピンと GND の間に入れる
 const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
-const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
+const char KIND[] = {'P', 'L'};    // P＝強さ（モーター、ペルチェなど）、D＝入/切（リレーなど）、L＝LEDや明かり、S＝サーボ
 // ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
 // ピンは続いた4本を使い、OUT には最初の番号だけを書く（8 なら、8・9・10・11番を IN1〜IN4 へ）
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
@@ -194,6 +194,7 @@ void drive(int i, int value) {
     interrupts();
   } else if (spins(i)) return;     // 速さは plan() が見る
   else if (KIND[i] == 'S') servo[i].write(map(power[i], 0, 100, 0, 180));
+  else if (KIND[i] == 'D') digitalWrite(OUT[i], power[i] >= 50);  // 50以上で入
   else analogWrite(OUT[i], map(power[i], 0, 100, 0, 255));
 }
 
@@ -215,7 +216,7 @@ void tell() {                      // 出力と値の種類をアプリに知ら
     Serial.print('o');
     Serial.print(i + 1);
     Serial.print('=');
-    Serial.print(isStep(i) ? F("stepper") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
+    Serial.print(spins(i) ? F("stepper") : turns(i) ? F("stepangle") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : KIND[i] == 'D' ? F("other") : F("motor"));
   }
   Serial.println();
   if (BUTTON[0] < 0) return;
@@ -250,6 +251,7 @@ void setup() {
 #endif
   delay(100);
   findImu();
+  tell();
 }
 
 void loop() {

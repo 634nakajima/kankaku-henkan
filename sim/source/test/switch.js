@@ -1,0 +1,3 @@
+// 入/切：50以上で入、途切れたら切。強さ：指示どおりの割合
+const {Board,A,P,patch}=require('./lib.js');const b=new Board(A);Object.assign(b.outs[0],{pin:7,kind:'switch'});Object.assign(b.outs[1],{pin:5,kind:'pwm'});let s='';b.onTx=x=>s+=String.fromCharCode(x);b.load(patch(P.app,{SENSOR:[14],NS:1,BUTTON:[-1],NB:1,OUT:[7,5],KIND:['D','P'],NO:2,EVERY:10,FAST:800,TURN:360}));b.run(300);
+const R=[];for(const v of [0,49,50,100,49,1,75,0]){b.send(Buffer.from(`o1:${v},o2:${v}\n`));b.run(200);const r=b.report();R.push(v+'→'+(r.outs[0]?'入':'切')+'/'+Math.round(r.outs[1]*100))}console.log(R.join('  '));b.send(Buffer.from('o1:100\n'));b.run(300);const r1=b.report();b.run(900);const r2=b.report();console.log('入っている時間',r1.held[0],'途切れたあと',r2.outs[0]?'入':'切',r2.held[0],s.split('\r\n').find(x=>x[0]==='#'));
