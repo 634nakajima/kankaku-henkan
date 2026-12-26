@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>模擬Arduino（試作1.5）</title>
+<title>模擬Arduino（試作1.6）</title>
 <meta name="description" content="画面の中で動く Arduino Uno。センサを動かすと値が出て、合図で「強さ」や「入/切」、サーボ、LEDが動きます。感覚変換アプリと並べて、実物なしで作品の動きを試せます。">
 <style>/*CSS*/</style></head><body>
-<header><h1>模擬Arduino<small>試作1.5</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
+<header><h1>模擬Arduino<small>試作1.6</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
 <main>
 <section id="appside" hidden><div id="appbox"><div id="appwait"></div></div></section><div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="アプリと模擬の境目。左右の矢印キーでも動きます" hidden></div>
 <section id="sim">
@@ -19,7 +19,7 @@
   <div id="p-mon" class="pane" role="tabpanel" aria-labelledby="t-mon" hidden><div class="monhead"><button class="btn small" id="monon">開く</button><span id="monsay"></span><button class="link" id="monstop">止めて読む</button></div><pre id="mon" tabindex="0"></pre><form id="monsend"><input id="montext" autocomplete="off" aria-label="Arduinoに送る文字" value="o1:80"><button class="btn small">送る</button><label class="check"><input type="checkbox" id="monrep">送りつづける</label></form></div>
  </div>
 </section></main>
-<dialog id="wire"><h2 id="wireh"></h2><div id="wirebody"></div><p class="foot"><a href="wiring.html" target="_blank">ほかの部品と、ピンの割り当て</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
+<dialog id="wire"><h2 id="wireh"></h2><div id="wirebody"></div><p class="foot"><a id="wirel" href="../guide.html" target="_blank">ほかの部品と、ピンの割り当て</a></p><button class="btn main" id="wirex">閉じる</button></dialog>
 <dialog id="help"><h2>使い方</h2>
 <ol><li>下のセンサを、マウスでさわって動かします。キーボードの 1〜4 を押している間も、同じ番号のセンサが動きます。</li><li>「感覚変換アプリを並べる」を押し、アプリの「作品」から「拡張機能」を足して、「USBでつなぐ」を押します。ここの模擬Arduinoとつながります。「模擬を広げる」を押すと、線のつながりやシリアルモニタも横に並びます。境目を引くと、幅を変えられます。</li><li>あとは実物と同じです。アプリの中でふるまいを覚えさせ、「まとめて動かす」やセンサで反応を試します。モーターを使うときは、アプリの「出力の響きを測る」もやっておくと、続けて反応するようになります。</li><li>部品の種類とピンを変えると、右のプログラムの数字も変わります。コピーしたものは、そのまま実物の Arduino で使えます。</li></ol>
 <h3>自分のプログラムを動かす</h3><p>このページでは、プログラムの文を書きかえて組み立てることはできません。Arduino IDE でボードを Arduino Uno にし、「スケッチ」の「コンパイルしたバイナリを出力」で作った .hex ファイルを読み込むと、ここで動きます。ファイルは、このページの外には送りません。</p>
