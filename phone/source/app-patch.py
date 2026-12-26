@@ -30,29 +30,6 @@ function dropSim() {"""),
  ('<section id="hue">',R(os.path.join(here,'guide-phone.html')).strip()+'\n<section id="hue">'),
  ('<h4>機器がないとき</h4>','<h4>スマホをつなぐとき</h4><p>「機器をつなぐ」で「スマホ」を選びます。Androidでは、はじめに1回だけ許可が要ります。くわしくは、<a href="#phone">スマホ</a>。</p><h4>機器がないとき</h4>')],
 'build.py':[("'link','light'","'link','phone','light'")]}
-OUT='--out' in sys.argv # スマホを出力にも使う（振動と画面の色）。先生が試して決めるまでは、付けない
-if OUT:
-    E['src/link.js']+=[
-     ("if (d.kind === 'neopixel') {","if (/^phone/.test(d.kind)) { this.phoneStep(d, o.v, by.get(k) || (o.v ? S.cards.find(c => outsOn(c).some(([q]) => q === k)) : null), now); continue; } if (d.kind === 'neopixel') {"),
-     ("    if (S.hue) { const tint = new Map();","    this.phoneSend(now);\n    if (S.hue) { const tint = new Map();"),
-     ("if (this.real && outDef(k)?.kind !== 'hue') this.usb.put(","if (this.real && !/^(hue|phone.*)$/.test(outDef(k)?.kind)) this.usb.put("),
-     ("S.hue?.rest(); }\n  imitate()","S.hue?.rest(); this.phoneStop(); }\n  imitate()"),
-     ("this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague));","this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague), this.softShake, this.J?.on ? this.J.sure : undefined);"),
-     ("for (const [k, o] of this.outs) if (!isLamp(k)) m =","for (const [k, o] of this.outs) if (!isLamp(k) && (outDef(k)?.kind !== 'phonebuzz' || this.canBuzz)) m ="),
-     ("/^(light|hue|neopixel)$/.test(outDef(k)?.kind)","/^(light|hue|neopixel|phonescreen)$/.test(outDef(k)?.kind)"),
-     (" other: { name: 'そのほか'"," phonebuzz: { name: 'スマホの振動', rest: 0, lo: .1, hi: 1 }, phonescreen: { name: 'スマホの画面の色', short: 'スマホの画面', rest: 0, lo: .15, hi: 1 }, other: { name: 'そのほか'")]
-    E['src/ext.js']+=[
-     ("!/^(light|hue)$/.test(outDef(k)?.kind)","!/^(light|hue|phonescreen)$/.test(outDef(k)?.kind)",2),
-     ("o.kind === 'hue' ? backSel(o) : kn('rest'","o.kind === 'hue' ? backSel(o) : o.kind === 'phonebuzz' ? phoneWay(o, () => buzz(o.n, .6, 1500)) : o.kind === 'phonescreen' ? null : kn('rest'"),
-     ("o.kind === 'neopixel' ? calmSel(o) : null)","o.kind === 'neopixel' ? calmSel(o) : /^phone/.test(o.kind) ? phoneNote(o) : null)"),
-     ("S.act.outs.length < 6 && !hueOuts().length ?","S.act.outs.length < 6 && !phoneOuts().length ? go('スマホの振動と画面を足す', () => { addPhoneOuts(); list(); render(); hueLamps(); }) : null, S.act.outs.length < 6 && !hueOuts().length ?"),
-     ("o.kind === 'hue' || o.kind === 'neopixel' ? litRow","o.kind === 'hue' || o.kind === 'neopixel' || o.kind === 'phonescreen' ? litRow")]
-    E['src/ext.js'].append(("const DEMOS = [","""const DEMOS = [['スマホが震えて光る', 'mochi', () => { // スマホ1台で、入力にも出力にも使う
-  S.bg.pic = 'night'; S.act.outs = []; addPhoneOuts(); const both = lit => ({ out: true, outs: { buzz: { on: true, max: 1 }, screen: { on: true, max: 1, ...(lit ? { lit } : {}) } } }), line = (name, L) => { const t = { id: uid(), kind: 'act', name, how: 'line', takes: [], sense: .5, line: { below: false, src: 'usb', ...L } }; S.trigs.push(t); return t.id; };
-  addCard({ trig: line('さわる', { ch: 'pt', at: .5, far: 1, btn: true }), pic: 'mochi', snd: 'po', move: 'poyon', outCol: '#ff8fb0', ...both() }); addCard({ trig: line('右に傾ける', { ch: 'pax', at: 350, far: 950 }), pic: 'marble', snd: null, move: 'torori', ...both({ mode: 'both', a: '#2f6bff', b: '#ff4b2b', way: 'near', bri: .7 }) });
-}], """))
-    E['src/light.js']=[("o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : LIT_MODE","o.kind === 'neopixel' ? [...LIT_MODE, ['bar', '光る粒の数']] : o.kind === 'phonescreen' ? [...LIT_MODE, ['bar', '光る高さ']] : LIT_MODE")]
-    E['src/hue.js']=[("P = pixOuts(); box.hidden = !L.length && !P.length;","P = pixOuts(), F = phoneOuts(); box.hidden = !L.length && !P.length && !F.length;"),("key = [...L, '/', ...P].map","key = [...L, '/', ...P, '/', ...F].map"),("...P.map(pixStrip), ...(L.length","...P.map(pixStrip), ...(F.length ? [phoneFace()] : []), ...(L.length")]
 new={}
 for f,L in E.items():
     s=R(src(f))
@@ -62,8 +39,8 @@ for f,L in E.items():
     new[f]=s
 css=R(src('src/style.css')); mark='/* スマホ入力 */'
 if mark in css: sys.exit('もう足してあります')
-new['src/style.css']=css.rstrip()+'\n'+mark+'\n'+R(os.path.join(here,'src/join.css'))+"#dlg.phone{width:min(820px,calc(100vw - 24px))}.pick1{display:inline-flex;gap:8px;align-items:center;min-height:36px;font-weight:700}.pick1 input{width:20px;height:20px;accent-color:var(--ink)}\n"+(".pface{position:relative;width:24px;height:40px;border:2.500px solid var(--ink);border-radius:7px;background:#000;overflow:hidden;flex:none;margin:2px 4px}.pface i{position:absolute;left:0;right:0;bottom:0;height:0}.pface.buzz{animation:pbuzz .08s infinite alternate}@keyframes pbuzz{from{transform:translateX(-1.500px)}to{transform:translateX(1.500px)}}@media(prefers-reduced-motion:reduce){.pface.buzz{animation:none;outline:3px solid var(--ink);outline-offset:2px}}\n" if OUT else '')
-new['src/phone.js']=R(os.path.join(here,'out/phone-in-app.js'))+R(os.path.join(here,'src/app.js'))+(R(os.path.join(here,'src/app-guard.js'))+R(os.path.join(here,'src/app-out.js')) if OUT else '')
+new['src/style.css']=css.rstrip()+'\n'+mark+'\n'+R(os.path.join(here,'src/join.css'))+"#dlg.phone{width:min(820px,calc(100vw - 24px))}.pick1{display:inline-flex;gap:8px;align-items:center;min-height:36px;font-weight:700}.pick1 input{width:20px;height:20px;accent-color:var(--ink)}\n"
+new['src/phone.js']=R(os.path.join(here,'out/phone-in-app.js'))+R(os.path.join(here,'src/app.js'))
 new['src/licenses.txt']=R(src('src/licenses.txt')).rstrip()+"\n- QR Code Generator for JavaScript 2.0.4（QRコードを作る） … MIT License  Copyright (c) 2009 Kazuhiko Arase https://github.com/kazuhikoarase/qrcode-generator\n"+R(os.path.join(here,'vendor/MIT.txt')).strip()+"\n- jsQR 1.4.0（QRコードを読む） … Apache License 2.0  https://github.com/cozmo/jsQR\nQRコードは、株式会社デンソーウェーブの登録商標です。\n"
 for f,s in new.items(): open(src(f),'w',encoding='utf8').write(s)
 print('足しました：'+'、'.join(new))
