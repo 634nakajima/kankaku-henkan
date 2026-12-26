@@ -1,9 +1,9 @@
 // パソコンの側：QRコードを出し、返事を読み、届いた値を機器と同じ「1行の文字」にして渡す。アプリに入れる部品（画面は join.js）
 //   うまくいかないときは、前のつなぎを待たせたまま、新しいQRコードを出せる（tries）。先につながったものを使い、残りは片づける
-const PHONE_PAGE = 'https://www.634nakajima.com/kankaku-henkan/phone/', PHONE_VER = '1.2';
+const PHONE_PAGE = 'https://www.634nakajima.com/kankaku-henkan/phone/', PHONE_VER = '1.3';
 class PhoneLink {
   constructor({ line, change, page }) { this.line = line; this.change = change; this.page = page || PHONE_PAGE; this.state = 'off'; this.tries = []; this.reset(); this.want = { move: true, turn: true, touch: true }; } // state：off / wait（QRを見せている）/ join（返事を読んだ）/ on / lost
-  reset() { this.last = 0; this.off = null; this.got = this.miss = 0; this.lag = []; this.rtt = []; this.at = -1e9; this.info = null; this.T = this.pc = this.p = this.q = null; }
+  reset() { this.last = 0; this.off = null; this.outN = 0; this.got = this.miss = 0; this.lag = []; this.rtt = []; this.at = -1e9; this.info = null; this.T = this.pc = this.p = this.q = null; }
   set(s) { if (this.state !== s) { this.state = s; this.change?.(s); } }
   async offer(RTC = globalThis.RTCPeerConnection, ask = false) { // スマホに読ませるアドレスを返す。カメラの許可をもらったあとに呼ぶと、本当の番地（192.168.…）が入って、つながりやすい
     if (this.T) this.close(); if (!this.tries.length) this.reset(); while (this.tries.length > 2) this.drop(this.tries.shift()); const pc = new RTC({ iceServers: [] }), t = { pc, p: ports(pc), sid: 1 + Math.floor(Math.random() * 65534), at: performance.now(), q: null, n: 0 }; this.tries.push(t);
@@ -22,6 +22,8 @@ class PhoneLink {
   put(ch, s) { try { if (ch?.readyState === 'open') ch.send(s); } catch (e) { } }
   tellWant() { this.onAt = performance.now(); this.put(this.p?.sure, 'want ' + Object.keys(this.want).filter(k => this.want[k]).join(' ')); }
   choose(o) { Object.assign(this.want, o); this.tellWant(); }
+  say(s) { this.put(this.p?.sure, s); }
+  out(s) { this.put(this.p?.fast, '=' + (this.outN = (this.outN || 0) + 1) + ' ' + s); } // 振動と画面の色。届かないこともあるので、使う側が送り直す
   hear(s) {
     if (!this.pc) return; const now = performance.now(); this.at = now; if (this.state === 'lost') this.set('on'); if (s[0] === '!') { const [a, b] = s.slice(1).split(' ').map(Number), r = now - a; if (!(r >= 0 && r < 5000)) return; this.rtt.push([r, b - (a + r / 2)]); if (this.rtt.length > 40) this.rtt.shift(); this.off = this.rtt.reduce((p, q) => q[0] <= p[0] ? q : p)[1]; return; } // いちばん速く返った回から、2台の時計のずれを決める
     for (const l of s.split('\n')) { const m = /^(\d+),([\d.]+)\|(.*)$/.exec(l); if (!m) continue; const n = +m[1]; if (n <= this.last) continue; if (this.last) this.miss += n - this.last - 1; this.last = n; this.got++; const t = this.off === null ? now : Math.min(now, +m[2] - this.off); if (this.off !== null) { this.lag.push(now - (+m[2] - this.off)); if (this.lag.length > 600) this.lag.shift(); } this.line(m[3], t / 1000); }

@@ -15,7 +15,7 @@ class Giver {
   row(s, t = performance.now()) { // 1行を送る。直前の2行も添えるので、1〜2回届かなくても抜けない。詰まっているときは古い行を捨てる
     this.back.push(`${++this.n},${Math.round(t * 10) / 10}|${s}`); if (this.back.length > 3) this.back.shift(); const c = this.p?.fast; if (!c || c.bufferedAmount > 3000) return false; return this.put(c, this.back.join('\n'));
   }
-  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.2（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
+  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.3（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
   say(s) { return this.put(this.p?.sure, s); }
   close() { clearInterval(this.timer); const pc = this.pc; if (this.state === 'on') this.say('bye'); this.pc = this.p = null; if (pc) setTimeout(() => pc.close(), 150); this.state = 'off'; }
 }

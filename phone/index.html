@@ -9,11 +9,12 @@ h1,h2,p{margin:0}h1{font-size:24px;line-height:1.35}button{font:inherit;color:in
 .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 0 20px;font-weight:700}.top button{flex:none;white-space:nowrap;background:#fff;border:2px solid var(--ink);border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;font-size:15px}
 .mid{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;font-weight:700}.mid p{font-size:15px;font-weight:500}
 #stuck p,#a17 p{margin:6px 0 0}#diag{font:12px/1.6 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}#live{min-height:24px;font-weight:700}
+#glow{display:none;position:absolute;inset:0;background:#000}#pad.stage{background:#000;color:#fff}#pad.stage #glow{display:block}#pad.stage .mid,#pad.stage #state{opacity:.55}#pad.stage.lit .mid,#pad.stage.lit #state{opacity:0}#pad.stage .top button{color:#fff;background:#0006;border-color:#fff9}#pad.lost #glow{background:#333!important}#pad.stage.lost .mid,#pad.stage.lost #state{opacity:1}#cant{margin-top:12px!important}
 </style></head><body>
 <main class="page" id="p-none" hidden><h1>スマホ入力</h1><p>このページは、パソコンの画面に出たQRコードを、スマホのカメラで読んで開きます。</p><p><a href="pc/">パソコンで開くページはこちら</a></p></main>
 <main class="page" id="p-start" hidden><h1>スマホを、センサとして使います</h1><p>傾き、振り、回転と、画面をさわった場所を、QRコードを出したパソコンへ送ります。ほかの所へは送りません。</p><div class="warn" id="a17" hidden><b>はじめに1回だけ、Chromeの許可</b><p>スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にして、この画面に戻ります。</p><p class="fine">Android 17からは、これがないとパソコンとつながりません。項目がなければ、とばします。</p></div><button class="btn" id="go">はじめる</button><p class="fine" id="askios" hidden>「動作と方向へのアクセス」をたずねられたら、「許可」を押してください。</p></main>
 <main class="page" id="p-qr" hidden><h1>この画面を、パソコンのカメラに見せる</h1><p>20cmくらいまで近づけます。読めないときは、画面を明るくします。</p><canvas id="qr" role="img" aria-label="パソコンに読ませるQRコード"></canvas><p class="warn" id="note" hidden></p><button class="link" id="copy">文字でコピー</button><p class="fine" id="live" role="status"></p><div class="warn" id="stuck" hidden><b>パソコンに読ませても進まないとき</b><p id="stuckhow"></p><p class="fine"><code id="diag"></code></p><button class="link" id="diagcopy">いまの様子をコピー</button></div></main>
-<div id="pad" hidden><canvas id="dots"></canvas><div class="mid"><span id="padname">傾ける、振る、さわる</span><p id="padnote">画面のどこをさわっても、場所が伝わります。</p></div><div class="top"><span id="state" role="status">つながっています</span><button id="stop">切る</button></div></div>
+<div id="pad" hidden><i id="glow"></i><canvas id="dots"></canvas><div class="mid"><span id="padname">傾ける、振る、さわる</span><p id="padnote">画面のどこをさわっても、場所が伝わります。</p><p id="cant" hidden>このスマホでは、振動は使えません。画面の色だけが出ます。</p></div><div class="top"><span id="state" role="status">つながっています</span><button id="stop">切る</button></div></div>
 <main class="page" id="p-end" hidden><h1 id="endname">切りました</h1><p id="endnote">もう一度つなぐときは、パソコンに出たQRコードを、スマホのカメラで読んでください。</p></main>
 <details class="page" id="lic" style="min-height:0"><summary class="fine">使っている部品</summary><pre class="fine" style="white-space:pre-wrap">QRコードを作る：QR Code Generator for JavaScript 2.0.4
 Copyright (c) 2009 Kazuhiko Arase
@@ -109,10 +110,31 @@ class Giver {
   row(s, t = performance.now()) { // 1行を送る。直前の2行も添えるので、1〜2回届かなくても抜けない。詰まっているときは古い行を捨てる
     this.back.push(`${++this.n},${Math.round(t * 10) / 10}|${s}`); if (this.back.length > 3) this.back.shift(); const c = this.p?.fast; if (!c || c.bufferedAmount > 3000) return false; return this.put(c, this.back.join('\n'));
   }
-  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.2（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
+  async diag() { const r = this.pc ? await tally(this.pc) : { sent: 0, got: 0, back: 0 }; return { ...r, text: ['スマホ入力1.3（スマホ）', this.me?.name, `自分 ${kinds(this.host)}`, `相手 ${kinds(this.q?.host)}`, `合図 受${r.got} 送${r.sent} 返${r.back}`, `状態 ${this.pc?.iceConnectionState || '-'}`].join('／') }; } // どこまで届いているか。番地は入れない
   say(s) { return this.put(this.p?.sure, s); }
   close() { clearInterval(this.timer); const pc = this.pc; if (this.state === 'on') this.say('bye'); this.pc = this.p = null; if (pc) setTimeout(() => pc.close(), 150); this.state = 'off'; }
 }
+
+/* ===== buzz.js ===== */
+// スマホの側：パソコンから届いた「振動の強さ」と「画面の色」を出す
+//   ブラウザの振動は、長さと間隔しか選べない。短い入り切りをくり返し、入っている割合（duty）で強弱をつける。10段階
+//   止め忘れを防ぐ：1回に頼む長さは1秒まで。パソコンから0.5秒届かなければ、自分で止める
+const BUZZ_GAP = 30, buzzStep = v => v > .005 ? Math.min(10, Math.max(1, Math.ceil(v * 10 - 1e-6))) : 0;
+function buzzPattern(q, gap = BUZZ_GAP, ms = 1000) { // q：1〜10 → [入, 切, 入, 切, …]
+  const on = Math.max(6, Math.round(gap * (.2 + .08 * q))), off = gap - on; if (q >= 10 || off < 4) return [ms]; const n = Math.min(49, Math.max(1, Math.floor(ms / gap))); return Array.from({ length: 2 * n }, (_, i) => i % 2 ? off : on);
+}
+class Buzz {
+  constructor(vib, now = () => performance.now()) { this.vib = vib; this.now = now; this.q = 0; this.want = 0; this.gap = this.g = BUZZ_GAP; this.at = -1e9; this.till = 0; this.heard = 0; this.ok = true; }
+  set(v, gap) { this.want = buzzStep(v); if (gap) this.gap = Math.max(12, Math.min(120, gap)); this.heard = this.now(); this.step(); }
+  step() { // 30ミリ秒ごとと、値が届いたとき
+    const t = this.now(); if (this.want && t - this.heard > 500) this.want = 0; if (!this.want) { if (this.q) { this.q = 0; this.till = 0; this.vib(0); } return; }
+    if (this.want === this.q && this.gap === this.g && this.till - t > 150) return; if (t - this.at < this.gap) return; // 入り切りの途中で切りかえると、弱い震えが強く感じられる。1回ぶんは待つ
+    const p = buzzPattern(this.want, this.gap); this.q = this.want; this.g = this.gap; this.at = t; this.till = t + p.reduce((a, b) => a + b, 0); this.ok = this.vib(p) !== false;
+  }
+  stop() { this.want = 0; this.step(); }
+}
+const readOut = s => { const m = /^=(\d+) b(\d+)(?:\/(\d+))?(?: c([0-9a-f]{6})\.(\d+))?$/.exec(s); return m && { n: +m[1], buzz: Math.min(1, m[2] / 100), gap: +m[3] || 0, col: m[4] ? '#' + m[4] : null, part: Math.min(1, (m[5] || 0) / 100) }; }; // 「=12 b40/30 cff8800.100」：番号、振動の強さと細かさ、色と光る高さ
+const glowOf = o => !o?.col || o.col === '#000000' || !o.part ? '#000' : o.part >= 1 ? o.col : `linear-gradient(to top,${o.col} ${Math.round(100 * o.part)}%,#000 ${Math.min(100, Math.round(100 * o.part) + 6)}%)`;
 
 /* ===== phone.js ===== */
 // スマホの画面
@@ -120,10 +142,17 @@ const $ = s => document.querySelector(s), show = id => { for (const x of ['p-non
 const S = new Sense(isApple()), G = new Giver({ change, order }), nowT = () => performance.now(); let shownAt = 0, reply = '', lock = null, moveAt = -1e9, sentAt = -1e9, motionOK = true, began = 0;
 const turn = () => typeof window.orientation === 'number' ? window.orientation : screen.orientation?.angle || 0;
 function change(s) {
+  if (s !== 'on') quiet(); if (s === 'bye' || s === 'off') outs([]);
   if (s === 'on') { show('pad'); $('#pad').classList.remove('lost'); $('#state').textContent = 'つながっています'; hello(); awake(); fit(); } else if (s === 'lost') { show('pad'); $('#pad').classList.add('lost'); $('#state').textContent = '切れました。つなぎ直しています…'; } else if (s === 'bye') { show('p-end'); $('#endname').textContent = 'パソコンの側で切れました'; sleepy(); }
 }
-function order(s) { if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
-const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate) }));
+function order(s) { if (s[0] === '=') return play(readOut(s)); if (s.startsWith('outs')) return outs(s.split(' ').slice(1)); if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
+const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz() }));
+/* 出力：振動と画面の色 */
+const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && G.me?.os === 2, B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
+function outs(L) { use = L; outN = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
+function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o); $('#pad').classList.toggle('lit', lit); }
+function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); B.set(canBuzz() ? o.buzz : 0, o.gap); if (use.includes('screen')) glow(o); }
+const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { B.step(); if (shown && nowT() - shownAt2 > 500) glow(null); }, 30);
 /* センサ */
 let rate = 0, prev = 0; const onMotion = (a, r) => { const t = nowT(); if (a && a.x !== null) moveAt = t; if (prev) rate += (1000 / Math.max(1, t - prev) - rate) * .05; prev = t; S.motion(a, r); if (t - moveAt < 500) send(t); };
 function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = S.row(t); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
@@ -136,12 +165,12 @@ async function ask() { // iPhone は、ボタンを押したその時にだけ�
 }
 /* 画面が消えないようにする */
 async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) { lock = null; } } const sleepy = () => { lock?.release?.().catch(() => 0); lock = null; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { S.liftAll(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { S.liftAll(); quiet(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
 /* さわる */
 const pad = $('#pad'), at = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }, touch = e => { S.touch(e.pointerId, ...at(e), e.timeStamp || nowT(), turn()); };
 pad.addEventListener('pointerdown', e => { if (e.target.closest('#stop')) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { } touch(e); dot(e); }); pad.addEventListener('pointermove', e => { if (S.fingers.has(e.pointerId)) { touch(e); dot(e); } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { S.lift(e.pointerId); spots.delete(e.pointerId); });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'selectstart']) pad.addEventListener(n, e => { if (!e.target.closest?.('#stop')) e.preventDefault(); }, { passive: false });
-const spots = new Map(), dc = $('#dots'), dg = dc.getContext('2d'); const dot = e => { spots.set(e.pointerId, [e.clientX, e.clientY]); }; function fit() { const k = Math.min(2, devicePixelRatio || 1); dc.width = innerWidth * k; dc.height = innerHeight * k; dg.setTransform(k, 0, 0, k, 0, 0); } addEventListener('resize', fit); (function paint() { requestAnimationFrame(paint); if (pad.hidden) return; dg.clearRect(0, 0, innerWidth, innerHeight); dg.fillStyle = '#fff'; dg.strokeStyle = '#1d1a26'; dg.lineWidth = 4; for (const [x, y] of spots.values()) { dg.beginPath(); dg.arc(x, y, 44, 0, 7); dg.fill(); dg.stroke(); } })();
+const spots = new Map(), dc = $('#dots'), dg = dc.getContext('2d'); const dot = e => { spots.set(e.pointerId, [e.clientX, e.clientY]); }; function fit() { const k = Math.min(2, devicePixelRatio || 1); dc.width = innerWidth * k; dc.height = innerHeight * k; dg.setTransform(k, 0, 0, k, 0, 0); } addEventListener('resize', fit); (function paint() { requestAnimationFrame(paint); if (pad.hidden) return; dg.clearRect(0, 0, innerWidth, innerHeight); if (pad.classList.contains('stage')) return; dg.fillStyle = '#fff'; dg.strokeStyle = '#1d1a26'; dg.lineWidth = 4; for (const [x, y] of spots.values()) { dg.beginPath(); dg.arc(x, y, 44, 0, 7); dg.fill(); dg.stroke(); } })();
 /* 流れ */
 async function start() {
   const b = $('#go'); b.disabled = true; try { awake(); const wait = ask(); await wait; if (!globalThis.RTCPeerConnection) throw Error('NORTC'); const real = (() => { try { return unpack(location.hash.slice(1)).ask; } catch (e) { return false; } })(); let cam = null; if (real && isApple()) try { cam = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e) { console.warn(e); } // iPhone は番地を隠すので、うまくいかなかったあとだけカメラの許可をもらい、本当の番地を入れる。映像は使わず、すぐに止める
@@ -150,7 +179,7 @@ async function start() {
 }
 const note = t => { $('#note').textContent = t; $('#note').hidden = false; };
 function drawReply() { show('p-qr'); $('#note').hidden = $('#stuck').hidden = true; const q = qrcode(0, 'M'); q.addData(reply, 'Byte'); q.make(); const n = q.getModuleCount(), k = 12, w = (n + 8) * k, c = $('#qr'), g = c.getContext('2d'); c.width = c.height = w; g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * k, (y + 4) * k, k, k); }
-$('#go').onclick = start; $('#stop').onclick = () => { G.close(); show('p-end'); $('#endname').textContent = '切りました'; sleepy(); }; $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(reply); $('#copy').textContent = 'コピーしました'; } catch (e) { $('#copy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#copy').textContent = '文字でコピー', 1800); };
+$('#go').onclick = start; $('#stop').onclick = () => { quiet(); G.close(); outs([]); show('p-end'); $('#endname').textContent = '切りました'; sleepy(); }; $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(reply); $('#copy').textContent = 'コピーしました'; } catch (e) { $('#copy').textContent = 'コピーできませんでした'; } setTimeout(() => $('#copy').textContent = '文字でコピー', 1800); };
 const SET17 = 'スマホの「設定」→「アプリ」→「Chrome」→「権限」→「付近のデバイス」を「許可する」にします。Android 17からは、これが要ります。項目がなければ、とばします。許可したら、この画面に戻ってください。';
 async function lookNet() { // QRコードを見せている間、パソコンと通信できているかを見て、進まないときの案内を出す
   if (G.state !== 'show') return; const d = await G.diag().catch(() => null); if (d) { $('#live').textContent = d.back ? 'パソコンとの通信が通りました' : d.got ? 'パソコンの合図が届きました。返事を待っています' : ''; $('#diag').textContent = d.text; if (nowT() - shownAt > 25000 && !d.back) { $('#stuckhow').textContent = (G.me?.os === 2 ? SET17 : '') + '2台を同じWi-Fiにつなぎ、スマホのVPNは切ります。'; $('#stuck').hidden = false; } } setTimeout(lookNet, 1000);
