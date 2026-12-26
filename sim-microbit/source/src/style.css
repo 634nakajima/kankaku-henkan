@@ -52,3 +52,7 @@ header h1,header nav{flex:none}
 @media(max-width:1000px){#bad{max-height:5em}.burn{position:sticky;bottom:0;background:#fff;padding:8px 0;margin-bottom:-8px}#code{flex:none;field-sizing:content}#mon{flex:none;height:340px}}
 #clash{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--y);border:2.5px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:700}#clash p{margin:0;flex:1 1 240px}
 .big #clash{flex:none;width:236px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;gap:6px;padding:6px 10px;font-size:12.5px;line-height:1.35;border-radius:12px}.big #clash p{flex:none}.big #clash span{display:none}.big #swap{min-height:30px;padding:0 6px;font-size:12px}
+#keepbox{display:flex;justify-content:flex-end;gap:6px;min-height:36px;margin-bottom:26px;position:relative;z-index:3}#keepbox .btn{padding:0 12px;font-size:13px}#stay[aria-pressed=true]{background:var(--ink);color:#fff}#level{background:var(--y)}#boardsay{top:42px}
+.big #tiltbox,.inside.big #tiltbox{width:auto;display:flex;align-items:center;gap:8px}.big #tilt{width:152px;flex:none}.inside.big #tilt{width:112px}.big #keepbox{order:1;flex-direction:column-reverse;justify-content:center;width:92px;margin:0;min-height:0}.big #keepbox .btn{padding:0 4px;min-height:40px;font-size:13px}
+@container(max-width:560px){#boardsay{top:55px}}
+#tilt:focus-visible{outline-offset:-3px}
