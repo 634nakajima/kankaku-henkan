@@ -1,8 +1,8 @@
 (async () => {
   const q = new URLSearchParams(location.hash.slice(1)), until = async (f, ms = 9000) => { const t = performance.now(); while (performance.now() - t < ms) { const v = f(); if (v) return v; await sleep(15); } return null; };
   const box = document.createElement('div'); box.id = 'result'; box.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#667;color:#fff;z-index:9999;font:13px/1.5 monospace;padding:10px;white-space:pre-wrap'; const put = s => { const d = document.createElement('div'); d.textContent = s; box.append(d); return d; };
-  if (q.get('ui')) { $('#start')?.remove?.(); S.ext.script = true; const c = S.cards?.[0] || { power: .6, speed: .5 }; window.UI = codeDialog(c, q.get('ui'), () => { }); return; }
-  document.body.append(box); const go = document.createElement('button'); go.textContent = 'GO'; go.style.cssText = 'font-size:20px;color:#000;background:#fff'; box.append(go); await new Promise(r => { go.onclick = r; }); await S.ctx.resume(); put('ctx ' + S.ctx.state);
+  if (q.get('ui')) { $('#start')?.remove?.(); S.ext.script = true; const c = S.cards?.[0] || { power: .6, speed: .5 }; if (!S.ctx) { S.ctx = new AudioContext(); buildAudio(S.ctx); } window.UI = codeDialog(c, q.get('ui'), () => { }); const F = t => { S.coding?.tick(t, .016, {}); requestAnimationFrame(F); }; if (!document.body.classList.contains('ready')) F(performance.now()); return; }
+  document.body.append(box); const go = document.createElement('button'); go.textContent = 'GO'; go.style.cssText = 'font-size:20px;color:#000;background:#fff'; box.append(go); await new Promise(r => { go.onclick = r; }); if (!S.ctx) { S.ctx = new AudioContext(); buildAudio(S.ctx); } await S.ctx.resume(); put('ctx ' + S.ctx.state);
   const cases = (await (await fetch('cases.json?' + Date.now())).json()).filter(c => !q.get('only') || q.get('only').split(',').includes(c.id));
   for (const c of cases) {
     const K = scKnobs(c.code); const marks = c.code.split('\n').filter(s => /\/\/\s*つまみ\s*-?[\d.]+\s*〜/.test(s)).length; put(`■ ${c.id} つまみ ${K.length}/${marks}`); const logs = [];
