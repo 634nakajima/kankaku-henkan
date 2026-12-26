@@ -5949,7 +5949,8 @@ class Player {
     const a = this.env.sound(this.sndId); if (this.again && this.run && !this.run.done) this.run.end = Math.max(this.run.end, t + clamp(a?.duration || 1, 1, 12)); if (!a) return; // 組の途中で鳴らし直したら、その音が終わるまで次の組へ進まない
     this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= (lap ? LAPS : 3)) this.voices.shift().kill(t);
     if (isNew(this.c.move) && !lap) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
-    const v = playMove(this.env.ctx, this.bus, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again, own: this.c.own }); v.until = t + (this.c.move === 'none' ? a.duration + .1 : 30); this.voices.push(v); this.env.onPlay && this.env.onPlay();
+    const near = this.hits.filter(k => t - k.t < clamp(this.env.sound(k.snd)?.duration || 0, .1, 2.5)).length, to = lap ? Math.max(1, near) ** -.25 : 1; if (this.lapG?.context !== this.env.ctx) { this.lapG = this.env.ctx.createGain(); this.lapG.connect(this.bus); } this.lapG.gain.setTargetAtTime(to, t, .02); // 重なった数だけ、全体をほどよく下げる
+    const v = playMove(this.env.ctx, this.lapG, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again, own: this.c.own }); v.until = t + (this.c.move === 'none' ? a.duration + .1 : 30); this.voices.push(v); this.env.onPlay && this.env.onPlay();
   }
   hold(s, shake) { // 反応している間。shake: 振った瞬間
     this.level += (this.hitOf(s) - this.level) * .2; const t = this.env.ctx.currentTime; this.offAt = t;
@@ -6369,7 +6370,8 @@ async function openDevices() {
   if (!out.video && !out.audio) throw Error(ev + ' ' + ea); if (ev || ea) say(ev || ea, true); return out;
 }
 function buildAudio(ctx) { // 重なっても割れないように、全体の音量を自動で抑える
-  const m = S.out = ctx.createGain(), c = ctx.createDynamicsCompressor(), g = ctx.createGain(), an = S.an = ctx.createAnalyser(); m.gain.value = .9; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .18; g.gain.value = .85; an.fftSize = 1024; m.connect(c).connect(g).connect(ctx.destination); g.connect(an); S.tap = g; S.room = makeRoom(ctx); S.anBuf = new Float32Array(1024);
+  const m = S.out = ctx.createGain(), c = ctx.createDynamicsCompressor(), g = ctx.createGain(), an = S.an = ctx.createAnalyser(); m.gain.value = .9; c.threshold.value = -14; c.ratio.value = 12; c.attack.value = .002; c.release.value = .18; g.gain.value = .85; an.fftSize = 1024; const lim = ctx.createWaveShaper(), half = ctx.createGain(), N = 4097, cv = new Float32Array(N); half.gain.value = .5; for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(x); cv[i] = a <= .84375 ? x : Math.sign(x) * (.84375 + .15 * Math.tanh((a - .84375) / .15)); } lim.curve = cv; // 音を重ねても割れないように、大きすぎるところだけ丸める。1つの音はここまで届かない
+  m.connect(c).connect(g).connect(half).connect(lim).connect(ctx.destination); lim.connect(an); S.tap = lim; S.room = makeRoom(ctx); S.anBuf = new Float32Array(1024);
 }
 function outLevel() { const t = performance.now(); if (t - (outLevel.t || 0) > 15) { outLevel.t = t; S.an.getFloatTimeDomainData(S.anBuf); let s = 0; for (const v of S.anBuf) s += v * v; const r = Math.sqrt(s / 1024); outLevel.v = Math.max(r, (outLevel.v || 0) * .93); } return outLevel.v || 0; }
 function addSamples(ctx) {
