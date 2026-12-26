@@ -5100,11 +5100,11 @@ return a / b;`,FW=`
 <script type="text/plain" id="code-microbit">
 // 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
 // 本体のセンサと、端子につないだ物の値を送り、アプリから届いた強さで出力を動かす
-//   送る      ax:-12,ay:30,az:-998,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
+//   送る      ax:-12,ay:30,az:-998,a:0,b:1,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
 
 // ---- ここを、使う物に合わせて書きかえる ----
 const MOTION = true        // 傾きと振り（ax ay az。1000 で 1g）
-const BUTTONS = false      // ボタン（a b。押すと 1）
+const BUTTONS = true       // ボタン（a b。押すと 1）
 const LIGHT = false        // 明るさ（light。0〜255）
 const SOUND = false        // まわりの音の大きさ（sound。0〜255。V2 だけ）
 const PIN_P0 = true        // P0 につないだセンサ（s1。0〜1023）。つながないときは false
@@ -5185,13 +5185,14 @@ loops.everyInterval(20, function () {
     if (text) serial.writeLine(text.substr(1))
 
     let now = input.runningTime()
-    // 1秒に1回、つないでいる出力の種類をアプリに知らせる
+    // 1秒に1回、値と出力の種類をアプリに知らせる
     if (now - told >= 1000) {
         told = now
         let outs = ""
         if (O1 != "none") outs += ",o1=" + O1
         if (O2 != "none") outs += ",o2=" + O2
         if (outs) serial.writeLine("# out " + outs.substr(1))
+        if (BUTTONS) serial.writeLine("# in a=button,b=button")
     }
     // 0.5秒たよりがなければ、モーターや LED を止める（サーボは、いまの角度のまま）
     if (now - heard > 500) {
@@ -5211,6 +5212,8 @@ loops.everyInterval(20, function () {
 // ---- ここを、つなぐ物に合わせて書きかえる ----
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
+const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… の順。使わないときは -1。ボタンは、ピンと GND の間に入れる
+const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
 const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
@@ -5321,7 +5324,7 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
   }
 }
 
-void tell() {                      // 出力の種類をアプリに知らせる「# out o1=motor,o2=light」
+void tell() {                      // 出力と値の種類をアプリに知らせる「# out o1=motor,o2=light」「# in b1=button」
   Serial.print(F("# out "));
   for (int i = 0; i < NO; i++) {
     if (i) Serial.print(',');
@@ -5329,6 +5332,15 @@ void tell() {                      // 出力の種類をアプリに知らせる
     Serial.print(i + 1);
     Serial.print('=');
     Serial.print(KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
+  }
+  Serial.println();
+  if (BUTTON[0] < 0) return;
+  Serial.print(F("# in "));
+  for (int i = 0; i < NB; i++) {
+    if (i) Serial.print(',');
+    Serial.print('b');
+    Serial.print(i + 1);
+    Serial.print(F("=button"));
   }
   Serial.println();
 }
@@ -5340,6 +5352,7 @@ void setup() {
     else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }
+  for (int i = 0; i < NB; i++) if (BUTTON[i] >= 0) pinMode(BUTTON[i], INPUT_PULLUP);
   Wire.begin();
   Wire.setClock(400000);
 #ifdef WIRE_HAS_TIMEOUT
@@ -5377,8 +5390,17 @@ void loop() {
       Serial.print(':');
       Serial.print(sum / 4);
     }
+    bool first = NS == 0;
+    for (int i = 0; i < NB; i++) {
+      if (BUTTON[i] < 0) continue;
+      if (!first) Serial.print(',');
+      first = false;
+      Serial.print('b');
+      Serial.print(i + 1);
+      Serial.print(digitalRead(BUTTON[i]) == LOW ? F(":1") : F(":0")); // 押すと 1
+    }
     if (imu) {
-      sendImu(NS == 0);
+      sendImu(first);
     } else if (millis() - lastLook > 2000) {
       lastLook = millis();         // 2秒ごとに、IMU がつながったかを見る
       findImu();
