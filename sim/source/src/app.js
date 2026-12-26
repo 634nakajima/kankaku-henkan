@@ -1,7 +1,7 @@
 // 感覚変換アプリを、同じ画面の中に並べる。アプリのファイルは書きかえず、読み込むときに USB の口だけを模擬に差し替える
 const APPS = window.SIM_APPS || ['../index.html'], WIDE = 1180, TALL = 720, VIEW = BOX + 'view'; let frame = null, appUrl = null, view = { big: true, w: .6 }; try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW))); } catch (e) { }
-// 試作版10までの本体は、細い画面で出力の強さのつまみがつぶれる。その書き方が残っている間だけ、つまみを1段下げて幅を取る。本体が直れば何もしない
-const SQUASHED = '.outbox{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr auto;', ROOMY = '<style>.outbox>input[type=range]{grid-column:1/-1;order:1;min-height:32px}</style>';
+// 試作版10までの本体は、細い画面で出力の強さのつまみがつぶれる。その書き方が残っている間だけ、つまみと出力の選択を1段下げて幅を取る。本体が直れば何もしない
+const SQUASHED = '.outbox{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr auto;', ROOMY = '<style>.outbox{grid-template-columns:auto minmax(48px,1fr) auto!important}.outbox>.follow{grid-column:1/-1}.outbox>input[type=range]{min-height:32px}.outbox>select{min-width:56px}</style>';
 const SHIM = `<script>(()=>{const up=parent.SIM_BRIDGE;if(!up)return;Object.defineProperty(navigator,'serial',{value:up.serial,configurable:true});
 const P='${BOX}';for(const n of ['open','deleteDatabase']){const f=IDBFactory.prototype[n];IDBFactory.prototype[n]=function(name,...a){return f.call(this,P+name,...a)}}
 for(const n of ['getItem','setItem','removeItem']){const f=Storage.prototype[n];Storage.prototype[n]=function(k,...a){return f.call(this,P+k,...a)}}
