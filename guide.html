@@ -109,7 +109,7 @@ basic.forever(function () {
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
-const char KIND[] = {&#x27;P&#x27;, &#x27;P&#x27;};    // P＝モーターやLED（強さ）、S＝サーボ（角度）
+const char KIND[] = {&#x27;M&#x27;, &#x27;L&#x27;};    // M＝モーター、L＝LEDや明かり、S＝サーボ
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
 const int EVERY = 10;              // 何ミリ秒ごとに送るか
 // 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
@@ -118,7 +118,7 @@ const int EVERY = 10;              // 何ミリ秒ごとに送るか
 
 Servo servo[NO];
 int power[NO];
-unsigned long lastWord = 0, nextSend = 0, lastLook = 0;
+unsigned long lastWord = 0, nextSend = 0, lastLook = 0, lastTell = 0;
 char line[48];
 byte len = 0;
 byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
@@ -218,6 +218,18 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
   }
 }
 
+void tell() {                      // 出力の種類をアプリに知らせる「# out o1=motor,o2=light」
+  Serial.print(F(&quot;# out &quot;));
+  for (int i = 0; i &lt; NO; i++) {
+    if (i) Serial.print(&#x27;,&#x27;);
+    Serial.print(&#x27;o&#x27;);
+    Serial.print(i + 1);
+    Serial.print(&#x27;=&#x27;);
+    Serial.print(KIND[i] == &#x27;S&#x27; ? F(&quot;servo&quot;) : KIND[i] == &#x27;L&#x27; ? F(&quot;light&quot;) : F(&quot;motor&quot;));
+  }
+  Serial.println();
+}
+
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i &lt; NO; i++) {
@@ -269,16 +281,20 @@ void loop() {
       findImu();
     }
     Serial.println();
+    if (millis() - lastTell &gt; 2000) { // 2秒ごと。あとからつないだアプリにも伝わる
+      lastTell = millis();
+      tell();
+    }
   }
 }
 </pre></div></section>
 <section><h2>出力</h2><p>カードの「動き方」が、そのまま出力の強さになります。どの出力も 0〜100 の数で届きます。何もないとき・弱いとき・強いときの数は、「機器の設定」で決めます。</p><table><tr><th>出力</th><th></th><th>つなぎ方</th></tr>
 <tr><td>振動モーター</td><td></td><td>上の図のとおり、TBD62003APG と電池を通します。このICは2.5V以上の信号で動き、モーターを止めたときの逆向きの電気を逃がすダイオードも入っています（<a href="https://toshiba.semicon-storage.com/info/docget.jsp?did=29886" target="_blank" rel="noopener">東芝の資料</a>）。一例の小型モーターは、回り出しに約106mAを使います（<a href="https://precisionmicrodrives.com/cdn/catalog_product/59072e84-3ff3-4155-a98a-733d7a611a29/310-103.pdf" target="_blank" rel="noopener">メーカーの資料</a>）。</td></tr>
-<tr><td>サーボ</td><td></td><td>信号の線を出力の端子へ、電源は別の電池（多くは5V前後。サーボの説明に合わせる）へ、GNDどうしをつなぎます。プログラムの上のほうで、その出力をサーボに切り替えます。0〜100 が 0〜180度になります。</td></tr>
+<tr><td>サーボ</td><td></td><td>信号の線を出力の端子へ、電源は別の電池（多くは5V前後。サーボの説明に合わせる）へ、GNDどうしをつなぎます。プログラムの上のほうで、その出力をサーボに切り替えます（Arduino は <code>KIND</code> を <code>'S'</code> に、LEDは <code>'L'</code>、モーターは <code>'M'</code>）。0〜100 が 0〜180度になります。</td></tr>
 <tr><td>LED</td><td></td><td>1個なら、330Ωほどの抵抗を通して、端子とGNDの間に入れます。明るいLEDやテープライトは、モーターと同じくICと別の電源を使います。1粒ずつ色を変えるテープには、このプログラムは対応していません。</td></tr></table></section>
 <section><h2>置き方</h2><ul><li>IMU や micro:bit は、動かす物にしっかり固定します。中で遊ぶと、同じ動きでも値がばらつきます。</li><li>圧力センサは、硬くて平らな板に貼り、上にうすいスポンジを1枚のせます。手の力が、センサの面に広く伝わります。</li><li>モーターとセンサは、別の板にのせるか、間にスポンジをはさみます。それでも残る震えは、覚えさせるときの「出力の響きを測る」で、手の動きと分けます。</li><li>物の向きや置き場所を変えたら、「空の状態を覚え直す」を押します。</li></ul></section>
 <section><h2>作品の例：なでると鳴く毛布</h2><p>圧力センサだけでは、軽くなでる力は弱すぎることがあります。Flagg ら（2012）は、毛皮に導電糸を混ぜ、毛どうしが触れ合って電気の通りやすさが変わることを使いました。1秒に144回読み、「なでる・かく・軽く触れる」を7人分をまとめた1つのモデルで82.4%見分けています（<a href="https://www.cs.ubc.ca/labs/spin/sites/default/files/local_pdfs/Conductive_fur_sensing_for_a_gesture-aware_furry_robot.pdf" target="_blank" rel="noopener">論文</a>）。</p><ul><li>10cm角、毛足が約3cmの毛皮の両端に、幅1cmの導電布を縫い付けます。この2本が、図の「センサ」の両足になります。</li><li>導電糸（10cmで約30Ω）を、毛足3cmと1cmの2段で、輪にして縫い込みます。3cmの段には、抵抗の大きい糸（10cmで1000Ω未満）も少し混ぜます。</li><li>糸の位置は正確でなくてよく、密度がそろっていれば動く、と書かれています。</li><li>論文の回路は5Vと1kΩです。アプリに届く値が上か下に張り付くときは、抵抗を変えてください。</li></ul><p>導電糸を A0（s1）、下に置いた圧力センサを A1（s2）につなぐと、「なでる」と「押さえる」を見分けやすくなります。アプリの「拡張機能」にある見本の作品を開き、自分の機器で覚えさせ直すと、そのまま使えます。</p></section>
-<section><h2>文字の決まり</h2><p>ほかの機器でも、この決まりに合わせれば使えます。速さは115200、1行ごとに改行します。</p><table><tr><th>向き</th><th>例</th><th>意味</th></tr><tr><td>機器 → アプリ</td><td><code>s1:523,ax:-12</code></td><td>名前と値を、コンマで区切って16個まで。名前は英字で始まる12文字まで。数字だけの行は s1、s2… と読みます。1秒に50行以上が目安です。</td></tr><tr><td>アプリ → 機器</td><td><code>o1:63</code></td><td>出力の名前と 0〜100。変わったときと、動いている間に送ります。0.5秒届かなければ、機器が自分で止めます。</td></tr></table></section>
+<section><h2>文字の決まり</h2><p>ほかの機器でも、この決まりに合わせれば使えます。速さは115200、1行ごとに改行します。</p><table><tr><th>向き</th><th>例</th><th>意味</th></tr><tr><td>機器 → アプリ</td><td><code>s1:523,ax:-12</code></td><td>名前と値を、コンマで区切って16個まで。名前は英字で始まる12文字まで。数字だけの行は s1、s2… と読みます。1秒に50行以上が目安です。</td></tr><tr><td>アプリ → 機器</td><td><code>o1:63</code></td><td>出力の名前と 0〜100。変わったときと、動いている間に送ります。0.5秒届かなければ、機器が自分で止めます。</td></tr><tr><td>機器 → アプリ</td><td><code># out o1=motor,o2=light</code></td><td>なくても動きます。出力の種類を知らせると、アプリの表示と強さの初めの値が合います。motor、servo、light、other のどれかで、2秒ごとに送ります。アプリで種類を選び直したときは、そちらを使います。</td></tr></table></section>
 <section class="y"><h2>うまくいかないとき</h2><table><tr><th>ようす</th><th></th><th>確かめること</th></tr><tr><td>一覧に機器が出ない</td><td></td><td>ケーブルが充電専用でないか。「機器の設定」の「一覧に出てこないとき」を押すと、すべての機器が並びます。</td></tr><tr><td>つなげませんでした、と出る</td><td></td><td>Arduino IDE のシリアルモニタや、機器とつないだままの MakeCode を閉じます。</td></tr><tr><td>値が来ていません、と出る</td><td></td><td>上のプログラムが入っているか。</td></tr><tr><td>ax などが出てこない</td><td></td><td>IMU の4本の線。つなぎ直すと、2秒ほどで見つけます。</td></tr><tr><td>やってみせても反応しない</td><td></td><td>「届いている値」が動くか。動かなければセンサの線を、動くのに反応しなければ「例を足す」か「感じやすさ」を試します。</td></tr><tr><td>弱い振動が出ない</td><td></td><td>「機器の設定」で、出力の「弱いとき」を上げます。</td></tr><tr><td>「USBでつなぐ」が使えない</td><td></td><td>パソコンの Chrome か Edge で開いているか（<a href="https://developer.chrome.com/docs/capabilities/serial" target="_blank" rel="noopener">対応しているブラウザ</a>）。</td></tr></table></section>
 <section><h2>まだ確かめていないこと</h2><p>このページの回路とプログラムは、資料と模擬で確かめたものです。実物の機器では、まだ動かしていません。はじめて電源を入れるときは、モーターやICが熱くならないか確かめてください。ふるまいの見分けも、実物では模擬より難しくなることがあります。</p></section>
 </main><script>document.querySelectorAll(".code button").forEach(b=>b.onclick=async()=>{const p=document.getElementById(b.dataset.for);try{await navigator.clipboard.writeText(p.textContent);b.textContent="コピーしました";setTimeout(()=>b.textContent="コピー",1600)}catch(e){getSelection().selectAllChildren(p)}})</script></body></html>
