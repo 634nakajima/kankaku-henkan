@@ -5264,8 +5264,9 @@ unsigned long since = 0;
 void paint(int value) {            // value％ぶんの粒を、いまの色で光らせる
   long lit = 256L * PIXELS * value / 100;
   unsigned long r = tint >> 16 & 255, g = tint >> 8 & 255, b = tint & 255;
-  unsigned long need = (r + g + b) * 20 * (lit / 256 + 1) / 255 + PIXELS;  // 1粒の1色で約20mA
-  unsigned long k = need > (unsigned long)AMPS ? 256UL * AMPS / need : 256;
+  unsigned long need = (r + g + b) * 20 * ((lit + 255) / 256) / 255;  // 1粒の1色で約20mA
+  unsigned long room = max(AMPS - PIXELS, 0);                         // 消えていても、1粒に約1mA使う
+  unsigned long k = need > room ? 256UL * room / need : 256;
   for (int i = 0; i < PIXELS; i++) {
     unsigned long q = constrain(lit - 256L * i, 0, 256) * k >> 8;  // 端の粒は、途中の明るさにする
     strip.setPixelColor(i, r * q >> 8, g * q >> 8, b * q >> 8);
@@ -5465,9 +5466,15 @@ void drive(int i, int value) {
 }
 
 void obey() {                      // 「o1:63」や「o1:63,o2:0」「c3:ff8800,o3:100」を読む
+#ifdef NEOPIXEL
+  int dyed = -1;
+#endif
   for (char *p = strtok(line, ","); p; p = strtok(NULL, ",")) {
 #ifdef NEOPIXEL
-    if (p[0] == 'c' && p[2] == ':') tint = strtoul(p + 3, NULL, 16);
+    if (p[0] == 'c' && p[2] == ':') {
+      tint = strtoul(p + 3, NULL, 16);
+      dyed = p[1] - '1';
+    }
 #endif
     if (p[0] != 'o' || p[2] != ':') continue;
     int i = p[1] - '1';
@@ -5476,6 +5483,9 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」「c3:ff8800
       lastWord = millis();
     }
   }
+#ifdef NEOPIXEL
+  if (dyed >= 0 && dyed < NO && KIND[dyed] == 'N') paint(power[dyed]);
+#endif
 }
 
 void tell() {                      // 出力と値の種類をアプリに知らせる「# out o1=pwm,o2=light」「# in b1=button」
