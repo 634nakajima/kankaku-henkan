@@ -50,6 +50,7 @@ body.withapp:not(.big) #sim{grid-template-columns:minmax(0,1fr);grid-auto-rows:m
 @container(max-width:760px){#outs.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}.two{flex-direction:column}.two select+select{flex:none}}
 @container(max-width:560px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}#tiltbox{grid-column:1/-1;order:-1}#outs,#outs.many{grid-template-columns:repeat(2,minmax(0,1fr))}}
 header h1,header nav{flex:none}header:has(#note:not(:empty)) #appnote{display:none}
+.many .two{flex-direction:column}.many .two select+select{flex:none}
 </style></head><body>
 <header><h1>模擬ボード<small>micro:bit のプログラム用　試作2</small></h1><span id="appnote"></span><p id="note" role="status"></p><nav><button class="link inapp" id="appre">アプリを読み直す</button><button class="link inapp" id="appx">アプリを閉じる</button><button class="btn inapp" id="viewb"></button><button class="btn" id="helpb">使い方</button><button class="btn main" id="appb">感覚変換アプリを並べる</button></nav></header>
 <main>
@@ -7209,9 +7210,9 @@ function arrange(L, ins, first, late = -1) { // first：場所をゆずらない
 }
 function setOut(i, o) {
   const was = outs()[i], next = outs().map(q => [...q]); if (!isStep(o[0]) && !isStep(was[0]) && o[1] !== was[1]) { const j = next.findIndex((q, j) => j !== i && !isStep(q[0]) && q[1] === o[1]); if (j >= 0) next[j][1] = was[1]; } next[i] = o;
-  let r = was[0] === 'none' ? arrange(next, C.ins, -1, i) : arrange(next, C.ins, i); if (r.why && was[0] === 'none') { const q = arrange(next, C.ins, i); if (!q.why) r = q; } if (r.why) { note(r.why); partKey = ''; parts(); return; } C.outs[C.prog] = r.L; changed(); if (r.moved.length) note(`端子が重なるので、${r.moved.join('、')}に移しました。`);
+  let r = was[0] === 'none' ? arrange(next, C.ins, -1, i) : arrange(next, C.ins, i); if (r.why && was[0] === 'none') { const q = arrange(next, C.ins, i); if (!q.why) r = q; } if (r.why) { note(r.why); partKey = ''; parts(); return; } C.outs[C.prog] = r.L; changed(); note(r.moved.length ? `端子が重なるので、${r.moved.join('、')}に移しました。` : '');
 }
-function setIn(i, kind) { const ins = C.ins.map((q, j) => j === i ? kind : q), t = canDo().t; if (t !== 'two') { const r = arrange(outs(), ins, -1); if (r.why) { note(`P${i} は出力で使っています。${r.why}`); partKey = ''; parts(); return; } C.outs[C.prog] = r.L; if (r.moved.length) note(`P${i} をセンサに使うので、${r.moved.join('、')}に移しました。`); } C.ins = ins; H(i).key = H(i).on = 0; changed(); }
+function setIn(i, kind) { const ins = C.ins.map((q, j) => j === i ? kind : q), t = canDo().t; if (t !== 'two') { const r = arrange(outs(), ins, -1); if (r.why) { note(`P${i} は出力で使っています。${r.why}`); partKey = ''; parts(); return; } C.outs[C.prog] = r.L; note(r.moved.length ? `P${i} をセンサに使うので、${r.moved.join('、')}に移しました。` : ''); } C.ins = ins; H(i).key = H(i).on = 0; changed(); }
 let partKey = ''; function parts() {
   const can = canDo(), O = outs().map((o, i) => i < can.n && can.kinds.includes(o[0]) ? o : ['none', o[1]]); C.ins.forEach((kind, i) => post({ sensor: { i, kind } })); O.forEach((o, i) => post({ out: { i, set: { kind: isStep(o[0]) ? 'stepper' : o[0], pins: pinsOf(o) } } })); const key = JSON.stringify([C.ins, O, can]); if (key === partKey) return; partKey = key;
   $('#ins').replaceChildren(...C.ins.map((k, i) => { const v = el('b', { className: 'val' }), pad = touchPad(i, k), c = el('div', { className: 'part in' + (k === 'none' ? ' off' : '') }, el('div', { className: 'ph' }, el('b', { textContent: 's' + (i + 1) }), el('small', { textContent: 'P' + i }), v), pad, choose(Object.entries(INS).map(([a, b]) => [a, b[0]]), k, x => setIn(i, x), `P${i} につなぐセンサ`)); c.style.setProperty('--c', SCOL[i + 1]); live.ins[i] = { v, lv: pad.querySelector('.lv'), c }; return c; }));
