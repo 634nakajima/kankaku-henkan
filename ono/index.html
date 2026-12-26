@@ -6310,9 +6310,10 @@ function playOwn(ctx, out, buf, own, at, { power, speed, hit }) {
   const src = ctx.createBufferSource(), eq = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), k = ctx.createGain(); lp.type = 'lowpass'; lp.Q.value = .8; eq.type = 'peaking'; eq.frequency.value = 900; eq.Q.value = 1.2; eq.gain.value = 4 * p; src.connect(eq).connect(lp).connect(g).connect(k).connect(out); // g：決まった形　k：あとからの操作だけ
   const pitch = t => 2 ** (semi * w(t) / 12), tone = t => 4200 * 2 ** (w(t) * 1.6 * drive), big = t => 1 + .35 * w(t) * drive; let end = Infinity, ended = false; const stop = t => { if (t < end) { end = t; for (const s of [src, ...subs]) try { s.stop(t); } catch (e) { } } };
   if (!own.loop) { // 1回だけ：線の終わりまで来たら、短い音はすぐ止まり、長い音は余韻を残して消える
+    // 終わりの消え方は、決まった形とは別の所（f）に予約する。同じ所に重ねると、処理が少し遅れたときにエラーになる
     const T = short ? .16 : TAIL(speed), want = D + T * 1.6; len = Math.ceil((want * 2 ** (semi / 12) + .2) * 2) / 2; src.buffer = short ? keep(buf, 'own' + len, () => sustain(ctx, buf, len)) : buf;
     src.playbackRate.setValueCurveAtTime(curve(D, pitch, 400), at, D); lp.frequency.setValueCurveAtTime(curve(D, tone, 400), at, D);
-    g.gain.setValueCurveAtTime(curve(D, t => loud * Math.min(1, t / .004) * big(t) * mix(1, short ? .6 : 1, t / D), 400), at, D); g.gain.setTargetAtTime(0, at + D + .001, T / 3.5); src.start(at); stop(at + want);
+    g.gain.setValueCurveAtTime(curve(D, t => loud * Math.min(1, t / .004) * big(t) * mix(1, short ? .6 : 1, t / D), 400), at, D); const f = ctx.createGain(); k.disconnect(); k.connect(f).connect(out); f.gain.setTargetAtTime(0, at + D, T / 3.5); src.start(at); stop(at + want);
     return { oneShot: true, off() { }, push() { }, kill(t) { k.gain.setTargetAtTime(0, t, .03); stop(t + .2); } };
   }
   const T = TAIL(speed), b = longer(ctx, buf), n = Math.max(2, Math.round(D * CR)), sway = (f, param) => { const B = ctx.createBuffer(1, n, CR), s = ctx.createBufferSource(); B.copyToChannel(Float32Array.from({ length: n }, (_, i) => f(i / n * D)), 0); s.buffer = B; s.loop = true; s.connect(param); s.start(at); subs.push(s); }; // 短い波形をくり返し流すので、長く続いても絵とずれない
