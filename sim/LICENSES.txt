@@ -1,4 +1,4 @@
-模擬Arduino（試作1）で使っているもの
+模擬Arduinoで使っているもの
 
 1. avr8js 0.21.1 … MIT License。CPUの再現。命令の見分けとタイマーの数え方を、速さのために改変しています（改変の中身は source/src/fast.py）。
    https://github.com/wokwi/avr8js

@@ -1,4 +1,4 @@
-# 模擬Arduino（試作1）の元のプログラム
+# 模擬Arduinoの元のプログラム
 
 - `fw/` … 模擬の中で動かしている2つのスケッチ（`app.ino`、`solo.ino`）と、組み立て方
 - `src/` … ページの元のプログラム
@@ -12,6 +12,6 @@ Ubuntu 24.04 の `gcc-avr`、`avr-libc`、`arduino-core-avr` と、[Servo](https
 
 ## ページの組み立て
 
-`npm i avr8js@0.21.1` のあと、`AVR8JS=…/avr8js/dist/cjs python3 src/bundle.py 出力フォルダ`。
+`npm i avr8js@0.21.1` のあと、`AVR8JS=…/avr8js/dist/cjs python3 src/bundle.py 出力フォルダ`。つなぎ方のページは `node src/page.js 出力フォルダ`。
 
 `src/fast.py` は avr8js の2か所を速くします。`test/exact.js` で、元のものと同じ結果になるかを比べます。

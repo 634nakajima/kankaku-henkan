@@ -4,7 +4,7 @@
 import re,subprocess,json,os,base64
 H=os.path.dirname(os.path.abspath(__file__)); O=os.path.expanduser('~/sim/obj')
 N=6 # 出力は6つまで（Uno の ～の印のピンの数）
-VARS={'SENSOR':('int',4),'NS':('int',1),'OUT':('int',N),'KIND':('char',N),'NO':('int',1),'EVERY':('int',1),'LIMIT':('int',1),'BACK':('int',1),'STRONG':('int',1)}
+VARS={'SENSOR':('int',4),'NS':('int',1),'OUT':('int',N),'KIND':('char',N),'NO':('int',1),'EVERY':('int',1),'LIMIT':('int',1),'BACK':('int',1),'STRONG':('int',1),'FAST':('int',1),'TURN':('int',1)}
 def ihex(p):
     m=bytearray(b'\xff'*32768); top=0
     for l in open(p):
@@ -16,7 +16,7 @@ for name in ('app','solo'):
     src=open(f'{H}/{name}.ino',encoding='utf8').read(); a=src.index('// ---- ここ'); b=src.index('// ----------------',a); b=src.index('\n',b)+1; block=src[a:b]
     used=[v for v in VARS if re.search(rf'\b{v}\b',block)]
     decl=''.join(f'volatile {VARS[v][0]} {v}[{VARS[v][1]}] = {{1,2,3,4}};\n' if VARS[v][1]>1 else f'volatile {VARS[v][0]} {v} = 1;\n' for v in used)
-    body=src[:a]+decl+src[b:]; body=body.replace('servo[NO]','servo[6]').replace('power[NO]','power[6]').replace('bool on[NO]','bool on[6]')
+    body=src[:a]+decl+src[b:]; body=body.replace('servo[NO]','servo[6]').replace('power[NO]','power[6]').replace('bool on[NO]','bool on[6]').replace('st[NO]','st[6]')
     # Arduino IDE と同じく、関数の前触れは要らない順に書いてある
     open(f'{O}/{name}_patch.cpp','w',encoding='utf8').write('#include <Arduino.h>\n'+body); print(subprocess.run([f'{H}/build.sh',f'{O}/{name}_patch.cpp',f'{O}/{name}_patch'],capture_output=True,text=True,check=True).stdout.strip())
     sym={l.split()[2]:int(l.split()[0],16) for l in subprocess.run(['avr-nm',f'{O}/{name}_patch.elf'],capture_output=True,text=True).stdout.splitlines() if len(l.split())==3}

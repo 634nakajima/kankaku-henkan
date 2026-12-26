@@ -51,3 +51,21 @@ class Hand {
 // 出力の部品。受けとった電気（duty：入っている時間の割合、us：サーボの合図の長さ）から、動きを作る
 class Motor { constructor() { this.v = 0; this.run = false; } step(duty) { if (duty > .24) this.run = true; else if (duty < .13) this.run = false; this.v = follow(this.v, this.run ? .25 + .75 * duty : 0, this.run ? 45 : 70); return this.v; } } // 弱すぎると回り出さない
 class Horn { constructor() { this.deg = 0; } step(us, live) { if (live) { const to = clamp((us - 544) / 1856) * 180, d = to - this.deg; this.deg += clamp(d, -.5, .5); } return this.deg; } } // 1秒に500度まで（60度を0.12秒）
+// ステッピングモーター 28BYJ-48 と ULN2003 の基板。4本の合図で流れる電気から、中の回転子の動きを計算する。
+// 速すぎる合図や急な動き出しには付いていけず、段を飛ばす（脱調）。力や重さは測ったものではなく、資料の「600段／秒をこえて動き出せ、1000段／秒をこえて回れる」に合うように決めた
+const TURN_STEPS = 4075.77; // 歯車の歯の数から計算した、軸1回転の段数（資料の 1/64 は丸めた数）
+class Stepper {
+  constructor() { this.stop(); this.th = 0; this.w = 0; this.i = [0, 0, 0, 0]; this.field = 0; this.lost = 0; this.slipAt = -1e9; this.rate = 0; }
+  stop() { this.bits = 0; this.q = []; }
+  move(dt) { // dt 秒進める
+    const h = 5e-5; for (let left = dt; left > 1e-9; left -= h) {
+      const d = Math.min(h, left), k = d / .0005; let x = 0, y = 0; for (let c = 0; c < 4; c++) { this.i[c] += ((this.bits >> c & 1) - this.i[c]) * k; if (c & 1) y += c === 1 ? this.i[c] : -this.i[c]; else x += c === 0 ? this.i[c] : -this.i[c]; }
+      const e = this.th * Math.PI / 4, pull = STEP_K * (y * Math.cos(e) - x * Math.sin(e)); if (this.w === 0 && Math.abs(pull) < STEP_F) continue; const w = this.w + (pull - STEP_D * this.w - Math.sign(this.w || pull) * STEP_F) * d; this.w = w * this.w < 0 && Math.abs(pull) < STEP_F ? 0 : w; this.th += this.w * d;
+    }
+  }
+  run(from, to, ms) { // CPU の時計で from から to まで。q には、その間に変わったピンが入っている
+    let t = from; for (const [at, bit, hi] of this.q) { const a = Math.min(Math.max(at, t), to); this.move((a - t) / MHZ); t = a; this.bits = hi ? this.bits | 1 << bit : this.bits & ~(1 << bit); const p = PHASE[this.bits]; if (p !== undefined) { let d = (p - this.field) % 8; if (d > 4) d -= 8; if (d <= -4) d += 8; this.field += d; } } this.q.length = 0; this.move((to - t) / MHZ);
+    this.rate = follow(this.rate, this.w, 60); const m = this.bits ? Math.round((this.field - this.th) / 8) : this.lost; if (m !== this.lost) { this.lost = m; this.slipAt = ms; } return this.th / TURN_STEPS * 360;
+  }
+}
+const STEP_K = 120000, STEP_D = 110, STEP_F = 3000, PHASE = { 1: 0, 3: 1, 2: 2, 6: 3, 4: 4, 12: 5, 8: 6, 9: 7 };
