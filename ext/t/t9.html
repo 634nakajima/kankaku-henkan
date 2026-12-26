@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版11）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>感覚変換アプリ（試作版11.1）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をオノマトペ（ぽよん・ふるふる・きらきらなど）で動かす体験型作品をつくるアプリの試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・動き方の3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -91,7 +91,7 @@ header{gap:20px}.wbar{flex:1;display:flex;align-items:center;gap:12px;min-width:
 .c2{container-type:inline-size}@container (max-width:290px){.outline{grid-template-columns:auto 1fr}.outline .follow{grid-column:1/-1}}.sw{white-space:nowrap}.sw i{flex:none}
 @media(max-height:620px) and (min-width:701px){.teach[open]{overflow:auto}.teach .viewer{position:sticky;top:0;align-self:start;height:min(100%,92vh)}.act .big-cam{min-height:220px}}
 </style></head><body>
-<header><h1>感覚変換アプリ <small>試作版11</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
+<header><h1>感覚変換アプリ <small>試作版11.1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
@@ -5216,8 +5216,12 @@ const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… �
 const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
 const char KIND[] = {'M', 'L'};    // M＝モーター、L＝LEDや明かり、S＝サーボ
+// ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
+// ピンは続いた4本を使い、OUT には最初の番号だけを書く（8 なら、8・9・10・11番を IN1〜IN4 へ）
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
 const int EVERY = 10;              // 何ミリ秒ごとに送るか
+const int FAST = 800;              // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
+const int TURN = 360;              // A のとき、100 で何度まで回すか
 // 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
 // MPU-6050 と LSM6DSOX に対応。つなぐのは SDA・SCL・電源・GND
 // ------------------------------------------------
@@ -5228,6 +5232,84 @@ unsigned long lastWord = 0, nextSend = 0, lastLook = 0, lastTell = 0;
 char line[48];
 byte len = 0;
 byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
+
+// ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
+// 1秒に約7800回の合図（タイマー2）の中で、決めた時刻に1段ずつ進める。
+// センサを読んだり文字を送ったりしている間も、回り方は変わらない
+const int START = 300;             // 止まった所から、いきなり出してよい速さ（段／秒）
+const int RAMP = 15;               // それより上は、10ミリ秒ごとにこれだけ速くする
+const byte COIL[] = {1, 3, 2, 6, 4, 12, 8, 9};  // IN1〜IN4 に電気を流す順番（8段で1周）
+struct StepMotor {
+  volatile long at, to;            // いまの位置と、目あての位置（段）
+  volatile unsigned int add, part; // add：速さ。part がひとまわりするたびに1段進む
+  volatile signed char way;        // 進む向き
+  byte phase;
+  int now;                         // いまの速さ（段／秒）
+  unsigned long rest;              // 止まった時刻
+  bool live;                       // コイルに電気が流れているか
+};
+StepMotor st[NO];
+
+bool spins(int i) { return (KIND[i] | 32) == 'r'; }      // 回り続ける
+bool turns(int i) { return (KIND[i] | 32) == 'a'; }      // 角度を決める
+bool isStep(int i) { return spins(i) || turns(i); }
+
+void coils(int i, byte bits) {
+  for (byte k = 0; k < 4; k++) digitalWrite(OUT[i] + k, bits >> k & 1);
+}
+
+ISR(TIMER2_OVF_vect, ISR_NOBLOCK) {
+  for (byte i = 0; i < NO; i++) {
+    StepMotor &s = st[i];
+    if (!s.add) continue;
+    unsigned int was = s.part;
+    s.part += s.add;
+    if (s.part >= was) continue;
+    s.at += s.way;
+    s.phase = (s.phase + (KIND[i] < 'a' ? s.way : -s.way)) & 7;  // 小文字は逆回り
+    coils(i, COIL[s.phase]);
+    if (turns(i) && s.at == s.to && s.add <= START * 9L) s.add = 0;  // 速いときは止まりきれないので、行きすぎてから戻る
+  }
+}
+
+void plan(int i) {                 // 10ミリ秒ごとに、次の速さを決める
+  StepMotor &s = st[i];
+  int want = 0;
+  if (spins(i)) {
+    want = (long)FAST * power[i] / 100;
+    s.way = 1;
+  } else {
+    noInterrupts();
+    long left = s.to - s.at;
+    interrupts();
+    signed char way = left < 0 ? -1 : 1;
+    left = abs(left);
+    long brake = ((long)s.now * s.now - (long)START * START) / (200L * RAMP);
+    if (left == 0 && s.now <= START) s.now = 0;          // 着いた
+    else if (way != s.way && (s.now || millis() - s.rest < 50)) want = 0;  // 向きを変える前に、いちど止まる
+    else { s.way = way; want = left > brake ? FAST : START; }
+  }
+  if (want > s.now) s.now = min(want, max(s.now + RAMP, START));
+  else if (want < s.now) s.now = s.now - RAMP > START ? max(want, s.now - RAMP) : want;
+  unsigned int add = (unsigned long)s.now * 839 / 100;   // 65536 ÷ 7812.5 ≒ 8.39
+  noInterrupts();
+  s.add = add;
+  interrupts();
+  if (add) {
+    if (!s.live) { s.live = true; coils(i, COIL[s.phase]); }
+    s.rest = millis();
+  } else if (s.live && millis() - s.rest > 200) {        // 止まったら電気を切る（熱くなるのを防ぐ）
+    s.live = false;
+    coils(i, 0);
+  }
+}
+
+void beginStep() {                 // タイマー2を1秒に約7800回にする（3番と11番の強さの調節は、そのまま使える）
+  TCCR2A = _BV(WGM21) | _BV(WGM20);
+  TCCR2B = _BV(CS21);
+  TIMSK2 = _BV(TOIE2);
+}
+// ----------------------------------------------------------------
 
 void put(byte reg, byte value) {
   Wire.beginTransmission(addr);
@@ -5309,7 +5391,13 @@ void sendImu(bool first) {         // 加速度は 1000 で 1g、回転は 1秒�
 
 void drive(int i, int value) {
   power[i] = constrain(value, 0, 100);
-  if (KIND[i] == 'S') servo[i].write(map(power[i], 0, 100, 0, 180));
+  if (turns(i)) {
+    long to = 4096L * TURN / 360 * power[i] / 100;
+    noInterrupts();
+    st[i].to = to;
+    interrupts();
+  } else if (spins(i)) return;     // 速さは plan() が見る
+  else if (KIND[i] == 'S') servo[i].write(map(power[i], 0, 100, 0, 180));
   else analogWrite(OUT[i], map(power[i], 0, 100, 0, 255));
 }
 
@@ -5331,7 +5419,7 @@ void tell() {                      // 出力と値の種類をアプリに知ら
     Serial.print('o');
     Serial.print(i + 1);
     Serial.print('=');
-    Serial.print(KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
+    Serial.print(spins(i) ? F("stepper") : turns(i) ? F("stepangle") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : F("motor"));
   }
   Serial.println();
   if (BUTTON[0] < 0) return;
@@ -5349,6 +5437,12 @@ void setup() {
   Serial.begin(115200);
   for (int i = 0; i < NO; i++) {
     if (KIND[i] == 'S') servo[i].attach(OUT[i]);
+    else if (isStep(i)) {
+      for (byte k = 0; k < 4; k++) pinMode(OUT[i] + k, OUTPUT);
+      coils(i, COIL[0]);           // はじめに少しだけ電気を流し、中の磁石をそろえる
+      st[i].live = true;
+      beginStep();
+    }
     else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }
@@ -5360,6 +5454,7 @@ void setup() {
 #endif
   delay(100);
   findImu();
+  tell();
 }
 
 void loop() {
@@ -5374,9 +5469,15 @@ void loop() {
     }
   }
 
-  // 0.5秒たよりがなければ、モーターやLEDを止める（サーボは、いまの角度のまま）
+  static unsigned long lastPlan = 0;
+  if (millis() - lastPlan >= 10) {
+    lastPlan = millis();
+    for (int i = 0; i < NO; i++) if (isStep(i)) plan(i);
+  }
+
+  // 0.5秒たよりがなければ、モーターやLEDを止める（サーボと A は、最後に決めた角度のまま）
   if (millis() - lastWord > 500) {
-    for (int i = 0; i < NO; i++) if (power[i] && KIND[i] != 'S') drive(i, 0);
+    for (int i = 0; i < NO; i++) if (power[i] && KIND[i] != 'S' && !turns(i)) drive(i, 0);
   }
 
   if ((long)(millis() - nextSend) >= 0) {
@@ -6949,7 +7050,7 @@ class Device {
   }
   told(s) { // 機器から「# out o1=motor,o2=light」と届いたら、出力の種類を合わせる。手で選び直した出力（hand）は変えない
     const q0 = /^#\s*in\s+(.+)$/i.exec(s.trim()); if (q0) { for (const x of q0[1].split(/[,\s]+/)) { const q = /^([A-Za-z_]\w{0,11})[=:](button|value)$/i.exec(x); if (q && this.inKind.size < 16) this.inKind.set(q[1], q[2].toLowerCase() === 'button' ? 'btn' : 'num'); } return; } // 「# in a=button,s1=value」：値の種類
-    const m = /^#\s*out\s+(.+)$/i.exec(s.trim()); if (!m || !hasDev()) return; let n = 0; for (const x of m[1].split(/[,\s]+/)) { const q = /^([A-Za-z_]\w{0,11})[=:](\w+)$/.exec(x), k = q && { motor: 'motor', servo: 'servo', light: 'light', led: 'light', other: 'other' }[q[2].toLowerCase()]; if (!k) continue; const d = OUT_KIND[k]; let o = S.act.outs.find(y => y.n === q[1]); if (!o) { if (S.act.outs.length >= 6) continue; S.act.outs.push(o = { n: q[1] }); } else if (o.hand || o.kind === k) continue; Object.assign(o, { kind: k, rest: d.rest, lo: d.lo, hi: d.hi, told: true }); n++; }
+    const m = /^#\s*out\s+(.+)$/i.exec(s.trim()); if (!m || !hasDev()) return; let n = 0; for (const x of m[1].split(/[,\s]+/)) { const q = /^([A-Za-z_]\w{0,11})[=:](\w+)$/.exec(x), k = q && { motor: 'motor', servo: 'servo', light: 'light', led: 'light', stepper: 'stepper', stepangle: 'stepangle', other: 'other' }[q[2].toLowerCase()]; if (!k) continue; const d = OUT_KIND[k]; let o = S.act.outs.find(y => y.n === q[1]); if (!o) { if (S.act.outs.length >= 6) continue; S.act.outs.push(o = { n: q[1] }); } else if (o.hand || o.kind === k) continue; Object.assign(o, { kind: k, rest: d.rest, lo: d.lo, hi: d.hi, told: true }); n++; }
     if (n) { this.relist?.(); render(); }
   }
   beat(v, t, names) { // 1コマぶん
@@ -6987,7 +7088,7 @@ class Device {
   flash(n, ms = 900) { clearTimeout(this.ft); this.force = { [n]: 1 }; this.ft = setTimeout(() => this.force = null, ms); } // 1つの出力を、少しだけ動かしてみる
 }
 // 出力の種類：何もないとき（rest）、いちばん弱いとき（lo）、いちばん強いとき（hi）に送る値。0〜1（送るときは 0〜100）
-const OUT_KIND = { motor: { name: '振動モーター', rest: 0, lo: .3, hi: 1 }, servo: { name: 'サーボ', rest: 0, lo: 0, hi: 1 }, light: { name: 'LED・明かり', rest: 0, lo: .02, hi: 1 }, hue: { name: 'Philips Hueの電球', rest: 0, lo: .1, hi: 1 }, other: { name: 'そのほか', rest: 0, lo: 0, hi: 1 } };
+const OUT_KIND = { motor: { name: '振動モーター', rest: 0, lo: .3, hi: 1 }, servo: { name: 'サーボ', rest: 0, lo: 0, hi: 1 }, light: { name: 'LED・明かり', rest: 0, lo: .02, hi: 1 }, hue: { name: 'Philips Hueの電球', short: 'Hueの電球', rest: 0, lo: .1, hi: 1 }, stepper: { name: 'ステッピングモーター', short: 'ステッピング', rest: 0, lo: .1, hi: 1 }, stepangle: { name: 'ステッピング（角度）', short: 'ステッピング角度', rest: 0, lo: 0, hi: 1 }, other: { name: 'そのほか', rest: 0, lo: 0, hi: 1 } };
 const outDef = k => S.act.outs.find(o => o.n === k), isLamp = k => /^(light|hue)$/.test(outDef(k)?.kind); // 明かりは、センサに響かない
 /* ---------- 記録を小さくまとめて、作品と一緒に保存する ---------- */
 /* ---------- カードと出力。1枚のカードから、いくつでも同時に動かせる ---------- */
@@ -7370,8 +7471,8 @@ function extMats(c, c2, p, upd, test) {
   if (c.many) { c2.classList.add('has-set'); const box = el('div', { className: 'pairs' }, ...(c.set || []).map(x => { const m = mat(x.pic), s = mat(x.snd), b = el('button', { className: 'pair', title: [m?.name, s?.name].filter(Boolean).join('・') || '空の組' }, m ? el('img', { src: m.thumb, alt: '' }) : el('img', { src: s?.thumb || '', alt: '' }), m && s ? icon('ear') : null); b.setAttribute('aria-label', b.title + 'の組を変える'); b.onclick = () => pairDialog(c, x); return b; }), (c.set?.length || 0) < 12 ? el('button', { className: 'pair plus', textContent: '＋', title: '組を増やす', onclick: () => { const x = { id: uid(), pic: null, snd: null }; (c.set ||= []).push(x); pairDialog(c, x); } }) : null); c2.querySelectorAll('.tile').forEach(n => n.remove()); c2.prepend(el('p', { className: 'setnote', textContent: `${c.set?.length || 0}組から、反応のたびに1組` }), box, (() => { const k = el('input', { type: 'checkbox', checked: cutOf(c) }); k.onchange = () => { c.cut = k.checked; }; return el('label', { className: 'follow cut', title: '入れると、反応するたびに、途中でも次の組に進みます。外すと、いまの組が終わってから進みます' }, k, el('span', { textContent: '途中でも次の組へ' })); })()); c2.querySelectorAll('.max').forEach(n => { n.classList.remove('off'); n.querySelector('input').disabled = false; }); }
   const lap = el('input', { type: 'checkbox', checked: lapOf(c) }); lap.onchange = () => { c.lap = lap.checked; }; if (c.many ? c.set?.some(x => x.snd) : c.snd) c2.querySelector('.ga').before(el('label', { className: 'follow cut', title: '入れると、続けて反応したとき、前の音を止めずに重ねて鳴らします（同時に12まで）。外すと、前の音を止めて、頭から鳴らし直します' }, lap, el('span', { textContent: '連打の音を重ねる' })));
   const rows = S.act.outs.map(o => { // 出力1つに1行。オンの行にだけ、強さのつまみが出る
-    const q = outsOf(c)[o.n] || { on: false, max: 1 }, f = el('input', { type: 'checkbox', checked: !!q.on }), name = OUT_KIND[o.kind]?.name || '出力', r = el('input', { type: 'range', min: 0, max: 1, step: .05, value: q.max ?? 1 }), v = el('b', { textContent: Math.round((q.max ?? 1) * 100) + '%' }); f.setAttribute('aria-label', `${name} ${o.n} を動かす`); r.setAttribute('aria-label', `${name} ${o.n} の最大の強さ`);
-    f.onchange = () => { setOut(c, o.n, { on: f.checked }); upd(); if (f.checked) setTimeout(test); }; r.oninput = () => { setOut(c, o.n, { max: +r.value }); v.textContent = Math.round(r.value * 100) + '%'; }; r.onchange = test; return el('div', { className: 'outline' + (q.on ? '' : ' off') }, el('label', { className: 'follow', title: 'チェックを入れた出力を、動き方に合わせて、いっしょに動かします' }, f, el('span', {}, name.replace('Philips ', '') + ' ', el('small', { textContent: o.n }))), ...(q.on ? [v, r, o.kind === 'hue' ? tintRow(c, upd, test) : null] : []));
+    const q = outsOf(c)[o.n] || { on: false, max: 1 }, f = el('input', { type: 'checkbox', checked: !!q.on }), KD = OUT_KIND[o.kind], name = KD?.short || KD?.name || '出力', r = el('input', { type: 'range', min: 0, max: 1, step: .05, value: q.max ?? 1 }), v = el('b', { textContent: Math.round((q.max ?? 1) * 100) + '%' }); f.setAttribute('aria-label', `${name} ${o.n} を動かす`); r.setAttribute('aria-label', `${name} ${o.n} の最大の強さ`);
+    f.onchange = () => { setOut(c, o.n, { on: f.checked }); upd(); if (f.checked) setTimeout(test); }; r.oninput = () => { setOut(c, o.n, { max: +r.value }); v.textContent = Math.round(r.value * 100) + '%'; }; r.onchange = test; return el('div', { className: 'outline' + (q.on ? '' : ' off') }, el('label', { className: 'follow', title: 'チェックを入れた出力を、動き方に合わせて、いっしょに動かします' }, f, el('span', {}, name + ' ', el('small', { textContent: o.n }))), ...(q.on ? [v, r, o.kind === 'hue' ? tintRow(c, upd, test) : null] : []));
   });
   c2.querySelector('.ga').before(sw, el('div', { className: 'outbox' }, ...rows));
 }
