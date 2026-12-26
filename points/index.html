@@ -8167,7 +8167,7 @@ const ownCR = (o, L) => o.len && L > 3 ? 8000 : 22050; // くり返しの揺れ�
 const ownHeld = (ctx, buf, own, speed) => { const len = Math.ceil((ownLen(own, speed) + .26) * 2 ** (11 / 12) + .2); return keep(buf, 'own' + len, () => sustain(ctx, buf, len)); }; // 短い音を、長いエフェクトの終わりまで続くようにする
 const ownBank = new WeakMap(), OWN_KEEP = 10, ownDrive = d => Math.round(d * 8) / 8; // 強さによる高さの幅は8段階にそろえ、作っておく数を抑える
 function ownBase(ctx, buf, own, speed, drive) {
-  const key = [speed, drive, own.loop, own.wide, own.wave, own.pts, own.widePts, own.len].join(); let m = ownBank.get(buf); if (!m) ownBank.set(buf, m = new Map()); let v = m.get(key); if (v) { m.delete(key); m.set(key, v); return v; } while (m.size >= OWN_KEEP || m.size && [...m.values()].reduce((s, q) => s + q.b.duration, 0) > 300) m.delete(m.keys().next().value); // 長い音は場所をとるので、合わせて5分ぶんまで m.set(key, v = ownStretch(ctx, buf, own, speed, drive)); return v;
+  const key = [speed, drive, own.loop, own.wide, own.wave, own.pts, own.widePts, own.len].join(); let m = ownBank.get(buf); if (!m) ownBank.set(buf, m = new Map()); let v = m.get(key); if (v) { m.delete(key); m.set(key, v); return v; } while (m.size >= OWN_KEEP || m.size && [...m.values()].reduce((s, q) => s + q.b.duration, 0) > 300) m.delete(m.keys().next().value); /* 長い音は場所をとるので、合わせて5分ぶんまで */ m.set(key, v = ownStretch(ctx, buf, own, speed, drive)); return v;
 }
 const ownReady = (buf, own, speed, drive) => !!ownBank.get(buf)?.has([speed, drive, own.loop, own.wide, own.wave, own.pts, own.widePts, own.len].join());
 function ownStretch(ctx, buf, own, speed, drive) { // {b, loopStart, loopEnd}
