@@ -3607,7 +3607,7 @@ const WIRING = (() => {
   const draw = (h, name, ...k) => `<svg viewBox="0 0 900 ${h}" role="img" aria-label="${name}" font-family="inherit">${k.join('')}</svg>`;
   const supply = (x, y, plus, minus) => box(x, y, 210, 88, '#fff') + T(x + 105, y + 52, '5Vの電源', 18) + T(x + 105, y + 74, '1A以上のものを', 13, 'middle', 500) + T(plus, y + 22, '＋', 18) + T(minus, y + 22, '−', 18);
   const stepper = n => draw(500, 'ステッピングモーターのつなぎ方',
-    ...[0, 1, 2, 3].map(k => wire(`M230 ${90 + k * 46}H400`, [BLUE, RED, '#e0a800', ORG][k])), wire('M230 290H300V340H420V322'), wire('M420 340V440H440'), wire('M480 322V392H700V402', RED), wire('M440 440H588'), ...[0, 1, 2, 3, 4].map(k => wire(`M590 ${110 + k * 32}H680`, [ORG, '#e0a800', '#f06595', BLUE, RED][k])),
+    ...[0, 1, 2, 3].map(k => wire(`M230 ${90 + k * 46}H400`, [BLUE, GREEN, '#e0a800', ORG][k])), wire('M230 290H300V340H420V322'), wire('M420 340V440H440'), wire('M480 322V392H700V402', RED), wire('M440 440H588'), ...[0, 1, 2, 3, 4].map(k => wire(`M590 ${110 + k * 32}H680`, [ORG, '#e0a800', '#f06595', BLUE, RED][k])),
     box(40, 50, 190, 290, PALE, 'Arduino', 'Uno'), box(400, 50, 190, 272, '#fff', 'ULN2003', 'の基板'), box(680, 92, 180, 160, PINK, '28BYJ-48', '線の先の差し込みを', 'そのまま挿す'), supply(590, 402, 700, 612), knot(420, 340),
     ...[0, 1, 2, 3].map(k => pin(230, 90 + k * 46, n + k) + pin(400, 90 + k * 46, 'IN' + (k + 1), 'r')), pin(230, 290, 'GND'), T(420, 312, '−', 20), T(480, 312, '＋', 20));
   const servo = p => draw(430, 'サーボのつなぎ方', wire('M230 110H600', ORG), wire('M600 170H540V322', RED), wire('M600 230H452V290H230'), wire('M452 290V322'),
