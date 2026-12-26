@@ -5,6 +5,9 @@ Object.assign(Device.prototype, {
   phoned(s) { // つながったら「機器」のモードにし、切れたら、さわったままの値が残らないように離したことにする
     if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s === 'on' || s === 'off') render();
   },
+  full(k) { // 値が16個を超えたら、あとからつないだボードの値が入るように、スマホの「回転」を外す
+    if (!this.handy || PHONE_CH.test(k) || !this.phone.want.turn) return; this.phone.choose({ turn: false }); setTimeout(() => this.forget(c => /^pg[xyz]$/.test(c)), 400); say('値は16個までなので、スマホの「回転」を外しました');
+  },
   forget(f) { for (const m of [this.chans, this.inKind]) for (const k of [...m.keys()]) if (f(k)) m.delete(k); this.grid.clear(); }, // 来なくなった値の名前を、一覧から外す
 });
 Object.defineProperties(Device.prototype, { wired: { get() { return this.usb.state !== 'off'; } }, handy: { get() { return this.phone.state === 'on' || this.phone.state === 'lost'; } } }); // wired：USBの機器　handy：スマホ

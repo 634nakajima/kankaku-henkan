@@ -1529,7 +1529,7 @@ class Device {
   }
   hear(pairs, t) { // 1行ぶん
     if (!pairs.length || !hasDev()) return; if (!this.alive) this.wake = true; this.lineAt = performance.now(); if (t === undefined) t = this.stamp(this.lineAt / 1000);
-    for (const [k, v] of pairs) { let c = this.chans.get(k); if (!c) { if (this.chans.size >= 16) continue; this.chans.set(k, c = { v, hist: [], lo: v, hi: v, n0: 0, n1: 0 }); this.view?.(); } c.v = v; if (v % 1) c.frac = true; if (v === 0) c.n0++; else if (v === 1) c.n1++; else if (!c.other) { c.other = true; this.odd(k); } } this.grid.push(pairs, t); if (this.wake) { this.wake = false; this.view?.(); }
+    for (const [k, v] of pairs) { let c = this.chans.get(k); if (!c) { if (this.chans.size >= 16) { this.full(k); continue; } this.chans.set(k, c = { v, hist: [], lo: v, hi: v, n0: 0, n1: 0 }); this.view?.(); } c.v = v; if (v % 1) c.frac = true; if (v === 0) c.n0++; else if (v === 1) c.n1++; else if (!c.other) { c.other = true; this.odd(k); } } this.grid.push(pairs, t); if (this.wake) { this.wake = false; this.view?.(); }
   }
   odd(ch) { // ボタンだと思っていた値に、0と1以外が届いた
     if (S.teaching || !S.trigs.some(t => t.how === 'line' && t.line?.ch === ch && lineLost(t.line) && t.line.src === this.mode)) return; say(`「${ch}」に、0と1以外の値が届きました。ボタンではないので、線を決め直してください。`, true); render();
@@ -1744,6 +1744,9 @@ Object.assign(Device.prototype, {
   addPhone() { this.phone = new PhoneLink({ line: (s, t) => s[0] === '#' ? this.told(s) : this.hear(readLine(s), t), change: s => this.phoned(s) }); },
   phoned(s) { // つながったら「機器」のモードにし、切れたら、さわったままの値が残らないように離したことにする
     if (s === 'on') this.use('usb'); else if (s === 'lost' || s === 'off') { const L = [...this.chans.keys()].filter(k => /^p[tnxyv]$/.test(k)); if (L.length) this.hear(L.map(k => [k, 0])); } if (s === 'off') { this.forget(k => PHONE_CH.test(k)); if (this.usb.state === 'off') this.use('try'); } this.changed(); if (s === 'on' || s === 'off') render();
+  },
+  full(k) { // 値が16個を超えたら、あとからつないだボードの値が入るように、スマホの「回転」を外す
+    if (!this.handy || PHONE_CH.test(k) || !this.phone.want.turn) return; this.phone.choose({ turn: false }); setTimeout(() => this.forget(c => /^pg[xyz]$/.test(c)), 400); say('値は16個までなので、スマホの「回転」を外しました');
   },
   forget(f) { for (const m of [this.chans, this.inKind]) for (const k of [...m.keys()]) if (f(k)) m.delete(k); this.grid.clear(); }, // 来なくなった値の名前を、一覧から外す
 });

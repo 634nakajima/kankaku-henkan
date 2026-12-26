@@ -7,6 +7,7 @@ E={'src/link.js':[
  ("setInterval(() => this.imitate(), 10);","this.addPhone(); setInterval(() => this.imitate(), 10);"),
  ("this.usb.state === 'on' && performance.now() - this.lineAt < QUIET_MS","(this.usb.state === 'on' || this.phone.state === 'on') && performance.now() - this.lineAt < QUIET_MS"),
  ("const s = this.usb.state; if (this.via && s === 'lost')","const s = this.usb.state, p = this.phone.state, name = this.via ? this.via.name : '機器'; if (p === 'lost') return ['スマホが切れました', 'スマホの画面が消えていたら、つけてください。自動でつながり直します。']; if (p === 'on' && s === 'lost') return [name + 'が切れました', 'スマホからは値が届いています。']; if (p === 'on' && this.alive) return s === 'on' ? ['つながっています', name + 'とスマホから値が届いています。'] : ['スマホとつながっています', 'スマホから値が届いています。']; if (this.via && s === 'lost')"),
+ ("if (this.chans.size >= 16) continue;","if (this.chans.size >= 16) { this.full(k); continue; }"),
  ("changed() { if (this.usb.state !== 'on') this.off();","changed() { if (this.usb.state !== 'on' && this.phone.state !== 'on') this.off();")],
 'src/ext.js':[
  ("name: 'センサと機器（micro:bit・Arduino）'","name: 'センサと機器（スマホ・micro:bit・Arduino）'"),
