@@ -8,7 +8,7 @@ def mod(m):
     s=R(f'{V}/{m}.js'); s=fast(s) if m=='cpu/instruction' else lazy(s) if m=='peripherals/timer' else s; return f'M[{json.dumps(m)}]=function(exports,require){{{s}\n}};'
 avr='/* avr8js 0.21.1  MIT License  Copyright (c) 2019-2025 Uri Shaked  https://github.com/wokwi/avr8js */\nconst AVR=(()=>{const M={},C={},go=(from,p)=>{const a=from.split("/").slice(0,-1);for(const x of p.split("/"))x===".."?a.pop():x!=="."&&a.push(x);const k=a.join("/").replace(/\\.js$/,"");if(!C[k]){C[k]={};if(!M[k])throw Error(k);M[k](C[k],q=>go(k,q))}return C[k]};'+'\n'.join(mod(m) for m in mods)+'const o={};for(const k in M)Object.assign(o,go("",k));return o})();'
 work='"use strict";\n'+avr+'\n'+'\n'.join(R(f'{H}/{f}.js') for f in ('parts','board','worker'))
-js='\n'.join(f'/* ===== {f}.js ===== */\n'+R(f'{H}/{f}.js') for f in ('image','port','look','wiring','ui','app')); html=R(f'{H}/index.html'); css=R(f'{H}/style.css'); prog=R(f'{H}/../fw/programs.json')
+js='\n'.join(f'/* ===== {f}.js ===== */\n'+R(f'{H}/{f}.js') for f in ('image','port','look','wiring','ui','inside')); html=R(f'{H}/index.html'); css=R(f'{H}/style.css'); prog=R(f'{H}/../fw/programs.json')
 text=html+js+css+prog; need=''.join(sorted({c for c in text if ord(c)>0x7f}|{chr(i) for i in range(32,127)})); cache=f'{H}/font.css'
 if not(os.path.exists(cache) and set(need)<=set(R(cache).split('\n',1)[0])):
     o=''
