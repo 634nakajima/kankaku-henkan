@@ -5948,7 +5948,8 @@ class Player {
     this.kicks.push({ t, h }); if (this.kicks.length > 5) this.kicks.shift(); this.offAt = t; const lap = !!this.env.lap?.(this.c); this.hits = lap ? [...this.hits.slice(-(LAPS - 1)), { t, h, snd: this.sndId }] : [];
     const a = this.env.sound(this.sndId); if (this.again && this.run && !this.run.done) this.run.end = Math.max(this.run.end, t + clamp(a?.duration || 1, 1, 12)); if (!a) return; // 組の途中で鳴らし直したら、その音が終わるまで次の組へ進まない
     this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= (lap ? LAPS : 3)) this.voices.shift().kill(t);
-    if (isNew(this.c.move) && !lap) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon') this.voices.forEach(v => v.off(t)); // 追加の動き方は、鳴らし直すたびに頭から
+    const once = this.c.move === 'none' || ownOnce(this.c); if (isNew(this.c.move) && !lap) this.voices.forEach(v => v.kill(t)); else if (this.c.move !== 'poyon' && !(lap && once)) this.voices.forEach(v => v.off(t)); // 重ねるとき：続く音の動き方は、前の音を余韻にして次を出す
+    // 追加の動き方は、鳴らし直すたびに頭から
     const near = this.hits.filter(k => t - k.t < clamp(this.env.sound(k.snd)?.duration || 0, .1, 2.5)).length, to = lap ? Math.max(1, near) ** -.25 : 1; if (this.lapG?.context !== this.env.ctx) { this.lapG = this.env.ctx.createGain(); this.lapG.connect(this.bus); } this.lapG.gain.setTargetAtTime(to, t, .02); // 重なった数だけ、全体をほどよく下げる
     const v = playMove(this.env.ctx, this.lapG, this.env.room, a, this.c.move, t, { power: this.c.power, speed: this.c.speed, hit: h, again: this.again, own: this.c.own }); v.until = t + (this.c.move === 'none' ? a.duration + .1 : 30); this.voices.push(v); this.env.onPlay && this.env.onPlay();
   }
