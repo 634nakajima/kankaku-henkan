@@ -1,13 +1,21 @@
 // ひとりで動く：センサの値がしきい値をこえるか、ボタンを押したら、同じ番号の出力を動かす（アプリもパソコンもいらない）
 #include <Servo.h>
 
+// NeoPixel（WS2812 など）を使うときは、次の行の頭の // を消す。
+// 先に、Arduino IDE の「ライブラリを管理」で Adafruit NeoPixel を入れておく
+//#define NEOPIXEL
+#ifdef NEOPIXEL
+#include <Adafruit_NeoPixel.h>
+#endif
+
 // ---- ここを、つなぐ物に合わせて書きかえる ----
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン
 const int NS = sizeof(SENSOR) / sizeof(SENSOR[0]);
 const int BUTTON[] = {-1};         // ボタンをつなぐピン。使わないときは -1。ボタンは、ピンと GND の間に入れる
 const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン（～の印のピン）
-const char KIND[] = {'P', 'L'};    // P＝強さ（モーター、ペルチェなど）、D＝入/切（リレーなど）、L＝LEDや明かり、S＝サーボ
+const char KIND[] = {'P', 'L'};    // P＝強さ（モーター、ペルチェなど）、D＝入/切（リレーなど）、L＝LEDや明かり、
+                                   // S＝サーボ、N＝NeoPixel（1本だけ）
 // ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
 // ピンは続いた4本を使い、OUT には最初の番号だけを書く（8 なら、8・9・10・11番を IN1〜IN4 へ）
 const int NO = sizeof(OUT) / sizeof(OUT[0]);
@@ -16,12 +24,16 @@ const int BACK = 40;               // しきい値よりこれだけ下がった
 const int STRONG = 100;            // 動かすときの強さ（0〜100）
 const int FAST = 800;              // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const int TURN = 360;              // A のとき、100 で何度まで回すか
+const int PIXELS = 16;             // NeoPixel の粒の数
 // ------------------------------------------------
 
 Servo servo[NO];
 int power[NO];
 bool on[NO], over[NO], push[NO];
 unsigned long nextSend = 0;
+#ifdef NEOPIXEL
+Adafruit_NeoPixel strip(PIXELS, 6, NEO_GRB + NEO_KHZ800);
+#endif
 
 // ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
 // 1秒に約7800回の合図（タイマー2）の中で、決めた時刻に1段ずつ進める。
@@ -110,6 +122,12 @@ void drive(int i, int value) {
     interrupts();
   } else if (spins(i)) return;     // 速さは plan() が見る
   else if (KIND[i] == 'S') servo[i].write(map(value, 0, 100, 0, 180));
+#ifdef NEOPIXEL
+  else if (KIND[i] == 'N') {       // 全部の粒をオレンジ色に光らせる（赤 255、緑 90、青 0 がいちばん強いとき）
+    strip.fill(strip.Color(255L * value / 100, 90L * value / 100, 0));
+    strip.show();
+  }
+#endif
   else if (KIND[i] == 'D') digitalWrite(OUT[i], value >= 50);     // 50以上で入
   else analogWrite(OUT[i], map(value, 0, 100, 0, 255));
 }
@@ -125,6 +143,9 @@ void setup() {
       st[i].live = true;
       beginStep();
     }
+#ifdef NEOPIXEL
+    else if (KIND[i] == 'N') { strip.setPin(OUT[i]); strip.begin(); }
+#endif
     else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }

@@ -2,8 +2,16 @@
 // いくつものセンサの値を1行にまとめて送り、届いた数で出力を動かす
 //   送る      s1:523,s2:410,ax:-12,ay:30,az:998,gx:1,gy:0,gz:-2
 //   受けとる  o1:0〜100、o2:0〜100
+//             c3:ff8800（NeoPixel の色。明るさもこの中に入っている）
 #include <Wire.h>
 #include <Servo.h>
+
+// NeoPixel（WS2812 など）を使うときは、次の行の頭の // を消す。
+// 先に、Arduino IDE の「ライブラリを管理」で Adafruit NeoPixel を入れておく
+//#define NEOPIXEL
+#ifdef NEOPIXEL
+#include <Adafruit_NeoPixel.h>
+#endif
 
 // ---- ここを、つなぐ物に合わせて書きかえる ----
 const int SENSOR[] = {A0, A1};     // センサをつなぐピン。使わないピンは消す
@@ -12,7 +20,7 @@ const int BUTTON[] = {-1};         // ボタンをつなぐピン。b1、b2… �
 const int NB = sizeof(BUTTON) / sizeof(BUTTON[0]);
 const int OUT[] = {5, 6};          // 出力のピン。o1、o2… の順（～の印のピン）
 const char KIND[] = {'P', 'L'};    // P＝強さ（振動モーター、DCモーター、ペルチェなど）、D＝入/切（リレー、SSRなど）、
-                                   // L＝LEDや明かり、S＝サーボ。前の版の M は P と同じ
+                                   // L＝LEDや明かり、S＝サーボ、N＝NeoPixel（1本だけ）。前の版の M は P と同じ
 // モーターやリレーは、ピンに直接つながず、ドライバと別の電源を通す
 // ステッピングモーターは、R＝回り続ける速さ、A＝角度。逆に回すときは小文字の r、a にする。
 // ピンは続いた4本を使い、OUT には最初の番号だけを書く（8 なら、8・9・10・11番を IN1〜IN4 へ）
@@ -20,6 +28,8 @@ const int NO = sizeof(OUT) / sizeof(OUT[0]);
 const int EVERY = 10;              // 何ミリ秒ごとに送るか
 const int FAST = 800;              // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const int TURN = 360;              // A のとき、100 で何度まで回すか
+const int PIXELS = 16;             // NeoPixel の粒の数。60 までがおすすめ
+const int AMPS = 400;              // NeoPixel に使ってよい電流（mA）。超えそうなときは暗くする。別の電源なら、その電源に合わせる
 // 動きのセンサ（IMU）は、つながっていれば自動で見つけて使う。
 // MPU-6050 と LSM6DSOX に対応。つなぐのは SDA・SCL・電源・GND
 // ------------------------------------------------
@@ -27,9 +37,50 @@ const int TURN = 360;              // A のとき、100 で何度まで回すか
 Servo servo[NO];
 int power[NO];
 unsigned long lastWord = 0, nextSend = 0, lastLook = 0, lastTell = 0;
-char line[48];
+char line[96];
 byte len = 0;
 byte imu = 0, addr = 0;            // imu：0 なし　1 MPU-6050　2 LSM6DSOX
+
+#ifdef NEOPIXEL
+// ---- NeoPixel ----
+// 色を送る間（1粒に0.03ミリ秒）は、ほかの仕事が全部止まる。文字の取りこぼしとサーボの震えを防ぐため、
+// 1行を読み終わって次の行が来る前で、サーボの合図も出ていない時を選んで送る
+Adafruit_NeoPixel strip(PIXELS, 6, NEO_GRB + NEO_KHZ800);
+unsigned long tint = 0xFFFFFF;     // いまの色
+bool stale = false;                // まだ送っていない色があるか
+unsigned long since = 0;
+
+void paint(int value) {            // value％ぶんの粒を、いまの色で光らせる
+  long lit = 256L * PIXELS * value / 100;
+  unsigned long r = tint >> 16 & 255, g = tint >> 8 & 255, b = tint & 255;
+  unsigned long need = (r + g + b) * 20 * ((lit + 255) / 256) / 255;  // 1粒の1色で約20mA
+  unsigned long room = max(AMPS - PIXELS, 0);                         // 消えていても、1粒に約1mA使う
+  unsigned long k = need > room ? 256UL * room / need : 256;
+  for (int i = 0; i < PIXELS; i++) {
+    unsigned long q = constrain(lit - 256L * i, 0, 256) * k >> 8;  // 端の粒は、途中の明るさにする
+    strip.setPixelColor(i, r * q >> 8, g * q >> 8, b * q >> 8);
+  }
+  if (!stale) since = millis();
+  stale = true;
+}
+
+void showWhenCalm() {
+  if (!stale || Serial.available() || len) return;
+#ifdef __AVR_ATmega328P__
+  bool any = false;
+  for (int i = 0; i < NO; i++) if (KIND[i] == 'S') { any = true; if (digitalRead(OUT[i]) && millis() - since < 40) return; }
+  if (any) {
+    noInterrupts();
+    unsigned int left = OCR1A - TCNT1;  // サーボの次の合図までの時間（0.5マイクロ秒きざみ）
+    interrupts();
+    if (left < PIXELS * 60L + 800 && millis() - since < 40) return;
+  }
+#endif
+  strip.show();
+  stale = false;
+}
+#endif
+// ----------------------------------------------------------------
 
 // ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
 // 1秒に約7800回の合図（タイマー2）の中で、決めた時刻に1段ずつ進める。
@@ -196,12 +247,24 @@ void drive(int i, int value) {
     interrupts();
   } else if (spins(i)) return;     // 速さは plan() が見る
   else if (KIND[i] == 'S') servo[i].write(map(power[i], 0, 100, 0, 180));
+#ifdef NEOPIXEL
+  else if (KIND[i] == 'N') paint(power[i]);
+#endif
   else if (KIND[i] == 'D') digitalWrite(OUT[i], power[i] >= 50 ? HIGH : LOW);
   else analogWrite(OUT[i], map(power[i], 0, 100, 0, 255));
 }
 
-void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
+void obey() {                      // 「o1:63」や「o1:63,o2:0」「c3:ff8800,o3:100」を読む
+#ifdef NEOPIXEL
+  int dyed = -1;
+#endif
   for (char *p = strtok(line, ","); p; p = strtok(NULL, ",")) {
+#ifdef NEOPIXEL
+    if (p[0] == 'c' && p[2] == ':') {
+      tint = strtoul(p + 3, NULL, 16);
+      dyed = p[1] - '1';
+    }
+#endif
     if (p[0] != 'o' || p[2] != ':') continue;
     int i = p[1] - '1';
     if (i >= 0 && i < NO) {
@@ -209,6 +272,9 @@ void obey() {                      // 「o1:63」や「o1:63,o2:0」を読む
       lastWord = millis();
     }
   }
+#ifdef NEOPIXEL
+  if (dyed >= 0 && dyed < NO && KIND[dyed] == 'N') paint(power[dyed]);
+#endif
 }
 
 void tell() {                      // 出力と値の種類をアプリに知らせる「# out o1=pwm,o2=light」「# in b1=button」
@@ -218,7 +284,7 @@ void tell() {                      // 出力と値の種類をアプリに知ら
     Serial.print('o');
     Serial.print(i + 1);
     Serial.print('=');
-    Serial.print(spins(i) ? F("stepper") : turns(i) ? F("stepangle") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : KIND[i] == 'D' ? F("switch") : F("pwm"));
+    Serial.print(spins(i) ? F("stepper") : turns(i) ? F("stepangle") : KIND[i] == 'S' ? F("servo") : KIND[i] == 'L' ? F("light") : KIND[i] == 'D' ? F("switch") : KIND[i] == 'N' ? F("neopixel") : F("pwm"));
   }
   Serial.println();
   if (BUTTON[0] < 0) return;
@@ -242,6 +308,9 @@ void setup() {
       st[i].live = true;
       beginStep();
     }
+#ifdef NEOPIXEL
+    else if (KIND[i] == 'N') { strip.setPin(OUT[i]); strip.begin(); }
+#endif
     else pinMode(OUT[i], OUTPUT);
     drive(i, 0);
   }
@@ -267,6 +336,9 @@ void loop() {
       line[len++] = c;
     }
   }
+#ifdef NEOPIXEL
+  showWhenCalm();
+#endif
 
   static unsigned long lastPlan = 0;
   if (millis() - lastPlan >= 10) {

@@ -70,3 +70,12 @@ class Stepper {
   }
 }
 const STEP_K = 120000, STEP_D = 110, STEP_F = 3000, PHASE = { 1: 0, 3: 1, 2: 2, 6: 3, 4: 4, 12: 5, 8: 6, 9: 7 };
+// NeoPixel（WS2812B）のテープ。1本の線に来る合図の長さを、CPUの時計（1/16マイクロ秒）で測って読む
+// 高い時間が約0.56マイクロ秒より長ければ1、短ければ0。緑・赤・青の順の24個で1粒ぶん。50マイクロ秒とぎれると、受けとった色がいっせいに出る
+class Strip {
+  constructor() { this.now = new Uint32Array(144); this.off(); }
+  off() { this.now.fill(0); this.buf = []; this.bits = this.acc = 0; this.up = -1; this.last = 0; this.shows = 0; }
+  edge(t, hi) { if (hi) { this.run(t); this.up = t; return; } if (this.up < 0) return; this.acc = this.acc << 1 | (t - this.up >= 9 ? 1 : 0); this.up = -1; this.last = t; if (++this.bits === 24) { const c = this.acc & 0xffffff; this.buf.push((c >> 8 & 255) << 16 | c >> 16 << 8 | c & 255); this.bits = this.acc = 0; } }
+  run(t) { if (t - this.last < 800 || this.up >= 0) return; if (this.buf.length) { this.now.set(this.buf.slice(0, 144)); this.shows++; this.buf = []; } this.bits = this.acc = 0; }
+  look(n) { let mA = n, lit = 0; const c = Array.from(this.now.subarray(0, n)); for (const x of c) { mA += ((x >> 16) + (x >> 8 & 255) + (x & 255)) / 255 * 20; if (x) lit++; } return { c, lit, mA, shows: this.shows }; } // 1粒の1色で約20mA、消えていても約1mA（部品の資料の目安）
+}

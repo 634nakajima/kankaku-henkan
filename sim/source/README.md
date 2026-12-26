@@ -6,7 +6,7 @@
 
 ## スケッチの組み立て直し
 
-Ubuntu 24.04 の `gcc-avr`、`avr-libc`、`arduino-core-avr` と、[Servo](https://github.com/arduino-libraries/Servo) 1.3.0 を使います。`SERVO=…/Servo/src python3 fw/make.py` で `fw/programs.json` ができます（`~/sim/fw` に置いた場合の場所で書いてあります）。
+Ubuntu 24.04 の `gcc-avr`、`avr-libc`、`arduino-core-avr` と、[Servo](https://github.com/arduino-libraries/Servo) 1.3.0、[Adafruit NeoPixel](https://github.com/adafruit/Adafruit_NeoPixel) 1.15.1 を使います。`SERVO=…/Servo/src PIXEL=…/Adafruit_NeoPixel python3 fw/make.py` で `fw/programs.json` ができます（`~/sim/fw` に置いた場合の場所で書いてあります）。
 
 画面でピンや数を変えたときは、スケッチの「つなぐ物に合わせて書きかえる」の表にあたる数字だけを、機械語の中で書きかえます。そのために、表だけを変数にして組み立てています。同じ設定で元のスケッチをそのまま組み立てたものと、同じ動きになることを `test/same.js` で確かめています。
 
