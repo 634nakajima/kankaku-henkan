@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（点で決めるエフェクト 試作1）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（点で決めるエフェクト 試作2）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -134,6 +134,18 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 .conds{border-top:2px dashed rgba(29,26,38,.35);padding-top:8px;display:grid;gap:6px}.condall{font-size:12px;font-weight:700;line-height:1.4;padding:0 4px}.cond{display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:start}.cond+.cond{border-top:1.500px solid rgba(29,26,38,.14);padding-top:6px}.condbtn{display:flex;gap:8px;align-items:center;text-align:left;border-radius:12px;padding:3px 4px;min-height:42px}.condbtn:hover{background:#fff3c0}.condbtn>span:last-child{display:grid;line-height:1.3}.condbtn b{font-size:15px;font-weight:900;overflow-wrap:anywhere}.condbtn small{font-size:12px;overflow-wrap:anywhere}.condface{width:36px;height:30px;border-radius:9px;overflow:hidden;display:grid;place-content:center;background:#fff;border:2px solid var(--ink);flex:none}.condface img{width:36px;height:30px;object-fit:cover;transform:scaleX(-1)}.condface .i{width:19px;height:19px}
 .condoff{width:28px;height:36px;display:grid;place-content:center;border-radius:10px}.condoff:hover{background:#fff3c0}.condoff .i{width:15px;height:15px;stroke-width:2.500}.condnow{grid-column:1/-1;font-size:12px;line-height:1.35;padding:1px 8px;border-radius:9px;justify-self:start;margin-left:44px;background:#eee}.cond.met .condnow{background:var(--ink);color:#fff}.cond.met .condface{background:var(--y)}.cond.bad .condnow{background:none;color:#b3123c;font-weight:700;padding:1px 0}.cond.halt .condnow{outline:2.500px solid var(--ink)}.off .condnow{visibility:hidden}.addcond{min-height:32px;font-size:13px}.cond .link{grid-column:1/-1;min-height:32px;font-size:13px}
 .conddlg .tile b{font-size:15px;font-weight:900;overflow-wrap:anywhere}.conddlg .tile small{font-size:12px;line-height:1.35;white-space:normal;overflow:visible}
+/* たたむ */
+#cards{overflow-anchor:none}.c1{position:relative}.foldb{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:50%;display:grid;place-content:center}.foldb:hover{background:#fff3c0}.c1.on .foldb:hover{background:#fff}.foldb .i{width:20px;height:20px;stroke-width:3}.fold .foldb .i{transform:rotate(180deg)}.card.off .cell>.foldb{opacity:1}
+.heads{position:relative}#foldall{position:absolute;right:4px;top:10px;min-height:36px}#exts[hidden]{display:none}.slim .c1{padding-right:44px!important}.slim .foldb{top:50%;margin-top:-19px;right:6px}.slim .c1 .sw span{display:none}.card.slim .c1{gap:8px}.card.slim .c1>b,.card.slim .c1>.sw{margin:0;align-self:center}.slim .c1 b{font-size:17px;word-break:auto-phrase}
+.card.fold{cursor:pointer}.fold+.fold{margin-top:-6px}.card.fold .cell{padding:4px 12px;min-height:48px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}.card.fold .c1{padding-right:46px}.card.fold .c2{container-type:normal}
+.fold .foldb{top:50%;margin-top:-19px;right:6px}.fold .face{width:42px;height:36px;border-radius:10px;border-width:2px;flex:none}.fold .face img{width:42px;height:36px}.fold .face .i{width:22px;height:22px}
+.fwho{display:grid;line-height:1.25;flex:1}.card.fold .fwho b{font-size:16px;font-weight:900;text-align:left;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fwho>span{display:flex;gap:4px;align-items:center}.fwho small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fwho .lack{color:#b3123c;font-weight:700}
+.fcond{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);background:#fff;flex:none}.fcond.met{background:var(--ink)}.fcond.bad{border-color:#b3123c;border-style:dashed}.fcond.halt{outline:2px solid var(--ink)}.fcond .condnow{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+.fold .meter{position:absolute;left:12px;right:46px;bottom:2px;height:4px;background:none}
+.fpic{position:relative;width:46px;height:36px;flex:0 1 46px;min-width:26px;border-radius:9px;overflow:hidden;background:var(--a)}.fpic img{width:100%;height:100%;object-fit:cover;display:block}.fpic .i{position:absolute;right:2px;bottom:2px;width:15px;height:15px;padding:2px;border-radius:50%;background:#fff}.fold .c2 small{font-size:12px;font-weight:700;white-space:nowrap}
+.fmove{background:var(--p);border-radius:16px;padding:4px 14px;font-weight:900;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card.fold .c3 .sw{margin:0 0 0 auto;align-self:center}.card.fold .sw span{display:none}.card.fold .c3 .try{margin:0;align-self:center;min-height:38px;width:38px;padding:0;justify-content:center;flex:none}.fold .try .i{width:18px;height:18px}
+@media(max-width:760px){header{flex-wrap:wrap;gap:8px 16px}header nav{flex-wrap:wrap}}
+@media(max-width:700px){.card.fold{grid-template-columns:minmax(0,1fr) auto auto}.card.fold .c2,.card.fold .c3{border-top:0}.card.fold .fmove{display:none}.card.fold .cell{padding:4px 8px}.card.fold .c1{padding-right:44px}.fold .fpic{width:32px}}
 /* 自分のエフェクト：点で決める */
 .pt-box{display:grid;gap:6px}.own-side [hidden]{display:none}.pt-rows{display:grid;gap:4px;max-height:max(88px,calc(68vh - 375px));overflow:auto;position:relative}.pt-row{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) 34px;gap:6px;align-items:center;border-radius:12px;padding:2px 4px}.pt-row.sel{background:#fff3c0}.pt-row>span:first-child{text-align:center;font-weight:900;font-size:14px}.pt-head{padding:0 4px}.pt-head span{font-size:12px;font-weight:700}.pt-head>span:first-child{font-size:12px;font-weight:700}
 .pt-row input,.pt-row select,.pt-len input{min-height:36px;width:100%;min-width:0;border:2px solid var(--ink);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:16px;font-weight:700;padding:0 8px;font-variant-numeric:tabular-nums}.pt-cut{width:34px;height:36px;display:grid;place-content:center;border-radius:10px}.pt-cut:hover{background:#ffe6ea}.pt-cut:disabled{opacity:.25}.pt-cut .i{width:15px;height:15px;stroke-width:2.500}.pt-len{display:flex;align-items:center;gap:6px}.pt-len input{width:78px}.pt-tell{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.pt-add{min-height:42px;padding:0 16px;font-size:14px}.own-pad.pts{cursor:pointer;height:clamp(150px,24vh,250px)}
@@ -141,11 +153,11 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 @media(min-width:821px){.own-side:has(.pt-box:not([hidden])) .own-foot{position:sticky;bottom:-24px;margin:0 -28px -24px;padding:10px 28px 16px;background:#fff;border-top:2px solid rgba(29,26,38,.14)}}
 .own-pad.pts~span{background:none;color:#6b6577;font-size:12px}
 </style></head><body>
-<header><h1>CrossCue <small>点で決めるエフェクト 試作1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
+<header><h1>CrossCue <small>点で決めるエフェクト 試作2</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
-<section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>エフェクト</h2></div><div id="cards"></div><button class="btn" id="add">カードを増やす</button></div></section>
+<section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>エフェクト</h2><button class="link" id="foldall"></button></div><div id="cards"></div><button class="btn" id="add">カードを増やす</button></div></section>
 </main>
 <div id="start"><div class="hero"><div class="blob"></div><h1>CrossCue</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go" disabled>カメラとマイクをつないで始める</button><button class="link" id="goless" disabled>つながずに、エフェクトだけ試す</button><p id="startNote" role="status">読み込んでいます…</p></div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
@@ -6377,13 +6389,17 @@ class Stage {
     gl.uniform1i(this.u2.uT, 0); gl.uniform1f(this.u2.uA, alpha); gl.uniform1f(this.u2.uK, kind); gl.drawArrays(gl.TRIANGLES, 0, n);
     for (const i of [a, b, c]) gl.disableVertexAttribArray(i); gl.useProgram(this.p); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.enableVertexAttribArray(this.l); gl.vertexAttribPointer(this.l, 2, gl.FLOAT, false, 0, 0);
   }
-  sheet(W, H) { // 重なり合う絵（かけら・光の粒）は、いったん別の紙に描いてから薄くする。重なった所だけ濃くならないように
+  behind(W, H) { // いまの画面（これから描く絵の下にあるもの）を写しておく
+    const gl = this.gl, first = !this.kt; if (first) this.kt = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.kt); if (first) for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    if (this.kw !== W || this.kh !== H) { this.kw = W; this.kh = H; gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, W, H, 0); } else gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); return true;
+  }
+  sheet(W, H) { // 重なり合う光の粒は、いったん別の紙に描いてから薄くする。重なった所だけ濃くならないように
     const gl = this.gl; if (!this.fb) { this.fb = gl.createFramebuffer(); this.ft = gl.createTexture(); } gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ft);
     if (this.fw !== W || this.fh !== H) { this.fw = W; this.fh = H; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ft, 0); }
     gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return true;
   }
-  paste(alpha) { // 別の紙に描いたものを、決めた濃さで画面に重ねる
-    const gl = this.gl, u = this.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, this.ft); gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, 1, -1); gl.uniform1f(u.uM, 3); gl.uniform1f(u.uA, alpha); gl.uniform1f(u.uDim, 1); gl.drawArrays(gl.TRIANGLES, 0, this.n);
+  paste(alpha, tex = this.ft) { // 別の紙に描いたもの（または写しておいた下の絵）を、決めた濃さで画面に重ねる
+    const gl = this.gl, u = this.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, 1, -1); gl.uniform1f(u.uM, 3); gl.uniform1f(u.uA, alpha); gl.uniform1f(u.uDim, 1); gl.drawArrays(gl.TRIANGLES, 0, this.n);
   }
   forget(id) { for (const k of [id, id + '/soft']) { const t = this.tex.get(k); if (t) { this.gl.deleteTexture(t); this.tex.delete(k); } } }
   draw(layers, bg = [.07, .065, .09]) {
@@ -6399,8 +6415,8 @@ class Stage {
         const cut = this.cut(L.mat), whole = cut || L.move === 'none' && !L.mat.live; let w = 1, h = 1; if (cut) { h = .62; w = h * ar / sr; if (w > .7) { h *= .7 / w; w = .7; } } else if (whole) { w = Math.min(1, ar / sr); h = Math.min(1, sr / ar); } else { w = Math.max(1, ar / sr); h = Math.max(1, sr / ar); }
         L.w = w; L.h = h; gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, 1 / w, 1 / h); gl.uniform1f(u.uE0, whole ? 0 : 1); gl.uniform1f(u.uAsp, sr); gl.uniform2f(u.uD, L.dx || 0, L.dy || 0); }
       else { gl.uniform2f(u.uS, 1, 1); gl.uniform2f(u.uC, sr > ar ? 1 : sr / ar, sr > ar ? ar / sr : 1); }
-      gl.uniform1f(u.uM, mode); gl.uniform1f(u.uB1, L.b1 || 0); gl.uniform1f(u.uB2, L.b2 || 0); gl.uniform1f(u.uP, L.power); const top = L.max ?? 1, group = top < 1 && (L.move === 'bara' || L.sparks) && this.sheet(W, H), al = L.alpha * (group ? 1 : top) * (L.solid ? 1 : mix(1, .74, over)); gl.uniform1f(u.uA, al); gl.uniform1f(u.uDim, L.sparks ? 1 - .2 * L.power : 1); if (!L.backdrop) over = Math.max(over, L.alpha * top); gl.uniform1f(u.uR, L.rise ?? 1); gl.uniform1f(u.uF, L.flow || 0); gl.uniform1f(u.uMelt, L.melt || 0);
-      if (L.move === 'bara') { this.free(0, shardsAt(L.chop, L.power, L.w, L.h, sr, this.pts), al); if (group) this.paste(top); continue; }
+      gl.uniform1f(u.uM, mode); gl.uniform1f(u.uB1, L.b1 || 0); gl.uniform1f(u.uB2, L.b2 || 0); gl.uniform1f(u.uP, L.power); const top = L.max ?? 1, group = top < 1 && L.sparks && this.sheet(W, H), veil = top < 1 && L.move === 'bara' && this.behind(W, H), al = L.alpha * (group || veil ? 1 : top) * (L.solid ? 1 : mix(1, .74, over)); gl.uniform1f(u.uA, al); gl.uniform1f(u.uDim, L.sparks ? 1 - .2 * L.power : 1); if (!L.backdrop) over = Math.max(over, L.alpha * top); gl.uniform1f(u.uR, L.rise ?? 1); gl.uniform1f(u.uF, L.flow || 0); gl.uniform1f(u.uMelt, L.melt || 0);
+      if (L.move === 'bara') { this.free(0, shardsAt(L.chop, L.power, L.w, L.h, sr, this.pts), al); if (veil) this.paste(1 - top, this.kt); continue; } // かけらは、ふちがなめらかな画面にじかに描き、下の絵を重ね戻して薄くする
       gl.drawArrays(gl.TRIANGLES, 0, this.n);
       if (L.sparks) { let n = 0; const P = this.pts, sx = Math.min(1.15, L.w * 1.35), sy = Math.min(1.1, L.h * 1.35); for (const s of L.sparks) { const r = s.size * .34, c = Math.cos(s.turn * .5) * r, i = Math.sin(s.turn * .5) * r; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, -1], [1, 1], [-1, 1]]) { P[n++] = s.x * sx + (x * c - y * i) / sr; P[n++] = s.y * sy + x * i + y * c; P[n++] = x; P[n++] = y; P[n++] = s.a; } } if (n) this.free(1, n / 5, L.alpha); if (group) this.paste(top); }
     }
@@ -6427,7 +6443,7 @@ class Player {
     const set = this.c.set; this.bag = this.bag.filter(id => set.some(x => x.id === id)); if (!this.bag.length) { const a = set.map(x => x.id); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } if (a.length > 1 && a.at(-1) === this.now?.id) a.unshift(a.pop()); this.bag = a; } const id = this.bag.pop(); return this.now = set.find(x => x.id === id);
   }
   fire(s) { if (!this.many) return this.go(s); if (this.c.on === false) return; this.want = true; this.wantS = s; if (this.run && this.env.cut?.(this.c)) { if (!this.env.lap?.(this.c)) { const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; } this.vis = 0; this.offAt = -1e9; this.run = null; } if (!this.run) this.begin(s); } // cut：組の途中でも、反応したら次の組へ
-  begin(s) { this.pick(); this.kicks = []; const t = this.env.ctx.currentTime, m = this.env.picture(this.picId), a = this.env.sound(this.sndId), c = this.c; this.run = { end: t + clamp(Math.max(a?.duration || 0, isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : 0, m?.video && isFinite(m.el.duration) ? m.el.duration : 0, m?.live ? 1.8 : 1), 1, 12), done: 0 }; this.go(s); }
+  begin(s) { this.pick(); this.kicks = []; const t = this.env.ctx.currentTime, m = this.env.picture(this.picId), a = this.env.sound(this.sndId), c = this.c; this.run = { end: t + (ownOnce(c) ? ownOver(c, a) : clamp(Math.max(a?.duration || 0, isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : 0, m?.video && isFinite(m.el.duration) ? m.el.duration : 0, m?.live ? 1.8 : 1), 1, 12)), done: 0 }; this.go(s); }
   release() { if (!this.many) return this.ease(); this.want = false; }
   step(dt) { // 毎コマ：組の終わりと、次の組へのつなぎ、出力の消え方
     const t = this.env.ctx.currentTime, R = this.run; if (R) { if (!R.done && t >= R.end) { R.done = t; this.ease(); } if (R.done && this.vis <= 0 && t - R.done > .35) { if (!this.want) this.run = null; else if (this.env.sure(this.c.trig)) this.begin(this.wantS); } }
@@ -6446,6 +6462,7 @@ class Player {
   get shownFor() { return minShow(this.c, this.env.picture(this.picId), this.env.sound(this.sndId)); } // 最低でも出ている時間（追加の動き方）
   get busy() { if (this.c.on === false) return false; const t = this.env.ctx.currentTime; if (this.on) return true; if (!this.kicks.length) return false; return t - this.offAt < tailOf(this.c) * .6 || isNew(this.c.move) && t - this.kicks.at(-1).t < this.shownFor; }
   kick(t, h) {
+    if (ownOnce(this.c) && this.vis < .02) this.born = t; // 絵が消えたあとの反応では、また現れるところから
     this.kicks.push({ t, h }); if (this.kicks.length > 5) this.kicks.shift(); this.offAt = t; const lap = !!this.env.lap?.(this.c); this.hits = lap ? [...this.hits.slice(-(LAPS - 1)), { t, h, snd: this.sndId }] : [];
     const a = this.env.sound(this.sndId); if (this.again && this.run && !this.run.done) this.run.end = Math.max(this.run.end, t + clamp(a?.duration || 1, 1, 12)); if (!a) return; // 組の途中で鳴らし直したら、その音が終わるまで次の組へ進まない
     this.voices = this.voices.filter(v => v.until > t); while (this.voices.length >= (lap ? LAPS : 3)) this.voices.shift().kill(t);
@@ -6462,8 +6479,8 @@ class Player {
   stop() { this.on = false; this.run = null; this.want = false; this.vk = 0; const t = this.env.ctx.currentTime; this.voices.forEach(v => v.kill(t)); this.voices = []; this.kicks = []; this.hits = []; this.vis = 0; this.offAt = -1e9; }
   layer(dt) { const L = this.look(dt); if (L && this.many) L.solid = true; if (L?.mat.live) { L.age = Math.max(0, this.env.ctx.currentTime - this.lag - this.kicks.at(-1).t); L.voice = envAt(this.env.sound(this.sndId), L.age); } return L; } // 描いて動く絵（動物）には、声の大きさも渡す
   look(dt) { // 絵の状態。何も見えないときは null
-    const c = this.c, t = this.env.ctx.currentTime - this.lag, T = tailOf(c), m = this.env.picture(this.picId), last = this.kicks.length ? this.kicks.at(-1).t : -1e9; if (!m) return null;
-    const max = picOf(c), least = isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : c.move === 'torori' ? mix(4.5, 1.3, c.speed) : suuRise(c.speed) * 1.3, show = c.on !== false && (this.on || t - (isNew(c.move) ? last : this.t0) < least && this.kicks.length > 0);
+    const c = this.c, t = this.env.ctx.currentTime - this.lag, once = ownOnce(c), T = once ? .15 : tailOf(c), m = this.env.picture(this.picId), last = this.kicks.length ? this.kicks.at(-1).t : -1e9; if (!m) return null;
+    const max = picOf(c), least = isNew(c.move) ? this.shownFor : c.move === 'poyon' ? poyonLen(c.speed) * .7 : c.move === 'torori' ? mix(4.5, 1.3, c.speed) : suuRise(c.speed) * 1.3, show = c.on !== false && (once ? this.kicks.length > 0 && t - last < ownLen(c.own, c.speed) : this.on || t - (isNew(c.move) ? last : this.t0) < least && this.kicks.length > 0);
     const target = show ? 1 : 0; this.vis += target > this.vis ? (target - this.vis) * Math.min(1, dt / (c.move === 'poyon' || c.move === 'own' || c.move === 'none' || c.move === 'furu' || c.move === 'bara' || c.move === 'kira' || c.move === 'zara' ? .025 : c.move === 'fuwa' ? .3 : .12)) : -Math.min(this.vis, dt / T);
     if (this.vis < .003) { this.vis = 0; if (!this.on) this.kicks.length = 0; return null; }
     this.flow += dt * mix(.35, 2.6, c.speed) * (c.follow ? mix(.4, 2.2, this.level) : 1);
@@ -6956,7 +6973,7 @@ function addCard(o = {}) { const c = { id: uid(), trig: null, pic: null, snd: nu
 
 /* ---------- つくる画面 ---------- */
 function render() {
-  S.redraw = false; const box = $('#cards'); box.replaceChildren(introView(), bgView(), ...S.cards.map(cardView)); $('#add').hidden = S.cards.length >= 6;
+  S.redraw = false; const box = $('#cards'); box.replaceChildren(introView(), bgView(), ...S.cards.map(cardView)); $('#add').hidden = S.cards.length >= 6; foldAllShow();
 }
 // 機器やスマホからの知らせで描き直すときに使う。カードを作り直すと、開いている色の画面や選択欄は閉じ、つまみも手から離れる。
 // そこで、カードの欄を使っている間と、どこかを押している間は待ち、手が離れてから1回だけ描き直す
@@ -6964,22 +6981,22 @@ function renderSoon() { if (usingCard()) S.redraw = true; else render(); }
 let held = false, usedUp = null; const usingCard = () => { const a = document.activeElement; return held || a !== usedUp && $('#cards').contains(a) && a.matches('input:not([type=checkbox]),select'); }, drawLater = () => { if (S.redraw) setTimeout(() => S.redraw && renderSoon()); };
 document.addEventListener('pointerdown', () => { held = true; usedUp = null; }, true); document.addEventListener('keydown', () => { usedUp = null; }, true); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { held = false; drawLater(); }, true); document.addEventListener('pointermove', e => { if (held && !e.buttons) { held = false; drawLater(); } }, true); // 選択欄を開くと、離した合図が届かないことがある
 document.addEventListener('focusin', () => { usedUp = null; }); document.addEventListener('focusout', drawLater); document.addEventListener('change', e => { held = false; if (e.target.type !== 'color') usedUp = e.target; drawLater(); }); // 色の画面は、色を変えても開いたままのことがあるので、ほかへ移るまで待つ
-function introView() { // 「はじまり」：見せる画面で最初に1回だけ流す
+function introView() { if (S.intro.fold) return foldFrame(S.intro, 'intro', 'はじまり', () => S.open.stop()); // 「はじまり」：見せる画面で最初に1回だけ流す
   const o = S.intro, m = mat(o.pic), any = o.pic || o.snd, a = el('article', { className: 'card fix intro' + (any ? '' : ' slim') + (o.on === false ? ' off' : '') }), tile = (k, m, empty) => el('button', { className: 'tile ' + k, onclick: () => { S.open.stop(); matDialog(o, k); } }, m ? el('img', { src: m.thumb, alt: '' }) : el('span', { className: 'none', textContent: 'なし' }), el('small', { textContent: m ? m.name : empty }));
   const c3 = el('div', { className: 'cell c3' }); if (!any) c3.append(el('p', { textContent: '「作品を見せる」を押したとき、最初に1回だけ流れます。世界観や遊び方を伝える場面です。' })); else {
     const go = el('button', { className: 'try', id: 'introTry', disabled: o.on === false, onclick: () => { if (o.on === false) return; S.ctx.resume(); S.open.playing ? S.open.stop() : S.open.play(true); env.changed(); } }, icon('play'), S.open.playing ? '止める' : 'ためす'), sel = el('select', {}, ...IDLES.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === (o.idle ?? 60) }))); sel.onchange = () => { o.idle = +sel.value; render(); };
     if (m?.video) { const f = el('input', { type: 'checkbox', checked: o.talk !== false }); f.onchange = () => { S.open.stop(); o.talk = f.checked; render(); }; c3.append(el('label', { className: 'follow' }, f, el('span', { textContent: '動画の音も鳴らす' }))); }
     c3.append(el('label', { className: 'idle' }, el('span', { textContent: '反応がないとき、次の人に流し直す' }), sel)); if (o.idle ?? 60) c3.append(el('p', { textContent: S.bg.on === false ? '待っている間は、「何もないとき」が無効なので、何も出ません。' : '待っている間は「何もないとき」が流れます。何をすれば始まるかを、そこに入れておくと伝わります。' })); c3.append(go);
   }
-  a.append(el('div', { className: 'cell c1' }, frameSwitch(o, 'intro', () => S.open.stop()), el('b', { textContent: 'はじまり' })), el('div', { className: 'cell c2' }, tile('pic', m, '絵・動画'), tile('snd', mat(o.snd), '音'), maxKnob(o, 'pic'), maxKnob(o, 'snd', null, m?.video && o.talk !== false)), c3);
+  a.append(el('div', { className: 'cell c1' }, frameSwitch(o, 'intro', () => S.open.stop()), foldBtn(o, () => { render(); return $('.card.intro'); }), el('b', { textContent: 'はじまり' })), el('div', { className: 'cell c2' }, tile('pic', m, '絵・動画'), tile('snd', mat(o.snd), '音'), maxKnob(o, 'pic'), maxKnob(o, 'snd', null, m?.video && o.talk !== false)), c3);
   a.ondragover = e => { e.preventDefault(); a.classList.add('drop'); }; a.ondragleave = () => a.classList.remove('drop'); a.ondrop = async e => { e.preventDefault(); e.stopPropagation(); a.classList.remove('drop'); for (const f of e.dataTransfer.files) { const m = await importFile(f); if (m) o[m.kind] = m.id; } render(); }; return a;
 }
-function bgView() { // 「何もないとき」：いちばん上に固定した、素材を入れるだけの枠
+function bgView() { if (S.bg.fold) return foldFrame(S.bg, 'bg', '何もないとき', bgSound); // 「何もないとき」：いちばん上に固定した、素材を入れるだけの枠
   const b = S.bg, any = b.pic || b.snd, a = el('article', { className: 'card fix bg' + (any ? '' : ' slim') + (b.on === false ? ' off' : '') }), tile = (k, m, empty) => el('button', { className: 'tile ' + k, onclick: () => matDialog(b, k) }, m ? el('img', { src: m.thumb, alt: '' }) : el('span', { className: 'none', textContent: 'なし' }), el('small', { textContent: m ? m.name : empty }));
   const again = ['obj', 'snd'].filter(k => S.none[k] && !sameBack(k)).map(k => S.trigs.find(t => t.kind === k)).filter(Boolean), c3 = el('div', { className: 'cell c3' });
   if (again.length) c3.append(el('p', { textContent: '背景が変わりました。いまの背景のまま「何もない状態」を覚え直すと、反応が安定します。' }), el('div', { className: 'row' }, ...again.map(t => el('button', { className: 'btn', onclick: () => teach(S.cards.find(c => c.trig === t.id) || condSlotOf(t) || S.cards[0], t, t.kind, 'none') }, icon(t.kind === 'obj' ? 'eye' : 'ear'), t.kind === 'obj' ? 'カメラ' : 'マイク'))));
   else c3.append(el('p', { textContent: any ? '反応している間も残り、絵や音はこの上に重なります。' : 'きっかけがない間、背景として流れます。' }));
-  a.append(el('div', { className: 'cell c1' }, frameSwitch(b, 'bg', bgSound), el('b', { textContent: '何もないとき' })), el('div', { className: 'cell c2' }, tile('pic', mat(b.pic), '絵・動画'), tile('snd', mat(b.snd), '音'), maxKnob(b, 'pic'), maxKnob(b, 'snd', bgSound)), c3);
+  a.append(el('div', { className: 'cell c1' }, frameSwitch(b, 'bg', bgSound), foldBtn(b, () => { render(); return $('.card.bg'); }), el('b', { textContent: '何もないとき' })), el('div', { className: 'cell c2' }, tile('pic', mat(b.pic), '絵・動画'), tile('snd', mat(b.snd), '音'), maxKnob(b, 'pic'), maxKnob(b, 'snd', bgSound)), c3);
   a.ondragover = e => { e.preventDefault(); a.classList.add('drop'); }; a.ondragleave = () => a.classList.remove('drop'); a.ondrop = async e => { e.preventDefault(); e.stopPropagation(); a.classList.remove('drop'); for (const f of e.dataTransfer.files) { const m = await importFile(f); if (m) { b[m.kind] = m.id; if (m.kind === 'snd') await bgSound(); } } render(); }; return a;
 }
 async function tuneEcho(T) { // 小さな「サー」という音で、この部屋でのスピーカーの響き方を先に学ぶ。背景が音楽でも、よく差し引けるようになる
@@ -7001,20 +7018,22 @@ function powerSwitch(c, p, upd) { // カードの有効・無効。無効にし�
   const on = c.on !== false, b = onSwitch(on, 'このカードを休ませる', 'このカードをまた使う', 'このカードを使う');
   b.onclick = () => { c.on = !on; if (c.on) { p.stop(); const L = S.live.get(c.trig), go = condOpen(c); if (L?.on && go) p.fire(L.s); } else p.release(); upd().querySelector('.sw').focus(); }; return b;
 }
+const whoWord = t => t.kind === 'act' ? actWord(t) : t.kind === 'obj' ? S.cam ? 'が見えたら' : 'カメラがオフです' : S.mic ? 'が鳴ったら' : 'マイクがオフです'; // きっかけの名前に続く言葉
 function cardView(c) {
+  if (c.fold) return foldView(c);
   const t = trig(c.trig), a = el('article', { className: 'card' + (c.on === false ? ' off' : '') }), upd = () => { const n = cardView(c); a.replaceWith(n); return n; }, p = S.players.get(c.id);
-  const c1 = el('div', { className: 'cell c1' }, powerSwitch(c, p, upd)); if (t?.kind === 'act') actView(c, t, c1); else if (t) { if (c.on !== false) c1.dataset.live = t.id; c1.append(el('button', { className: 'who', onclick: () => trigDialog(c), title: 'きっかけを変える・見本を足す' }, el('span', { className: 'face' }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : icon('ear')), el('b', { textContent: t.name }), el('small', { textContent: t.kind === 'obj' ? S.cam ? 'が見えたら' : 'カメラがオフです' : S.mic ? 'が鳴ったら' : 'マイクがオフです' })), el('i', { className: 'meter' })); if (!S.none[t.kind]) c1.append(el('button', { className: 'link', onclick: () => teach(c, t, t.kind, 'none'), textContent: 'あと1つ：「何もない状態」を覚えさせる' })); }
+  const c1 = el('div', { className: 'cell c1' }, powerSwitch(c, p, upd), foldBtn(c, upd)); if (t?.kind === 'act') actView(c, t, c1); else if (t) { if (c.on !== false) c1.dataset.live = t.id; c1.append(el('button', { className: 'who', onclick: () => trigDialog(c), title: 'きっかけを変える・見本を足す' }, el('span', { className: 'face' }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : icon('ear')), el('b', { textContent: t.name }), el('small', { textContent: whoWord(t) })), el('i', { className: 'meter' })); if (!S.none[t.kind]) c1.append(el('button', { className: 'link', onclick: () => teach(c, t, t.kind, 'none'), textContent: 'あと1つ：「何もない状態」を覚えさせる' })); }
   else c1.append(el('button', { className: 'big', onclick: () => trigDialog(c, 'obj') }, icon('eye'), '物を覚えさせる'), el('button', { className: 'big', onclick: () => trigDialog(c, 'snd') }, icon('ear'), '音を覚えさせる'), ...(hasDev() ? [el('button', { className: 'big', onclick: () => trigDialog(c, 'act') }, icon('hand'), 'ふるまいを覚えさせる')] : []), ...(S.trigs.length ? [el('button', { className: 'link', onclick: () => trigDialog(c), textContent: '覚えたものから選ぶ' })] : []));
   if (t || c.only) condView(c, c1);
   const tile = (k, m, empty) => el('button', { className: 'tile ' + k, onclick: () => matDialog(c, k) }, m ? el('img', { src: m.thumb, alt: '' }) : el('span', { className: 'none', textContent: 'なし' }), el('small', { textContent: m ? m.name : empty }));
   const c2 = el('div', { className: 'cell c2' }, tile('pic', mat(c.pic), '絵・動画'), tile('snd', mat(c.snd), '音'), maxKnob(c, 'pic', () => test()), maxKnob(c, 'snd', () => test()), el('span', { className: 'ga', textContent: 'が' })); if (hasDev()) extMats(c, c2, p, upd, () => test());
   const range = (k, label, lo, hi) => { const i = el('input', { type: 'range', min: 0, max: 1, step: .01, value: c[k] }); i.setAttribute('aria-label', label); i.oninput = () => { c[k] = +i.value; }; i.onchange = () => p.kick && test(); return el('label', { className: 'range' }, el('span', { textContent: label }), i); };
-  const test = () => { if (c.on === false) return; S.ctx.resume(); p.stop(); p.fire(.75); setTimeout(() => p.release(), c.move === 'poyon' || ownOnce(c) ? 350 : 1400); if (p.again) [[450, .35], [900, 1]].forEach(([ms, s]) => setTimeout(() => p.on && p.again && p.hold(s, true), ms)); };
+  const test = () => tryCard(c);
   const words = el('div', { className: 'words' }, ...Object.entries(MOVES).map(([k, m]) => { const b = el('button', { className: 'word w-' + k + (c.move === k ? ' sel' : ''), textContent: m.name.replace('トなし', 'ト\u200bなし') }); b.onclick = () => { p.stop(); c.move = k; upd(); setTimeout(test); }; b.setAttribute('aria-pressed', c.move === k); return b; }), ...ownWords(c, p, upd, test));
   const none = c.move === 'none', f = el('input', { type: 'checkbox', checked: none ? !!c.again : c.follow }), fit = el('label', { className: 'follow' }, f, el('span', { textContent: t?.kind === 'snd' ? '鳴らす強さに合わせる' : t?.kind === 'act' ? 'ふるまいの強さに合わせる' : t ? '振る強さに合わせる' : 'きっかけの強さに合わせる' })); f.onchange = () => { if (!none) return c.follow = f.checked; if (f.checked) c.again = true; else delete c.again; upd().querySelector('.follow input[aria-describedby]').focus(); setTimeout(test); }; // 前の作品の「エフェクトなし」は、チェックなしで開く
   const c3 = el('div', { className: 'cell c3' }, words, none ? el('div', { className: 'knobs' }, el('p', { className: 'asis', id: 'as' + c.id, textContent: c.again ? `絵も音も、そのまま出します。${t?.kind === 'snd' ? '鳴らす' : t?.kind === 'act' ? '反応する' : t ? '振る' : '反応する'}たびに、音を頭から鳴らし直します。` : '絵も音も、そのまま出します。音が終わるまで消えません。' }), (f.setAttribute('aria-describedby', 'as' + c.id), fit)) : el('div', { className: 'knobs' }, range('power', 'つよさ'), range('speed', 'はやさ'), fit), el('button', { className: 'try', onclick: test, disabled: c.on === false, title: 'きっかけなしで、いまの動きを見る' }, icon('play'), 'ためす'));
   a.append(c1, c2, c3); if (S.cards.length > 1) a.append(el('button', { className: 'del', title: 'このカードを消す', onclick: () => { p.stop(); S.cards = S.cards.filter(x => x !== c); S.players.delete(c.id); render(); } }, icon('x')));
-  a.ondragover = e => { e.preventDefault(); a.classList.add('drop'); }; a.ondragleave = () => a.classList.remove('drop'); a.ondrop = async e => { e.preventDefault(); e.stopPropagation(); a.classList.remove('drop'); if (c.many) await dropPairs(c, e.dataTransfer.files); else for (const f of e.dataTransfer.files) { const m = await importFile(f); if (m) c[m.kind] = m.id; } upd(); };
+  cardDrop(a, c, upd);
   return a;
 }
 function openDialog(cls, ...kids) { S.open?.stop(); const d = $('#dlg'); d.className = cls; d.replaceChildren(el('button', { className: 'close', title: '閉じる', onclick: () => d.close() }, icon('x')), ...kids.filter(k => k != null)); if (!d.open) simOn() ? d.show() : d.showModal(); simShade(); return d; }
@@ -7125,7 +7144,7 @@ async function saveWork() {
 }
 async function loadWork(o) {
   if (o.app !== FILE_TAG && o.app !== EXT_TAG) throw Error('このアプリの作品ファイルではありません'); S.watch.lock = true; S.loading = true; try {
-    const lost = S.lost; clearWork(); S.lost = lost; S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.mats = S.mats.filter(m => m.sample); S.bg.pic = o.bg?.pic || null; S.bg.snd = o.bg?.snd || null; S.bg.picMax = o.bg?.picMax ?? 1; S.bg.sndMax = o.bg?.sndMax ?? 1; S.bg.on = o.bg?.on !== false; Object.assign(S.intro, newIntro(), o.intro); await extLoad(o); S.noneWith = o.noneWith || {}; S.none = { obj: false, snd: false }; S.listen.noneClips = []; S.listen.none = null;
+    const lost = S.lost; clearWork(); S.lost = lost; S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.mats = S.mats.filter(m => m.sample); S.bg.pic = o.bg?.pic || null; S.bg.snd = o.bg?.snd || null; S.bg.picMax = o.bg?.picMax ?? 1; S.bg.sndMax = o.bg?.sndMax ?? 1; S.bg.on = o.bg?.on !== false; if (o.bg?.fold) S.bg.fold = true; Object.assign(S.intro, newIntro(), o.intro); await extLoad(o); S.noneWith = o.noneWith || {}; S.none = { obj: false, snd: false }; S.listen.noneClips = []; S.listen.none = null;
     for (const m of o.mats) { const b = m.blob || fromB64(m.data); try { const x = await (m.kind === 'snd' ? addSound : m.video ? addVideo : addPicture)(b, m.name, m.id); if (m.key) setKey(x, m.key); } catch (e) { console.error(e); if (!m.key) throw e; S.lost.push({ id: m.id, name: m.name, kind: m.kind, video: m.video, key: m.key }); say(`素材「${m.name}」をこのブラウザで開けませんでした。作品の中には残してあります。`, true); } } await bgSound(); if (o.noneObj.length) { const a = []; for (const j of o.noneObj) a.push(await shotOf(j)); await S.watch.setNone(a, pause); S.none.obj = true; }
     const un = c => c.f[0] instanceof Float32Array ? c : unClip(c); S.listen.tones.still = []; S.listen.tones.noise = new Map(o.toneNoise || []); if (o.noneSnd.length) { await S.listen.setNone(o.noneSnd.map(un)); S.listen.floor = S.listen.floor0 = o.floor; S.none.snd = true; }
     for (const t of o.trigs) { if (t.kind === 'act' || t.kind === 'sen') { S.trigs.push(actTrig(t)); continue; } const q = { ...t, shots: [], clips: (t.clips || []).map(un) }; for (const j of t.shots || []) q.shots.push(await shotOf(j)); S.trigs.push(q); try { if (!(q.kind === 'obj' ? q.shots : q.clips).length) throw Error('見本がない'); if (q.kind === 'obj') { const r = await S.watch.build(q.id, q.shots, pause); q.sep = r.hi - r.lo; } else await S.listen.build(q.id, q.clips); } catch (e) { console.error(e); say(`「${q.name}」の見本を読み込めませんでした。見本を足すと、また使えます。`, true); } }
@@ -8136,6 +8155,7 @@ function ownX(o, u) { // 時間 u（ownSec を1とする）→ 線の位置。�
   if (!o.wide) return u; const T = ownTime(o), N = T.length - 1, A = T[N]; let n = 0; if (o.loop) { n = Math.floor(u / A); u -= n * A; } else if (u >= A) return 1 + (u - A); if (u <= 0) return n; let lo = 0, hi = N; while (hi - lo > 1) { const m = lo + hi >> 1; T[m] <= u ? lo = m : hi = m; } return n + (lo + (u - T[lo]) / (T[hi] - T[lo])) / N;
 }
 const ownOnce = c => c.move === 'own' && !!c.own && !c.own.loop;
+const ownOver = (c, buf) => { const L = ownLen(c.own, c.speed); return Math.max(L, Math.min(buf?.duration || 0, L + (buf?.duration < .9 ? .16 : TAIL(c.speed)) * .6)); }; // 「1回だけ」が終わり、音の余韻もほぼ消えるまで。組の切り替えに使う
 const ownShow = (c, s) => (c.own ? ownLen(c.own, s) : ownSec(s)) + (c.own?.loop ? 0 : .12); // 絵が最低でも出ている時間
 const ownVibe = (c, t, hit) => t < 0 || !c.own || !c.own.loop && t > ownLen(c.own, c.speed) ? 0 : mix(.35, 1, c.power) * mix(.6, 1, hit) * Math.abs(ownAt(c.own, ownX(c.own, t / ownSec(c.speed)))); // 振動の強さ 0〜1（機器の拡張の shapeOf と同じ約束）
 
@@ -8388,8 +8408,9 @@ function devDialog() {
 async function copyCode(k, b) { const t = $('#code-' + k).textContent.trim() + '\n', was = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = 'コピーしました'; setTimeout(() => b.textContent = was, 1600); } catch (e) { const a = el('textarea', { value: t, className: 'code' }); b.parentElement.after(a); a.select(); } }
 
 /* ---------- カード：ふるまいのきっかけ、組、出力 ---------- */
+const actWord = t => !hasDev() ? '拡張機能がオフです' : t.how === 'line' ? btnOf(t.line) ? `${t.line.ch} を${t.line.below ? '離したら' : '押したら'}` : `${t.line?.ch || ''} が線を${t.line?.below ? '下回ったら' : '超えたら'}` : 'を感じたら';
 function actView(c, t, c1) {
-  const D = S.dev, on = hasDev(); if (c.on !== false) c1.dataset.live = t.id; c1.append(el('button', { className: 'who', onclick: () => trigDialog(c), title: 'きっかけを変える・例を足す' }, el('span', { className: 'face' }, icon('hand')), el('b', { textContent: t.name }), el('small', { textContent: !on ? '拡張機能がオフです' : t.how === 'line' ? btnOf(t.line) ? `${t.line.ch} を${t.line.below ? '離したら' : '押したら'}` : `${t.line?.ch || ''} が線を${t.line?.below ? '下回ったら' : '超えたら'}` : 'を感じたら' })), el('i', { className: 'meter' })); if (!on) return; const old = D.ready(t) && D.stale(t); if (old) c1.append(el('p', { className: 'fine old', textContent: '模擬で覚えたままです' }), el('button', { className: 'btn again', onclick: () => teachAct(c, t, old), textContent: '本物で覚え直す' })); if (D.ready(t)) return;
+  const D = S.dev, on = hasDev(); if (c.on !== false) c1.dataset.live = t.id; c1.append(el('button', { className: 'who', onclick: () => trigDialog(c), title: 'きっかけを変える・例を足す' }, el('span', { className: 'face' }, icon('hand')), el('b', { textContent: t.name }), el('small', { textContent: whoWord(t) })), el('i', { className: 'meter' })); if (!on) return; const old = D.ready(t) && D.stale(t); if (old) c1.append(el('p', { className: 'fine old', textContent: '模擬で覚えたままです' }), el('button', { className: 'btn again', onclick: () => teachAct(c, t, old), textContent: '本物で覚え直す' })); if (D.ready(t)) return;
   const need = t.how === 'line' ? ['この機器の線を決める', 'line'] : !D.takesOf(t).length ? ['この機器で覚えさせる', 'show'] : ['「何もない状態」を覚えさせる', 'none']; c1.append(el('button', { className: 'link', onclick: () => teachAct(c, t, need[1]), textContent: 'あと1つ：' + need[0] }));
 }
 const cutOf = c => c.cut ?? trig(c.trig)?.how === 'line'; // 組の途中でも、次の反応で次の組へ進むか。線で決めるきっかけなら、はじめから進む
@@ -8434,7 +8455,7 @@ function useRow(t, then, short) {
 }
 const tidy = (v, w) => { const p = w >= 10 ? 1 : 10 ** Math.floor(Math.log10(Math.max(w, 1e-4) / 10)); return +(Math.round(v / p) * p).toFixed(6); }; // 幅に合わせて丸める。幅が10以上なら整数
 function teachAct(c, t, step) {
-  const D = S.dev; if (!hasDev()) { $('#dlg').open && $('#dlg').close(); return say('先に、右上の「作品」の下にある「拡張機能」で、センサと機器を足してください。', true); } if (!D.alive) { $('#dlg').open && $('#dlg').close(); return say(D.status[0] + '。' + D.status[1], true); }
+  const D = S.dev; if (!hasDev()) { $('#dlg').open && $('#dlg').close(); return say('先に、画面の上の「拡張機能」で、センサと機器を足してください。', true); } if (!D.alive) { $('#dlg').open && $('#dlg').close(); return say(D.status[0] + '。' + D.status[1], true); }
   const isNew = !t; t = t || { id: uid(), kind: 'act', name: '', how: 'show', takes: [], sense: .5 }; const T = S.teaching = { quiet: true }, cv = el('canvas', { width: 640, height: 498, className: 'big-cam' }), badge = el('div', { className: 'badge' }), dots = el('div', { className: 'dots' }), bar = el('i', { className: 'bar tall' }, el('b')), h = el('h2'), p = el('p'), film = el('div', { className: 'film snd' }), extra = el('div', { className: 'opts' }), act = el('div', { className: 'row' }), d = openDialog('teach act', el('div', { className: 'viewer' }, cv, badge, dots, bar), el('div', { className: 'side' }, h, p, film, extra, act)); let alive = true, now = '', sig = ''; for (const x of S.cards) S.players.get(x.id).stop();
   d.onclose = () => { alive = false; d.onclose = null; S.teaching = null; D.rec = D.force = null; D.fresh(); D.learn().then(() => render()); render(); }; const say2 = (a, b) => { h.textContent = a; p.textContent = b; }, btn = (txt, fn, cls = 'btn main') => { const b = el('button', { className: cls, textContent: txt }); b.onclick = () => fn(b); return b; }, link = (txt, fn) => btn(txt, fn, 'link'), fill = x => bar.firstChild.style.transform = `scaleX(${x})`, setDots = (n, of) => dots.replaceChildren(...Array.from({ length: of }, (_, i) => el('i', { className: i < n ? 'f' : '' }))), flag = (s, on) => { badge.textContent = s; badge.classList.toggle('on', !!on); };
   const lineSig = () => { const c = D.chans.get(t.line?.ch); return [isBtn(t.line?.ch, t.line), !!(c?.n0 && c.n1), c?.n1 > c?.n0, D.chans.size].join(); }; // 変わったら、線を決める画面を描き直す
@@ -8531,8 +8552,8 @@ async function simAsked() {
   openDialog('pick', el('h2', { textContent: w.name + 'と一緒に使う' }), el('p', { textContent: '作品に「センサと機器」の機能を足して、模擬とつなぎます。どの作品で使いますか？' }), el('div', { className: 'row gap' }, go('新しい作品で使う', 'btn main', async () => { if (!await leaveWork()) return confirmLoss(); await blankWork(); await add(); }), go(`「${W.cur.name}」に足す`, 'btn', add)));
 }
 
-/* ---------- 前の形（模擬のページの中でアプリを開く形）と、スクリプトと条件の試作ページでつくった作品を写す ---------- */
-const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), ...['kankaku-henkan-script', 'kankaku-henkan-cond', 'kankaku-henkan-irai'].map(n => n + (SIM_TEST ? '-test' : ''))], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
+/* ---------- 前の形（模擬のページの中でアプリを開く形）と、本体に入った試作のページ（スクリプト、条件、依頼文、たたむ）でつくった作品を写す ---------- */
+const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), ...['kankaku-henkan-script', 'kankaku-henkan-cond', 'kankaku-henkan-irai', 'kankaku-henkan-fold'].map(n => n + (SIM_TEST ? '-test' : ''))], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
 async function oldSimRow(again) { // 元の作品は読むだけで、消したり変えたりしない
   if (!EXTRA || !SIM_HERE || !W.shelf || !indexedDB.databases) return null; const all = []; let done = []; try { done = JSON.parse(localStorage.getItem(SIM_DONE)) || []; } catch (e) { }
   try { const have = new Set((await indexedDB.databases()).map(d => d.name)); for (const n of SIM_OLD) if (have.has(n)) { const s = await Shelf.open(indexedDB, n); try { for (const m of await s.list()) if (!done.includes(m.id)) all.push([n, m]); } finally { s.db.close(); } } } catch (e) { console.warn(e); return null; } if (!all.length) return null;
@@ -8627,7 +8648,7 @@ function condDialog(c, i = c.only?.length || 0) { // i 番目の条件を選ぶ�
   openDialog('pick conddlg', el('h2', { textContent: rest.length ? `条件 ${i + 1}つ目` : '条件' }), el('p', { textContent: rest.length ? `${q(rest)}と、ここで選んだものが、全部続いている間だけ反応します。` : `選んだものが続いている間だけ、${T ? `「${T.name}」` : 'きっかけ'}に反応します。` }),
     el('div', { className: 'grid' }, ...can.map(t => el('button', { className: 'tile' + (t === now ? ' sel' : ''), disabled: no.includes(t) || rest.includes(t), onclick: () => set(t.id) }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : el('span', { className: 'none' }, icon('hand')), el('b', { textContent: t.name }), el('small', { textContent: rest.includes(t) ? 'もう足しています' : condWord(t) }))), now ? el('button', { className: 'tile', onclick: () => set(null) }, el('span', { className: 'none', textContent: 'なし' }), el('b', { textContent: 'この条件を外す' })) : null, ...(can.length || now ? [] : [el('p', { className: 'trg-ask', textContent: '条件に使えるものは、まだありません。下のボタンで覚えさせます。' })])),
     no.length ? el('p', { className: 'fine', textContent: `${q(no)}は、きっかけやほかの条件と同時に見分けられません。やってみせて覚えたつづくふるまいは、それぞれの「使う値」が重ならないように選ぶか、センサの線で決めると、いっしょに使えます。` }) : null, all.length > can.length ? el('p', { className: 'fine', textContent: '音と一瞬のふるまいは、続かないので選べません。' }) : null,
-    el('div', { className: 'row' }, now ? go(now.kind === 'obj' ? `「${now.name}」の見本を足す` : `「${now.name}」を調整する`, () => teach(condSlot(c, i), now, now.kind)) : null, go('新しい物', () => teach(condSlot(c, i), null, 'obj'), 'eye'), hasDev() ? go('センサの線で決める', () => teach(condSlot(c, i), null, 'act', 'line'), 'hand') : null, hasDev() ? go('新しいふるまい', () => teach(condSlot(c, i), null, 'act', 'show'), 'hand') : null), hasDev() ? null : el('p', { className: 'fine', textContent: 'センサを条件にするときは、先に「作品」の下の「拡張機能」で「センサと機器」を足します。' }));
+    el('div', { className: 'row' }, now ? go(now.kind === 'obj' ? `「${now.name}」の見本を足す` : `「${now.name}」を調整する`, () => teach(condSlot(c, i), now, now.kind)) : null, go('新しい物', () => teach(condSlot(c, i), null, 'obj'), 'eye'), hasDev() ? go('センサの線で決める', () => teach(condSlot(c, i), null, 'act', 'line'), 'hand') : null, hasDev() ? go('新しいふるまい', () => teach(condSlot(c, i), null, 'act', 'show'), 'hand') : null), hasDev() ? null : el('p', { className: 'fine', textContent: 'センサを条件にするときは、先に、画面の上の「拡張機能」で「センサと機器」を足します。' }));
 }
 /* ---------- 見本の作品：模擬micro:bitのセンサを組み合わせる ---------- */
 const condLine = (name, o) => { const t = { id: uid(), kind: 'act', name, how: 'line', takes: [], sense: .5, line: { below: false, src: 'usb', by: 'sim', ...o } }; S.trigs.push(t); return t.id; };
@@ -8639,6 +8660,44 @@ DEMOS.push(['傾けている間だけ鳴る', 'ice', () => {
   const a = condLine('Aボタン', { ch: 'a', at: .5, far: 1, btn: true }), right = condLine('右に傾ける', { ch: 'ax', at: 400, far: 900 }), down = condLine('手前に傾ける', { ch: 'ay', at: 300, far: 900 });
   S.bg.pic = 'night'; addCard({ trig: a, only: [right, down], pic: 'marble', snd: 'glass', move: 'torori' });
 }, condDemo('「傾きを保つ」を押してから、ボードを右ななめ下へ引き、A を押すと鳴ります')]);
+
+/* ===== fold.js ===== */
+// カードを1行にたたむ。たたむのは見た目だけで、きっかけ・素材・エフェクトはそのまま動く
+//   たたんだかどうかは、カードと2つの枠（はじまり・何もないとき）に fold: true で書き、作品といっしょに保存する。開いているときは何も書かないので、前の作品の中身は変わらない
+//   たたんだ行に出すもの：きっかけ（いま反応しているか、条件を満たしているか）、素材の小さな絵、エフェクトの名前、有効・無効、ためす。まだ足りない設定があれば、そのことも出す
+//   行のどこを押しても開く。消すボタンは、押しまちがいを防ぐため、たたんだ行には出さない
+ICON.fold = 'M5 15l7-7 7 7';
+const folds = () => [S.intro, S.bg, ...S.cards];
+function foldTo(o, upd) { if (o.fold) delete o.fold; else o.fold = true; upd().querySelector('.foldb').focus({ preventScroll: true }); foldAllShow(); }
+function foldBtn(o, upd) { const f = !!o.fold, b = el('button', { className: 'foldb', title: f ? '開く' : '薄くたたむ', onclick: () => foldTo(o, upd) }, icon('fold')); b.setAttribute('aria-label', f ? 'カードを開く' : 'カードをたたむ'); b.setAttribute('aria-expanded', !f); return b; }
+function foldAllShow() { const b = $('#foldall'); b.textContent = folds().some(o => !o.fold) ? 'すべてたたむ' : 'すべて開く'; }
+$('#foldall').onclick = () => { const L = folds(), shut = L.some(o => !o.fold); for (const o of L) if (shut) o.fold = true; else delete o.fold; render(); };
+const lackOf = t => t.kind !== 'act' ? !S.none[t.kind] : hasDev() && (!S.dev.ready(t) || !!S.dev.stale(t)), cardLacks = c => { const t = trig(c.trig); return !!t && lackOf(t) || condsOf(c).some(x => !brief(x) && lackOf(x)); }; // 開くと「あと1つ」や「覚え直す」が出ているか
+const foldPic = (m, many) => el('span', { className: 'fpic' + (m.kind === 'snd' ? ' snd' : ''), title: m.name }, el('img', { src: m.thumb, alt: m.name }), many ? icon('ear') : null);
+function foldMats(o) { // 素材を小さく並べる
+  const box = el('div', { className: 'cell c2' }), set = o.many ? (o.set || []).filter(x => mat(x.pic) || mat(x.snd)) : null;
+  if (set) { box.append(...set.slice(0, 3).map(x => foldPic(mat(x.pic) || mat(x.snd), mat(x.pic) && mat(x.snd))), el('small', { textContent: `${set.length}組` })); } else { const L = [mat(o.pic), mat(o.snd)].filter(Boolean); box.append(...L.map(m => foldPic(m))); if (!L.length) box.append(el('small', { textContent: '素材なし' })); }
+  const n = hasDev() && o.trig !== undefined ? S.act.outs.filter(x => outsOf(o)[x.n]?.on).length : 0; if (n) box.append(el('small', { textContent: `出力${n}つ` })); return box;
+}
+function foldRow(o, cls, upd, c1, c3) {
+  const a = el('article', { className: 'card fold' + cls + (o.on === false ? ' off' : '') }, c1, foldMats(o), c3); c1.append(foldBtn(o, upd)); a.onclick = e => { if (!e.target.closest('button')) foldTo(o, upd); }; return a;
+}
+function foldView(c) {
+  const t = trig(c.trig), p = S.players.get(c.id), upd = () => { const n = cardView(c); a.replaceWith(n); return n; }, lacks = cardLacks(c), name = c.move === 'own' ? c.own.name : MOVES[c.move].name;
+  const c1 = el('div', { className: 'cell c1' }, t ? el('span', { className: 'face' }, t.kind === 'obj' ? el('img', { src: t.thumb, alt: '' }) : icon(t.kind === 'act' ? 'hand' : 'ear')) : null, el('div', { className: 'fwho', title: t ? t.name + (lacks ? '' : whoWord(t)) : '' }, el('b', { textContent: t ? t.name : 'きっかけなし' }), el('span', {}, ...(lacks || t ? [el('small', { className: lacks ? 'lack' : '', textContent: lacks ? '設定があと少し' : whoWord(t) })] : []), ...condsOf(c).map(x => { const n = el('i', { className: 'fcond', title: `条件「${x.name}」` }, el('small', { className: 'condnow' })); n.dataset.cond = c.id; n.dataset.on = x.id; return n; }))), t ? el('i', { className: 'meter' }) : null); if (t && c.on !== false) c1.dataset.live = t.id;
+  const go = el('button', { className: 'try', onclick: () => tryCard(c), disabled: c.on === false, title: 'ためす' }, icon('play')), c3 = el('div', { className: 'cell c3' }, el('span', { className: 'fmove', textContent: name }), powerSwitch(c, p, upd), go); go.setAttribute('aria-label', 'ためす');
+  const a = foldRow(c, '', upd, c1, c3); cardDrop(a, c, upd); return a;
+}
+function foldFrame(o, cls, name, then) { // 「はじまり」「何もないとき」
+  const again = o === S.bg && ['obj', 'snd'].some(k => S.none[k] && !sameBack(k) && S.trigs.some(t => t.kind === k)), upd = () => { render(); return $('.card.' + cls); };
+  return foldRow(o, ' fix ' + cls, upd, el('div', { className: 'cell c1' }, el('div', { className: 'fwho' }, el('b', { textContent: name }), again ? el('span', {}, el('small', { className: 'lack', textContent: '覚え直しがあります' })) : null)), el('div', { className: 'cell c3' }, frameSwitch(o, cls, then)));
+}
+function tryCard(c) { // 「ためす」：開いたカードと、たたんだ行の両方で使う
+  const p = S.players.get(c.id); if (c.on === false) return; S.ctx.resume(); p.stop(); p.fire(.75); setTimeout(() => p.release(), c.move === 'poyon' || ownOnce(c) ? 350 : 1400); if (p.again) [[450, .35], [900, 1]].forEach(([ms, s]) => setTimeout(() => p.on && p.again && p.hold(s, true), ms));
+}
+function cardDrop(a, c, upd) { // 素材のファイルを落とす
+  a.ondragover = e => { e.preventDefault(); a.classList.add('drop'); }; a.ondragleave = () => a.classList.remove('drop'); a.ondrop = async e => { e.preventDefault(); e.stopPropagation(); a.classList.remove('drop'); if (c.many) await dropPairs(c, e.dataTransfer.files); else for (const f of e.dataTransfer.files) { const m = await importFile(f); if (m) c[m.kind] = m.id; } upd(); };
+}
 
 /* ===== script.js ===== */
 // 拡張機能「スクリプト」：短いプログラムを、絵や音の素材として使う。絵は p5.js、音は Tone.js
@@ -8747,7 +8806,7 @@ class SndRun { // 音のスクリプト1つぶん
 }
 
 /* ---------- 素材として持つ ---------- */
-const scHash = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 12), v => v.toString(16).padStart(2, '0')).join(''), scOkList = () => [SC_OK0, 'kankaku-henkan-irai/script-ok', SC_OK].flatMap(k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }); // 0：試作ページで、この人が書いたか「動かす」を押したコード
+const scHash = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 12), v => v.toString(16).padStart(2, '0')).join(''), scOkList = () => [SC_OK0, 'kankaku-henkan-irai/script-ok', 'kankaku-henkan-fold/script-ok', SC_OK].flatMap(k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }); // 0：試作ページで、この人が書いたか「動かす」を押したコード
 async function scAllow(code) { const h = await scHash(code), a = scOkList().filter(x => x !== h); a.push(h); try { localStorage.setItem(SC_OK, JSON.stringify(a.slice(-600))); } catch (e) { } } // このブラウザで書いた、または「動かす」を押したコード
 const scClean = o => { if (!o || typeof o.code !== 'string' || o.code.length > SC_MAX || !['pic', 'snd'].includes(o.kind)) return null; return { kind: o.kind, code: o.code, live: !!o.live, sec: clamp(+o.sec || 2, .2, 12), thing: !!o.thing }; };
 async function scPack(blob, sc) { const j = new TextEncoder().encode(JSON.stringify(sc)), z = new TextEncoder().encode(SC_MARK + String(j.length).padStart(10, '0')); return new Blob([blob, j, z], { type: blob.type }); } // 絵や音のファイルの後ろに付ける
@@ -9310,7 +9369,7 @@ async function startWorks() { // はじめに：前回の続きを開く。な�
   if (W.shelf) for (const m of await W.shelf.list().catch(() => [])) { const r = await openWork(m.id, true); if (r === true) return tell(); if (r === null) bad = bad || m.name; }
   await blankWork(); tell();
 }
-function clearWork() { ownClear(); extClear(); S.open.stop(true); Object.assign(S.intro, newIntro()); S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.reset(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.listen.tones.still = []; S.listen.tones.noise = new Map(); S.listen.noneClips = []; S.listen.none = null; S.watch.none = []; S.mats = S.mats.filter(m => m.sample); Object.assign(S.bg, newBg()); S.noneWith = {}; S.none = { obj: false, snd: false }; S.lost = []; }
+function clearWork() { ownClear(); extClear(); S.open.stop(true); delete S.intro.fold; delete S.bg.fold; Object.assign(S.intro, newIntro()); S.players.forEach(p => p.stop()); S.cards = []; S.players.clear(); S.trigs = []; S.live.clear(); S.watch.reset(); S.watch.objects.slice().forEach(x => S.watch.remove(x.id)); S.listen.sounds = []; S.listen.tones.models.clear(); S.listen.tones.still = []; S.listen.tones.noise = new Map(); S.listen.noneClips = []; S.listen.none = null; S.watch.none = []; S.mats = S.mats.filter(m => m.sample); Object.assign(S.bg, newBg()); S.noneWith = {}; S.none = { obj: false, snd: false }; S.lost = []; }
 async function blankWork(name, make = () => addCard({ pic: 'mochi', snd: 'po', move: 'poyon' })) { W.stop = true; clearWork(); await S.listen.setExtra([]); make(); await freshWork(name); W.cur.sig = JSON.stringify(outline().doc); W.cur.saved = W.cur.name; W.stop = false; render(); } // 何か変えるまでは、一覧に出さない
 async function leaveWork() { const w = W.cur; if (!w) return true; return await saveNow() !== false || W.taken === JSON.stringify(outline().doc); } // 保存できないときも、ファイルに書き出してあれば離れてよい
 async function openWork(id, quiet) {
@@ -9323,7 +9382,7 @@ async function openWork(id, quiet) {
   } catch (e) { console.error(e); free(); W.cur?.free(); W.cur = null; if (quiet) return null; say('この作品は開けませんでした', true); await blankWork(); return false; }
 }
 $('#wname').onchange = e => { const v = e.target.value.trim(); if (!W.cur) return; if (!v) e.target.value = W.cur.name; else W.cur.name = v.slice(0, 20); }; $('#wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-$('#works').onclick = () => worksDialog();
+$('#works').onclick = () => worksDialog(); $('#exts').hidden = !EXTRA; $('#exts').onclick = () => extDialog(); // 拡張機能を隠す設定（kankaku-ext、?basic）では、ボタンも出さない
 const whenOf = t => { const d = new Date(t), n = new Date(), hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), day = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return day === 0 ? '今日 ' + hm : day === 1 ? 'きのう ' + hm : (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
 async function worksDialog() {
   await leaveWork(); const L = W.shelf ? await W.shelf.list().catch(() => []) : [], held = await heldWorks(), again = () => worksDialog(), box = el('div', { className: 'grid works' }), act = (txt, fn) => { const b = el('button', { className: 'link', textContent: txt }); b.onclick = fn; return b; };
