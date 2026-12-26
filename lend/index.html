@@ -151,6 +151,7 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 .pick.lend .lendwork .grid{margin:10px 0 0}.lend .tile:disabled{opacity:.55;cursor:default}.lend .tile[aria-pressed=true]::after{content:"✓";position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900}.lend .tile{position:relative}
 .lendgo{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;padding:12px 0;border-top:2px solid var(--ink)}.lendgo .fine{margin:0;flex:1 1 220px}.lendnotes{margin:0 0 18px;padding-left:1.3em}.lendnotes li{margin:6px 0}
 .lend .tile small{white-space:normal;overflow:visible;line-height:1.35;font-size:12px}.lend .tile b{font-size:15px;font-weight:900;overflow-wrap:anywhere}.lend .tile .none .i{width:34px;height:34px}
+.pick.lend>p{margin:8px 0 0}.pick.lend>.fine{margin:18px 0 14px}.pick.done>.row{margin-top:18px}.pick.done .lendnotes{margin:12px 0 0}
 </style></head><body>
 <header><h1>CrossCue <small>写す試作1</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
@@ -9362,6 +9363,7 @@ function freeName(n) { const used = new Set(S.trigs.map(t => t.name)); let v = n
 
 /* ---------- 写す ---------- */
 async function lendCopy(P) { // P：[{ from:{name, meta, doc}, t }]　返り値：{ made:[きっかけ], notes:[伝えること] }
+  P = P.filter((p, i) => !P.slice(0, i).some(q => q.t.kind === p.t.kind && docMarks(q.t).join() === docMarks(p.t).join())); // 2つの作品から、元が同じものを選んでいたら、1つだけ写す
   const work = W.cur?.id, froms = [...new Set(P.map(p => p.from))], parts = new Map(), notes = [], made = [], more = [], needObj = !S.none.obj, needSnd = !S.none.snd, kinds = f => new Set(P.filter(p => p.from === f).map(p => p.t.kind));
   for (const f of froms) { // 先に全部読む。元の作品が消えていたら、何も変えずに止まる
     const K = kinds(f), D = f.doc, keys = new Set(P.filter(p => p.from === f && p.t.kind !== 'act').flatMap(p => [...docMarks(p.t), ...(p.t.back || [])])); if (K.has('obj')) D.noneObj.forEach(k => keys.add(k)); if (K.has('snd')) D.noneSnd.forEach(k => keys.add(k)); if (!keys.size) continue;
