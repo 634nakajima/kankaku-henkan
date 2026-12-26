@@ -6,7 +6,7 @@ const WIRING = (() => {
   const box = (x, y, w, h, f, ...l) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${f}" stroke="${I}" stroke-width="3"/>` + l.map((s, i) => T(x + w / 2, y + h / 2 + 6 + (i - (l.length - 1) / 2) * 22, s, i ? 14 : 18, 'middle', i ? 500 : 700)).join('');
   const pin = (x, y, s, side = 'l') => `<circle cx="${x}" cy="${y}" r="7" fill="${Y}" stroke="${I}" stroke-width="3"/>` + (side === 'l' ? T(x - 14, y + 5, s, 15, 'end') : T(x + 14, y + 5, s, 15, 'start'));
   const draw = (h, name, ...k) => `<svg viewBox="0 0 900 ${h}" role="img" aria-label="${name}" font-family="inherit">${k.join('')}</svg>`;
-  const supply = (x, y, plus, minus) => box(x, y, 210, 76, '#fff', '5Vの電源', '') + T(x + 105, y + 60, '1A以上のものを', 13, 'middle', 500) + T(plus, y - 0 + 22, '＋', 20) + T(minus, y + 22, '−', 20);
+  const supply = (x, y, plus, minus) => box(x, y, 210, 88, '#fff') + T(x + 105, y + 52, '5Vの電源', 18) + T(x + 105, y + 74, '1A以上のものを', 13, 'middle', 500) + T(plus, y + 22, '＋', 18) + T(minus, y + 22, '−', 18);
   const stepper = n => draw(500, 'ステッピングモーターのつなぎ方',
     ...[0, 1, 2, 3].map(k => wire(`M230 ${90 + k * 46}H400`, [BLUE, RED, '#e0a800', ORG][k])), wire('M230 290H300V340H420V322'), wire('M420 340V440H440'), wire('M480 322V392H700V402', RED), wire('M440 440H588'), ...[0, 1, 2, 3, 4].map(k => wire(`M590 ${110 + k * 32}H680`, [ORG, '#e0a800', '#f06595', BLUE, RED][k])),
     box(40, 50, 190, 290, PALE, 'Arduino', 'Uno'), box(400, 50, 190, 272, '#fff', 'ULN2003', 'の基板'), box(680, 92, 180, 160, PINK, '28BYJ-48', '線の先の差し込みを', 'そのまま挿す'), supply(590, 402, 700, 612), knot(420, 340),

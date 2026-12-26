@@ -24,7 +24,7 @@ unsigned long nextSend = 0;
 // ---- ステッピングモーター（28BYJ-48 と ULN2003 の基板）----
 // 1秒に約7800回の合図（タイマー2）の中で、決めた時刻に1段ずつ進める。
 // センサを読んだり文字を送ったりしている間も、回り方は変わらない
-const int START = 400;             // 止まった所から、いきなり出してよい速さ（段／秒）
+const int START = 300;             // 止まった所から、いきなり出してよい速さ（段／秒）
 const int RAMP = 15;               // それより上は、10ミリ秒ごとにこれだけ速くする
 const byte COIL[] = {1, 3, 2, 6, 4, 12, 8, 9};  // IN1〜IN4 に電気を流す順番（8段で1周）
 struct StepMotor {
@@ -56,7 +56,7 @@ ISR(TIMER2_OVF_vect, ISR_NOBLOCK) {
     s.at += s.way;
     s.phase = (s.phase + (KIND[i] < 'a' ? s.way : -s.way)) & 7;  // 小文字は逆回り
     coils(i, COIL[s.phase]);
-    if (turns(i) && s.at == s.to) s.add = 0;
+    if (turns(i) && s.at == s.to && s.add <= START * 9L) s.add = 0;  // 速いときは止まりきれないので、行きすぎてから戻る
   }
 }
 
@@ -73,8 +73,8 @@ void plan(int i) {                 // 10ミリ秒ごとに、次の速さを決�
     signed char way = left < 0 ? -1 : 1;
     left = abs(left);
     long brake = ((long)s.now * s.now - (long)START * START) / (200L * RAMP);
-    if (left == 0) s.now = 0;                            // 着いた
-    else if (way != s.way && s.now) want = 0;            // 向きを変える前に、いちど止まる
+    if (left == 0 && s.now <= START) s.now = 0;          // 着いた
+    else if (way != s.way && (s.now || millis() - s.rest < 50)) want = 0;  // 向きを変える前に、いちど止まる
     else { s.way = way; want = left > brake ? FAST : START; }
   }
   if (want > s.now) s.now = min(want, max(s.now + RAMP, START));
@@ -117,6 +117,8 @@ void setup() {
     if (KIND[i] == 'S') servo[i].attach(OUT[i]);
     else if (isStep(i)) {
       for (byte k = 0; k < 4; k++) pinMode(OUT[i] + k, OUTPUT);
+      coils(i, COIL[0]);           // はじめに少しだけ電気を流し、中の磁石をそろえる
+      st[i].live = true;
       beginStep();
     }
     else pinMode(OUT[i], OUTPUT);
