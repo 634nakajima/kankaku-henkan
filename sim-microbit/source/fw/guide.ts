@@ -1,4 +1,4 @@
-// 感覚変換アプリ 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
+// CrossCue 拡張機能：micro:bit 用（MakeCode の JavaScript に貼る）
 // 本体のセンサと、端子につないだ物の値を送り、アプリから届いた強さで出力を動かす
 //   送る      ax:-12,ay:30,az:-998,a:0,b:1,touch:0,s1:523,s2:410     受けとる  o1:0〜100、o2:0〜100
 //             c1:ff8800（NeoPixel の色。明るさもこの中に入っている）
