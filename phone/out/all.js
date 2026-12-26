@@ -717,7 +717,7 @@ class Listener {
       if (this.rise >= 1 && r > gate && (this.quiet > 5 || r > this.lastR * 2.5)) { this.ev = { at: 1, f: this.frames.slice(-2), peak: r, start: this.n, hit: null, bg: this.bg.slice(), last: 0 }; this.quiet = 0; }
       else this.quiet = r < gate ? this.quiet + 1 : this.quiet;
     } else {
-      const E = this.ev; E.at++; if (E.f.length < CUT[1]) E.f.push(m); E.peak = Math.max(E.peak, r); if (r > gate * .7) E.last = E.at; if (E.at === 95) E.wav = this.grab(E.start - SR * .08, 1);
+      const E = this.ev; E.at++; if (E.f.length < CUT[1]) E.f.push(m); E.peak = Math.max(E.peak, r); if (r > gate * .7) E.last = E.at; if (E.at === 95) { E.wav = this.grab(E.start - SR * .08, 1); if (E.clip) E.clip.wav = E.wav; } if (E.at === 50) this.send(E, true);
       if (E.at === CUT[0] || E.at === CUT[1]) this.judge(E, E.at === CUT[1]);
       if (E.done && r > gate && r > this.lastR * 3 && E.at > 45) { this.end(E); this.quiet = 9; } // 鳴っている途中でもう一度鳴らされた
       else if (E.at - E.last > 12 && E.at > CUT[1] || E.at > 1500) this.end(E);
@@ -726,7 +726,10 @@ class Listener {
     if (this.ev && this.ev.hit) this.onEvent?.({ type: 'hold', id: this.ev.hit, s: this.strength(this.ev.hit, r) });
   }
   played() { if (this.n - (this.playN ?? -1e9) > SR * .7) this.playN = this.n; } // 自分が音を出した時刻
-  end(E) { this.ev = null; E.over = true; if (E.hit) this.onEvent?.({ type: 'off', id: E.hit }); if (E.clip) { const t = this.heardTones.find(t => Math.abs(t.start - E.start) < SR * .15); if (t) E.clip.tone = t.tone; if (E.wav) E.clip.wav = E.wav; else this.wavs.push([E.clip, E.start]); this.onEvent?.({ type: 'clip', clip: E.clip, peak: E.peak, start: E.start }); } }
+  end(E) { this.ev = null; E.over = true; if (E.hit) this.onEvent?.({ type: 'off', id: E.hit }); this.send(E); if (E.clip && !E.wav) this.wavs.push([E.clip, E.start]); }
+  send(E, early) { // 見本を渡す。長く響く音もすぐ1回と数えられるよう、鳴り始めから0.5秒でも先に渡す（early）
+    if (!E.clip) return; const t = this.heardTones.find(t => Math.abs(t.start - E.start) < SR * .15); if (t) E.clip.tone = t.tone; this.onEvent?.({ type: 'clip', clip: E.clip, peak: E.peak, start: E.start, early });
+  }
   toneHit(e) { // しるし（高さの組み合わせ）で気づいた音
     if (this.tones.hidden) return; const s = this.sounds.find(x => x.id === e.id), m = this.tones.models.get(e.id); if (!s) return; const k = e.level ? clamp((20 * Math.log10(e.level / (m.lv || e.level) + 1e-5) + 20) / 26) : 0;
     if (e.type === 'on') { const E = this.ev; if (E && E.hit === e.id && this.n - E.start < SR * .4) return; this.lastOn[e.id] = this.n; this.onEvent?.({ type: 'on', id: e.id, s: k }); } else if (e.type === 'hold') this.onEvent?.({ type: 'hold', id: e.id, s: k }); else if (this.ev?.hit !== e.id) this.onEvent?.({ type: 'off', id: e.id });
@@ -789,15 +792,47 @@ const cosv = (a, b) => { let s = 0, p = 0, q = 0; for (let i = 0; i < a.length; 
 const simTop = (q, T) => { const v = T.map(x => .5 * cosv(q.y, x.y) + .5 * cosv(q.s, x.s)).sort((a, b) => b - a); return v.length > 1 ? (v[0] + v[1]) / 2 : v[0]; };
 const mixClip = (a, b) => ({ f: a.f.map((f, i) => f.map((v, k) => Math.log(Math.max(.001, Math.exp(v) + Math.exp(b.f[i % b.f.length][k]) - .001)))), bg: a.bg.map((v, k) => Math.log(Math.max(.001, Math.exp(v) + Math.exp(b.bg[k]) - .001))), peak: a.peak });
 const clipSim = (a, b) => a.tone && b.tone ? toneSim(a.tone, b.tone) : null;
-// 「聞かせる」ボタンのあと、鳴らされた音だけを集める。周りの声や物音が混ざっても、互いに似ているものだけを見本にする
+// 「聞かせる」ボタンのあと、鳴らされた音だけを集める
+//  静かな部屋：はっきり聞こえた音は、必ず1回と数える。ほかと違う音には印を付け、その分だけもう1回鳴らしてもらう
+//  騒がしい部屋：周りの声や物音が混ざるので、互いに似ているものだけを見本にする（pick）
+const HEAR = .0045, LINK = .62; // 1回と数える最小の大きさ／同じ音とみなす似かた
 class Collector {
-  constructor(l, need = 4, known = []) { this.l = l; this.need = need; this.known = known.filter(c => c.tone); this.items = []; const q = l.rs.slice(-300).sort((a, b) => a - b); this.amb = q.length ? q[Math.floor(q.length * .95)] : 0; }
-  add(e) { // e: Listener の clip イベント。戻り値 {n: 集まった数, done, items}
-    const old = this.items.find(x => Math.abs(x.start - e.start) < SR * .15), loud = !e.tonal && e.peak >= Math.max(.006, this.amb * 1.35);
-    if (old) { old.loud = old.loud || loud; if (!e.tonal && loud) old.clip = Object.assign(e.clip, { tone: e.clip.tone || old.clip.tone }); } else if (loud || e.clip.tone) this.items.push({ clip: e.clip, start: e.start, loud }); this.items = this.items.filter(x => e.start - x.start < SR * 11); return this.state();
+  constructor(l, need = 4, known = []) { 
+    const q = l.rs.slice(-300), z = q.slice().sort((a, b) => a - b), at = p => z.length ? z[Math.floor(z.length * p)] : 0, busy = z.length < 100 || at(.8) > .008 || at(.8) > .002 && at(.8) > at(.25) * 4; Object.assign(this, { l, need, all: known, known: known.filter(c => c.tone), items: [], t0: l.n, at: l.n, amb: at(.95), run: busy ? 100 : 60, cap: busy && z.length ? Math.min(.01, Math.max(.002, at(.8) / 2.5, at(.1) * 2.5)) : .01, hist: [], still: 1, top: 0, small: 0 }); if (!busy) this.take(q); // run：これだけ続けて静かなら「静かな部屋」（10ms単位）。直前まで話し声などがしていたら、押したあとに、それより静かな1秒があるかを見る
   }
-  state() { // 同じ高さの組み合わせをもつ音が集まれば、それを選ぶ（鈴など）。集まらないうちに大きな音がそろえば、そちらを選ぶ（手拍子など）
-    const T = this.items.filter(x => x.clip.tone), L = this.items.filter(x => x.loud), { need, known } = this, sim = (a, b) => toneSim(a.clip.tone, b.clip.tone); let best = [], score = 0;
+  take(v) { // 音量の記録を足し、いちばん静かだった0.6〜1秒の大きさ（still）を測り直す。境目はここから決めるので、直前に話していても上がらない
+    const H = this.hist; for (const x of v) H.push(x); if (H.length > 800) H.splice(0, H.length - 800); let m = 1; const K = this.run; for (let i = K; i <= H.length; i += 10) { let a = 0; for (let j = i - K; j < i; j++) if (H[j] > a) { a = H[j]; if (a >= m) break; } m = Math.min(m, a); } this.still = m;
+  }
+  sync() { const k = Math.min(this.l.rs.length, Math.round((this.l.n - this.at) / HOP)); if (k > 0) { this.take(this.l.rs.slice(-k)); this.at = this.l.n; } const H = this.hist; if (this.run === 100 && H.length > 250) { const q = H.slice(-400).sort((a, b) => a - b)[Math.floor(Math.min(400, H.length) * .95)]; if (q < this.amb * .6) this.amb = q; } } // 押したあとのほうがずっと静かなら、大きな音の境目も下げる
+  get least() { return Math.max(HEAR, this.still * 2.2); } // これより大きければ、1回と数える
+  get calm() { return this.still < this.cap; }
+  get ready() { this.sync(); return this.calm || this.l.n - this.t0 > SR * 2; } // 鳴らしてもらってよいか。静かにならない部屋では2秒で始める
+  tick() { // 画面の1コマごと。数えるには小さすぎる音が聞こえたら true
+    this.sync(); const H = this.hist, n = H.length, now = this.l.n; if (!this.calm || n < 60 || now - this.t0 < SR * .8 || now - this.small < SR * 1.5 || this.l.ev) return false; let a = 0, k = 0; for (let i = n - 40; i < n - 15; i++) if (H[i] > a) { a = H[i]; k = i; }
+    if (a < Math.max(.0012, this.still * 1.6) || a >= this.least || Math.max(...H.slice(n - 15)) > a || this.items.some(x => now - x.start < SR * 1.5)) return false; this.small = now; return true;
+  }
+  add(e) { // e: Listener の clip イベント
+    this.sync(); if (e.start < this.t0 + SR * .2) return this.state(); let x = this.items.find(x => Math.abs(x.start - e.start) < SR * .15); const loud = !e.tonal && !e.early && e.peak >= Math.max(.006, this.amb * 1.35), use = loud || !e.early && e.clip.tone; // use：騒がしい部屋の見本の候補（鳴り終わってから決める）
+    if (!x) this.items.push(x = { start: e.start, peak: 0 }); x.peak = Math.max(x.peak, e.peak); if (!e.tonal || !x.one) x.one = e.clip; if (!e.tonal && !x.one.tone && x.clip?.tone) x.one.tone = x.clip.tone;
+    if (x.clip) { x.loud = x.loud || loud; if (loud) x.clip = Object.assign(e.clip, { tone: e.clip.tone || x.clip.tone }); } else if (use) { x.clip = e.clip; x.loud = loud; x.start = e.start; } this.items = this.items.filter(x => e.start - x.start < SR * 60); return this.state();
+  }
+  clear() { // はっきり聞こえた音。0.55秒以内に続いた音（振った鈴など）は、合わせて1回
+    const o = []; for (const x of this.items.slice().sort((a, b) => a.start - b.start)) if (x.peak >= this.least && !(o.length && x.start - o[o.length - 1].start < SR * .55)) o.push(x); return o;
+  }
+  get quiet() { return this.calm && this.items.filter(x => x.loud || x.peak >= this.least).length <= this.clear().length * 1.5; }
+  state() { // 静かな部屋の「集まった」は、似かたを確かめたあと（judge）で決まる
+    if (!this.quiet) { const r = this.pick(); this.top = r.done ? r.n : Math.max(this.top, r.n); return { ...r, n: this.top, noisy: !this.calm, marks: [] }; } const C = this.clear(), good = C.filter(x => !x.odd); return { n: this.top, done: false, items: good, marks: C.map(x => !!x.odd), quiet: true };
+  }
+  async judge() { // はっきり聞こえた音どうしを比べ、仲間はずれに印を付ける。高さの組み合わせまで同じ仲間は、たまたま似た話し声より優先する
+    const s = this.state(); if (!s.quiet) return s; const { l, need } = this, C = this.clear(), A = this.all.slice(-8), todo = C.map(x => x.one).concat(A).filter(c => !c.emb); if (todo.length) (await l.embed(todo.map(c => l.features(c.f, c.bg, CUT[1])))).forEach((v, i) => Object.defineProperty(todo[i], 'emb', { value: v, configurable: true }));
+    const V = C.map(x => x.one).concat(A), up = V.map((_, i) => i), root = i => up[i] === i ? i : root(up[i]); for (let i = 0; i < V.length; i++) for (let j = 0; j < i; j++) if (simTop(V[i].emb, [V[j].emb]) > LINK || toneSim(V[i].tone, V[j].tone) > .45) up[root(i)] = root(j);
+    const size = new Map(); C.forEach((x, i) => size.set(root(i), (size.get(root(i)) || 0) + 1 + (C.some((y, j) => j < i && root(j) === root(i) && toneSim(x.one.tone, y.one.tone) > .47) ? .7 : 0)));
+    let best = -1; C.forEach((_, i) => { const k = root(i); if (best < 0 || size.get(k) >= size.get(best)) best = k; }); const big = C.filter((_, i) => root(i) === best).length, alone = A.length > 1 && need === 1 && big === 1 && !A.some((_, j) => root(C.length + j) === best); // 見本を1つ足すとき：いまの見本と違えば、もう1回だけ確かめる
+    if (C.length > 2 || alone) C.forEach((x, i) => { x.odd = big > 1 ? root(i) !== best : alone; }); const good = C.filter(x => !x.odd), mixed = C.length > 2 && big < 2, enough = good.length >= need && !mixed || C.length >= need + 2; // どうしても似ていない音（毎回変わる音）でも、2回余分に鳴らせば終わる
+    this.top = Math.max(this.top, Math.min(need, mixed ? Math.min(need - 1, C.length) : good.length)); return { n: enough ? need : this.top, done: enough, items: (good.length >= need ? good : C).slice(-need).map(x => ({ start: x.start, clip: x.one })), marks: C.map(x => !!x.odd), odd: C.filter(x => x.odd).length, mixed, quiet: true };
+  }
+  pick() { // 騒がしい部屋：同じ高さの組み合わせをもつ音が集まれば、それを選ぶ（鈴など）。集まらないうちに大きな音がそろえば、そちらを選ぶ（手拍子など）
+    const end = Math.max(...this.items.map(x => x.start)), I = this.items.filter(x => x.clip && end - x.start < SR * 11), T = I.filter(x => x.clip.tone), L = I.filter(x => x.loud), { need, known } = this, sim = (a, b) => toneSim(a.clip.tone, b.clip.tone); let best = [], score = 0;
     for (const a of T) { const g = T.filter(b => b === a || sim(a, b) > .38 && (!known.length || known.some(k => toneSim(k.tone, b.clip.tone) > .3))), v = g.reduce((s, b) => s + (b === a ? 0 : sim(a, b)), 0); if (v > score || !best.length) { best = g; score = v; } } const tn = best.length, tight = tn > 1 ? score / (tn - 1) : 0;
     if (tn >= need && (tight > .47 || tn > need && tight > .42 || need < 3)) return { n: need, done: true, items: best.slice(-need) };
     if (L.length >= need + (tn > 2 ? 2 : 0) && L.filter(x => !x.clip.tone).length >= L.length * .5 || L.length >= need + 4) return { n: need, done: true, items: L.slice(-need) };
@@ -1117,7 +1152,7 @@ function teach(c, t, kind, step) {
   const d = openDialog('teach', el('div', { className: 'viewer' }, obj ? view : wave, badge, dots), side); if (obj) { view.srcObject = S.video.srcObject; view.play().catch(() => 0); }
   const hist = []; if (!obj) T.tick = () => { hist.push(clamp((S.listen.db + 62) / 52)); if (hist.length > 80) hist.shift(); const g = wave.getContext('2d'); g.fillStyle = '#ffd94a'; g.fillRect(0, 0, 640, 498); g.fillStyle = '#1d1a26'; hist.forEach((v, i) => { const y = Math.max(6, v * 420); g.fillRect(i * 8 + 1, 249 - y / 2, 5, y); }); };
   let alive = true; d.onclose = () => { alive = false; S.teaching = null; S.watch.lock = false; view.srcObject = null; d.onclose = null; render(); };
-  const setDots = (n, of) => dots.replaceChildren(...Array.from({ length: of }, (_, i) => el('i', { className: i < n ? 'f' : '' }))), btn = (txt, fn, cls = 'btn main') => { const b = el('button', { className: cls, textContent: txt }); b.onclick = () => fn(b); return b; };
+  const setDots = (n, of, marks = []) => { const odd = marks.filter(Boolean).length, a = odd ? marks : []; dots.replaceChildren(...Array.from({ length: odd ? Math.max(marks.length, of + odd) : of }, (_, i) => el('i', { className: a[i] ? 'x' : i < (odd ? marks.length : n) ? 'f' : '' }))); }, btn = (txt, fn, cls = 'btn main') => { const b = el('button', { className: cls, textContent: txt }); b.onclick = () => fn(b); return b; };
   const drop = async s => { // 見本を1つ外す
     const k = obj ? 'shots' : 'clips', least = obj ? 3 : 2; if (t[k].length <= least) return say(`見本は${least}${obj ? '枚' : 'つ'}以上残してください。${obj ? '' : '録り直すときは、先に「見本を足す」を押します。'}`); t[k] = t[k].filter(q => q !== s); showFilm(); await rebuild(); showFilm(); if (!obj && T.now === 'test') steps.test(); };
   const likes = () => { const s = S.listen?.sounds.find(x => x.id === t.id); return t.clips.map(c => { const i = s ? s.clips.indexOf(c) : -1; return i < 0 ? 1 : s.like[i]; }); };
@@ -1130,13 +1165,17 @@ function teach(c, t, kind, step) {
   const name = el('input', { type: 'text', maxLength: 12, value: t.name, placeholder: obj ? '例：お餅' : '例：鈴' }); name.setAttribute('aria-label', '名前');
   const steps = {
     show() { // 1. 見本（音の見本は、背景の音を止めて録る）
-      T.now = 'show'; T.quiet = true; T.hush = !obj; badge.textContent = ''; setDots(0, obj ? SHOTS : HITS); showFilm();
+      T.now = 'show'; T.onClip = null; p.classList.remove('tip'); film.classList.remove('busy', 'now'); T.quiet = true; T.hush = !obj; badge.textContent = ''; setDots(0, obj ? SHOTS : HITS); showFilm();
       if (obj) { say2(isNew && !t.shots.length ? 'この物を見せて覚えさせる' : '見本を足す', 'ボタンを押したら、カメラに近づけて、ゆっくり向きや場所を変えてください。4秒ほどで10枚撮ります。'); act.replaceChildren(name, btn('撮る', async b => { b.disabled = true; b.textContent = '向きを変えて…'; await shoot(SHOTS, s => { t.shots.push(s); showFilm(); }); if (!alive) return; t.shots = t.shots.slice(-30); t.name = name.value.trim() || t.name || '物' + (S.trigs.length + 1); t.thumb = t.shots[Math.floor(t.shots.length / 2)].jpg; keep(); S.none.obj && t.tested !== 'none' ? (await done('覚えています…'), steps.test()) : steps.none(); })); }
       else {
         const need = t.clips.length && t.clips.length < HITS ? HITS - t.clips.length : HITS; setDots(0, need); say2(isNew && !t.clips.length ? 'この音を鳴らして覚えさせる' : '見本を足す', need === 1 ? 'ボタンを押したら、同じ音を1回鳴らしてください。' : `ボタンを押したら、同じ音を${need}回、1回ずつ間をあけて鳴らしてください。`);
         act.replaceChildren(name, btn('聞かせる', b => {
-          b.disabled = true; film.classList.add('busy'); const col = new Collector(S.listen, need, t.clips), word = n => { setDots(n, need); b.textContent = `鳴らしてください（${n}／${need}）`; }; word(0);
-          T.onClip = async e => { const r = col.add(e); word(r.n); if (!r.done) return; T.onClip = null; const got = r.items.map(x => x.clip); say2('覚えています…', ''); act.replaceChildren(); for (let i = 0; i < 15 && got.some(c => !c.wav); i++) await sleep(100); if (!alive) return; film.classList.remove('busy'); t.clips = t.clips.concat(got).slice(-12); t.name = name.value.trim() || t.name || '音' + (S.trigs.length + 1); keep(); await done('覚えています…'); S.none.snd ? steps.test() : steps.none(); };
+          b.disabled = true; film.classList.add('busy'); const col = new Collector(S.listen, need, t.clips), once = p.textContent.replace(/^ボタンを押したら、/, ''), tick0 = T.tick; let go = false, st = { n: 0, marks: [] }, shown = '', until = 0, line = Promise.resolve();
+          const heardNow = () => { const C = col.clear(), k = st.quiet ? C.map(x => (x.odd ? 'x' : '') + (x.one.wav ? 'w' : '')).join() : ''; if (k === shown) return; shown = k; if (!k && !C.length) return; film.classList.remove('busy'); film.classList.add('now'); film.replaceChildren(...C.map(x => el('div', { className: 'smp' + (x.odd ? ' odd' : '') }, el('span', { className: 'smp-play' }, x.one.wav ? el('img', { src: x.one.th || (x.one.th = waveThumb({ getChannelData: () => x.one.wav })), alt: '' }) : icon('ear')), x.odd ? el('small', { textContent: '違う音' }) : null))); }; // いま鳴らした音を並べ、違う音に印を付ける
+          const word = () => { setDots(st.n, need, st.marks); b.textContent = go ? `鳴らしてください（${st.n}／${need}）` : '静かに…'; if (performance.now() < until) return; p.classList.toggle('tip', !!(st.odd || st.mixed || st.noisy && go)); p.textContent = !go ? 'まわりの音の大きさを測っています。' : st.odd ? `${st.odd === 1 ? '1つは' : st.odd + 'つは'}違う音のようです。もう1回、同じ音を鳴らしてください。` : st.mixed ? '毎回ちがう音に聞こえます。同じ鳴らし方で、もう1回鳴らしてください。' : col.calm || !go ? once : 'まわりがにぎやかです。マイクに近づけて、1回ずつ間をあけて鳴らしてください。ほかの音と混ざると、数が増えないことがあります。'; }; word();
+          T.tick = n => { tick0?.(n); if (T.onClip !== hear) return; if (!go && col.ready) { go = true; word(); } if (col.tick()) { until = performance.now() + 2500; p.classList.add('tip'); p.textContent = '聞こえましたが、小さすぎました。もう少し近くで鳴らしてください。'; setTimeout(() => T.onClip === hear && word(), 2600); } heardNow(); };
+          const hear = T.onClip = e => { col.add(e); line = line.then(async () => { if (T.onClip !== hear) return; const n = st.n; st = await col.judge(); if (T.onClip !== hear) return; if (st.n > n || st.odd) until = 0; word(); heardNow(); if (st.done) await finish(st); }).catch(e => { console.error(e); say('うまく覚えられませんでした。もう一度「聞かせる」を押してください。', true); if (alive) steps.show(); }); };
+          const finish = async r => { T.onClip = null; T.tick = tick0; p.classList.remove('tip'); const got = r.items.map(x => x.clip); say2('覚えています…', ''); act.replaceChildren(); for (let i = 0; i < 15 && got.some(c => !c.wav); i++) await sleep(100); if (!alive) return; film.classList.remove('busy', 'now'); t.clips = t.clips.concat(got).slice(-12); t.name = name.value.trim() || t.name || '音' + (S.trigs.length + 1); keep(); await done('覚えています…'); S.none.snd ? steps.test() : steps.none(); };
         }));
       }
       if (isNew && !t.name) setTimeout(() => name.focus(), 50);
