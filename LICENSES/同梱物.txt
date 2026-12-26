@@ -5,6 +5,11 @@
 - Zen Maru Gothic（使う文字だけを抜き出した版） … SIL Open Font License 1.1  Copyright 2021 The Zen Maru Gothic Authors https://github.com/googlefonts/zen-marugothic
 - QR Code Generator for JavaScript 2.0.4（QRコードを作る） … MIT License  Copyright (c) 2009 Kazuhiko Arase https://github.com/kazuhikoarase/qrcode-generator （全文は MIT.txt）
 - jsQR 1.4.0（QRコードを読む） … Apache License 2.0  https://github.com/cozmo/jsQR
+- p5.js 1.11.13（手を加えていません。スクリプトの絵） … GNU LGPL 2.1  https://github.com/processing/p5.js （もとの形は script/source/p5-1.11.13.zip）
+- Tone.js 15.1.22（スクリプトの音） … MIT License  Copyright (c) Yotam Mann https://github.com/Tonejs/Tone.js
+- standardized-audio-context（Tone.js が使う部品） … MIT License  Copyright (c) Christoph Guttandin
+- acorn 8.19.2（スクリプトを読む） … MIT License  https://github.com/acornjs/acorn
+スクリプトの4つの使用条件の全文は script/LICENSES.txt にあります。
 MobileNetV2 の重みは、配布元の現在の説明にライセンスの明記が見当たらないため、正式に配布する前に再確認すること。
 重みは BatchNorm を畳み込みに折り込み、8bit に縮めて改変しています。
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0   OFL 1.1: https://openfontlicense.org
