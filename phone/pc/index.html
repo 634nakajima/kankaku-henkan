@@ -138,7 +138,7 @@ function joinBox(link, { done, cancel } = {}) {
   const tellMsg = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); }, ask = 'スマホを画面に近づけて、QRコード全体を映してください。';
   const read = async t => { const r = await link.accept(t); if (r === true) { joined = performance.now(); eye.stop(); two.classList.add('got'); tellMsg('読めました。つないでいます…'); } else if (r) tellMsg(r, true); return r; }, eye = new Eye(v, read);
   const look = async () => { eye.stop(); await eye.start(cams[at]?.deviceId); cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const id = eye.s?.getVideoTracks()[0]?.getSettings().deviceId; at = Math.max(0, cams.findIndex(c => c.deviceId === id)); swap.hidden = cams.length < 2; };
-  const fresh = async again => { two.classList.remove('got'); joined = 0; addr = await link.offer(undefined, again) || addr; box.dataset.addr = addr; if (!dead) drawQR(cv, addr); };
+  const fresh = async again => { two.classList.remove('got'); joined = 0; addr = await link.offer(undefined, again) || addr; if (dead) { if (!link.box && link.state === 'wait') link.close(); return; } box.dataset.addr = addr; drawQR(cv, addr); };
   const watch = async () => { // つながったか、スマホの合図が届いているかを、0.5秒おきに見る
     if (dead || watching) return; if (link.T) { box.close(); return done?.(); } watching = true; const r = await link.route().catch(() => null); watching = false; if (dead) return; if (r) { knock.textContent = r.got ? 'スマホからの合図が届きました' : ''; knock.classList.toggle('ok', !!r.got); }
     if (joined && performance.now() - joined > 10000 && !renew) { renew = 1; const q = link.q; await trouble(q, r); try { await fresh(true); await look(); } catch (e) { console.warn(e); } if (!dead && !link.T) tellMsg(`まだつながりません。下の「試すこと」を見てください。直れば、このまま自動でつながります。つながらないときのために、新しいQRコードも出しました。`, true); renew = 0; }
@@ -151,7 +151,7 @@ function joinBox(link, { done, cancel } = {}) {
   swap.onclick = async () => { const next = cams[(at + 1) % cams.length]; at = (at + 1) % cams.length; try { eye.stop(); await eye.start(next.deviceId); tellMsg(ask); } catch (e) { tellMsg('このカメラは使えませんでした。もう一度押すと、次のカメラに替わります。', true); } };
   let typing = 0; typed.oninput = () => { clearTimeout(typing); const s = typed.value; if (!s.trim()) return; typing = setTimeout(async () => { const r = await read(s); if (r === false) tellMsg('返事の文字ではないようです。スマホで「文字でコピー」を押し直して、全部を貼り付けてください。', true); else typed.value = ''; }, 250); };
   let was = false; const gone = setInterval(() => { const d = box.closest('dialog'); if (box.isConnected && (!d || d.open)) was = true; else if (was || dead) box.close(); }, 400); // 小窓が閉じられたり、片づけられたりしたら、カメラも止める
-  box.close = () => { if (dead) return; dead = true; clearInterval(gone); clearInterval(timer); eye.stop(); if (link.state === 'wait' || link.state === 'join') { link.close(); cancel?.(); } }; go(); return box;
+  box.close = () => { if (dead) return; dead = true; clearInterval(gone); clearInterval(timer); eye.stop(); if (link.box !== box) return; link.box = null; if (link.state === 'wait' || link.state === 'join') { link.close(); cancel?.(); } }; link.box?.close(); link.box = box; go(); return box; // link.box：いま使っている小窓。前の小窓が、あとから新しいつなぎを切らないようにする
 }
 
 /* ===== serial.js ===== */
