@@ -9000,17 +9000,17 @@ function uiName(k, used = (S.act.panel?.items || []).map(p => p.c)) { const b = 
 /* ---------- 値：スマホから届いたもの（つながっていなければ、並べる画面でさわったもの）を、機器の値に加える ---------- */
 Object.assign(Device.prototype, {
   uiVal(ch) { const q = uiMap().get(ch); return this.uiV?.[ch] ?? (q ? uiFirst(q.p)[q.i] : 0); },
-  uiSift(pairs) { return pairs.filter(([k]) => !UI_NAME.test(k) || isUi(k)); }, // スマホの画面が新しい並びに替わるまでの間に届いた、もうない部品の値
+  uiSift(pairs) { return pairs.filter(([k]) => !UI_NAME.test(k) || isUi(k) && !this.uiHold); }, // スマホの画面が新しい並びに替わるまでの間に届いた、前の並びの値は使わない
   uiMix(pairs) { const M = uiMap(); if (!M.size || !pairs.length) return pairs; const V = this.uiV ||= {}, o = []; for (const q of pairs) M.has(q[0]) ? V[q[0]] = clamp(q[1], 0, M.get(q[0]).btn ? 1 : 100) : o.push(q); for (const ch of M.keys()) o.push([ch, this.uiVal(ch)]); return o; }, // どの行にも、いまの値を全部そろえて付ける
   uiSet(ch, v) { (this.uiV ||= {})[ch] = v; if (this.real) this.hear([[ch, v]]); }, // 並べる画面でさわったとき
   uiDrop() { for (const [ch, q] of uiMap()) if (q.p.k === 'button' || q.p.back) (this.uiV ||= {})[ch] = uiFirst(q.p)[q.i]; return [...uiMap().keys()].filter(n => this.chans.has(n)).map(n => [n, this.uiVal(n)]); }, // スマホが切れた：押したままのボタンを離す。スライダーとスイッチは、そのまま残す
   /* 並びと絵をスマホへ送る。変わったときだけ。つなぎ直したときは初めから */
   uiTick(now) {
-    const M = uiMap(); if (M !== this.uiWas) { this.uiWas = M; const H = this.uiHad ||= new Set(), gone = [...H].filter(k => !M.has(k)); if (gone.length) { this.forget(k => gone.includes(k)); gone.forEach(k => H.delete(k)); } for (const k of M.keys()) H.add(k); if (this.uiP && this.uiP !== S.act.panel) this.uiV = {}; } this.uiP = S.act.panel; // 外した部品の値を、一覧から消す。別の作品に替わったら、値もはじめから
-    const L = this.phone; if (L.state !== 'on') { this.uiSig = null; this.uiOK = 0; return; } if (S.loading || !L.info?.ui || now - (this.uiAt || 0) < 120) return; this.uiAt = now; L.ui ||= s => this.uiHear(s); const W = uiWire(), s = W ? uiWork() + JSON.stringify(W) : ''; if (s === (this.uiSig ?? '')) return; if (s !== this.uiNext) { this.uiNext = s; return; } // 1回おいて、まだ同じなら送る
+    const M = uiMap(); if (M !== this.uiWas) { this.uiWas = M; const H = this.uiHad ||= new Set(), gone = [...H].filter(k => !M.has(k)); if (gone.length) { this.forget(k => gone.includes(k)); gone.forEach(k => H.delete(k)); } for (const k of M.keys()) H.add(k); if (this.uiP && this.uiP !== S.act.panel) { this.uiV = {}; if (this.uiSig != null) { this.uiSig = '?'; this.uiHold = true; } } } this.uiP = S.act.panel; // 外した部品の値を、一覧から消す。別の作品に替わったら、値もはじめから
+    const L = this.phone; if (L.state !== 'on') { this.uiSig = null; this.uiOK = 0; this.uiHold = false; return; } if (S.loading || !L.info?.ui || now - (this.uiAt || 0) < 120) return; this.uiAt = now; L.ui ||= s => this.uiHear(s); const W = uiWire(), s = W ? uiWork() + JSON.stringify(W) : ''; if (s === (this.uiSig ?? '')) return; if (s !== this.uiNext) { this.uiNext = s; return; } // 1回おいて、まだ同じなら送る
     this.uiSig = s; this.uiNo = (this.uiNo || 0) + 1; L.say('ui ' + (W ? JSON.stringify({ ...W, r: this.uiNo, own: uiWork(), v: Object.fromEntries([...uiMap().keys()].map(c => [c, this.uiVal(c)])) }) : `{"r":${this.uiNo}}`));
   },
-  uiHear(s) { const [a, ...b] = s.split(' '); if (a === 'uiok') { this.uiOK = +b[0]; this.uiView?.(); } if (a === 'uineed') this.uiSend(b.slice(0, 40)); },
+  uiHear(s) { const [a, ...b] = s.split(' '); if (a === 'uiok') { this.uiOK = +b[0]; if (this.uiOK === this.uiNo && this.uiSig !== '?') this.uiHold = false; this.uiView?.(); } if (a === 'uineed') this.uiSend(b.slice(0, 40)); },
   async uiSend(keys) { // 足りない絵を、小さく分けて送る。先にたまっている分が減るのを待つので、振動や色の合図は遅れない
     const ch = this.phone.p?.sure; for (const k of keys) { if (this.uiBusy?.has(k + (ch?.id ?? ''))) continue; const q = await uiShots.get(k)?.job; if (!q) { this.phone.say(`uiimg ${k} 0 0 -|`); continue; } const N = 12000, n = Math.ceil(q.b64.length / N); for (let i = 0; i < n; i++) { while (ch && ch.readyState === 'open' && ch.bufferedAmount > 48000) await sleep(8); if (this.phone.p?.sure !== ch || ch?.readyState !== 'open') return; this.phone.put(ch, `uiimg ${k} ${i} ${n} ${q.type}|${q.b64.slice(i * N, i * N + N)}`); } }
   },
