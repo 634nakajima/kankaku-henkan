@@ -9813,7 +9813,7 @@ const fxSeesCam = () => fxOwners().some(o => fxOf(o, 'pic') && (o.many ? (o.set 
 /* ---------- 絵 ---------- */
 const FXR = new Map(); // 持ち主（カードか「何もないとき」）と種類ごとの、動いているもの
 class FxPic {
-  constructor(tell) { const cv = this.el = newCanvas(16, 9), me = this; this.seen = -1e9; this.key = ''; this.mat = { id: 'fx' + uid(), kind: 'pic', live: true, el: cv, get w() { return cv.width; }, get h() { return cv.height; }, paint() { }, get cut() { return me.src ? S.stage.cut(me.src) : false; }, get whole() { return !!me.src && !me.src.now; } }; this.run = new PicRun(cv, (t, s) => tell(t, s)); this.run.feed = first => this.feed(first); this.oc = new OffscreenCanvas(16, 9); this.og = this.oc.getContext('2d'); }
+  constructor(tell) { const cv = this.el = newCanvas(16, 9), me = this; this.seen = -1e9; this.key = ''; this.mat = { id: 'fx' + uid(), kind: 'pic', live: true, el: cv, get w() { return cv.width; }, get h() { return cv.height; }, paint() { }, get cut() { return me.src ? S.stage.cut(me.src) : false; }, get whole() { return !!me.src && !me.src.now; } }; this.run = new PicRun(cv, (t, s) => tell(t, s)); this.run.feed = first => this.feed(first); this.oc = new OffscreenCanvas(16, 9); this.og = this.oc.getContext('2d', { willReadFrequently: true }); } // willReadFrequently は外さない：GPUの上の絵を囲いへ渡すと、Chrome 159 でページごと固まる（作るのに1.6ms、往復5.6ms）
   get up() { return this.run.state === 'run' && this.run.n > 0; } // 加工した絵が、もう出せるか
   look(src, age = 0, voice = 0) { this.src = src; this.seen = performance.now(); if (src.live) src.paint(age, voice); } // 舞台に出ている間、毎コマ呼ばれる
   size() { const m = this.src, k = Math.min(1, 960 / Math.max(m.w, m.h)); return [Math.max(1, Math.round(m.w * k)), Math.max(1, Math.round(m.h * k))]; }
