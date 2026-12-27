@@ -10958,7 +10958,7 @@ function roadFit(near = []) { // 入りきらないときは、いまの作品�
   const draw = near => { const L = [[], []]; let gap = false; I.forEach((k, j) => { if (j === i) return void (gap = false); const S = L[j < i ? 0 : 1]; if (j === 0 || j === I.length - 1 || Math.abs(j - i) <= near) { S.push(go(k)); gap = false; } else if (!gap) { gap = true; const b = el('button', { className: 'chip more', textContent: '…', title: 'ほかの作品も見る', onclick: () => roadDialog(r.id) }); b.dataset.k = 'more' + (j < i ? 0 : 1); b.setAttribute('aria-label', b.title); S.push(b); } });
     const top = el('button', { id: 'roadtop', title: `大きな作品「${r.name}」：並べ替える、作品を入れる、つながりを見る`, onclick: () => roadDialog(r.id) }, el('span', { textContent: r.name }), icon('drop')); top.dataset.k = 'road'; $('#roadbar').replaceChildren(top, ...L[0]); $('#roadaft').replaceChildren(...L[1]); return box.scrollWidth <= box.clientWidth + 1; };
   two.remove('roadrow', 'roadwrap'); if (![99, 3, 2].some(draw)) { two.add('roadrow'); if (![99, 3, 2, 1, 0].some(draw)) two.add('roadwrap'); }
-  if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
+  roadFit.w = box.clientWidth; if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
 }
 async function roadOpen(id) { if (id === W.cur?.id) return; if (!await leaveWork()) return confirmLoss(); await openWork(id); }
 async function roadPlay(r) { const I = roadWorks(r); if (!I.length) return; $('#dlg').open && $('#dlg').close(); S.ctx.resume(); if (typeof lineBusy === 'number' && lineBusy) await lineTail; roadUse(r.id); roadWish = { r, start: I[0] }; show(true); roadWish = null; }
@@ -11033,7 +11033,7 @@ const roadIds = new Map(), roadIdFor = id => { if (!roadIds.has(id)) roadIds.set
 async function roadsFrom(s, ids) { const used = new Set((await W.shelf.roads()).map(r => r.name)); for (const r of await s.roads()) { if (!r.works.some(id => ids.includes(id))) continue; let n = r.name, k = 2; while (used.has(n)) n = r.name.slice(0, 16) + '（' + k++ + '）'; used.add(n); await W.shelf.putRoad({ ...r, id: uid() + uid().slice(1), name: n, works: r.works.map(roadIdFor) }); } }
 /* 置き場所 */
 $('#wname').addEventListener('change', () => wayShow());
-$('#addway').onclick = () => wayAdd(); $('#roadplay').onclick = () => { const r = roadHere(); if (r) roadPlay(r); }; new ResizeObserver(() => roadFit()).observe($('.wbar')); 
+$('#addway').onclick = () => wayAdd(); $('#roadplay').onclick = () => { const r = roadHere(); if (r) roadPlay(r); }; new ResizeObserver(() => setTimeout(() => { if ($('.wbar').clientWidth !== roadFit.w) roadFit(); })).observe($('.wbar')); // 描き直しで幅が変わるので、知らせの外で、幅がちがうときだけ 
 
 /* ===== journey.js ===== */
 // 作品の移動（見せる画面）：次の作品を先に裏で用意しておき、溶けるように入れ替える

@@ -10958,7 +10958,7 @@ function roadFit(near = []) { // 入りきらないときは、いまの作品�
   const draw = near => { const L = [[], []]; let gap = false; I.forEach((k, j) => { if (j === i) return void (gap = false); const S = L[j < i ? 0 : 1]; if (j === 0 || j === I.length - 1 || Math.abs(j - i) <= near) { S.push(go(k)); gap = false; } else if (!gap) { gap = true; const b = el('button', { className: 'chip more', textContent: '…', title: 'ほかの作品も見る', onclick: () => roadDialog(r.id) }); b.dataset.k = 'more' + (j < i ? 0 : 1); b.setAttribute('aria-label', b.title); S.push(b); } });
     const top = el('button', { id: 'roadtop', title: `大きな作品「${r.name}」：並べ替える、作品を入れる、つながりを見る`, onclick: () => roadDialog(r.id) }, el('span', { textContent: r.name }), icon('drop')); top.dataset.k = 'road'; $('#roadbar').replaceChildren(top, ...L[0]); $('#roadaft').replaceChildren(...L[1]); return box.scrollWidth <= box.clientWidth + 1; };
   two.remove('roadrow', 'roadwrap'); if (![99, 3, 2].some(draw)) { two.add('roadrow'); if (![99, 3, 2, 1, 0].some(draw)) two.add('roadwrap'); }
-  if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
+  roadFit.w = box.clientWidth; if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
 }
 async function roadOpen(id) { if (id === W.cur?.id) return; if (!await leaveWork()) return confirmLoss(); await openWork(id); }
 async function roadPlay(r) { const I = roadWorks(r); if (!I.length) return; $('#dlg').open && $('#dlg').close(); S.ctx.resume(); if (typeof lineBusy === 'number' && lineBusy) await lineTail; roadUse(r.id); roadWish = { r, start: I[0] }; show(true); roadWish = null; }
@@ -11033,7 +11033,7 @@ const roadIds = new Map(), roadIdFor = id => { if (!roadIds.has(id)) roadIds.set
 async function roadsFrom(s, ids) { const used = new Set((await W.shelf.roads()).map(r => r.name)); for (const r of await s.roads()) { if (!r.works.some(id => ids.includes(id))) continue; let n = r.name, k = 2; while (used.has(n)) n = r.name.slice(0, 16) + '（' + k++ + '）'; used.add(n); await W.shelf.putRoad({ ...r, id: uid() + uid().slice(1), name: n, works: r.works.map(roadIdFor) }); } }
 /* 置き場所 */
 $('#wname').addEventListener('change', () => wayShow());
-$('#addway').onclick = () => wayAdd(); $('#roadplay').onclick = () => { const r = roadHere(); if (r) roadPlay(r); }; new ResizeObserver(() => roadFit()).observe($('.wbar')); 
+$('#addway').onclick = () => wayAdd(); $('#roadplay').onclick = () => { const r = roadHere(); if (r) roadPlay(r); }; new ResizeObserver(() => setTimeout(() => { if ($('.wbar').clientWidth !== roadFit.w) roadFit(); })).observe($('.wbar')); // 描き直しで幅が変わるので、知らせの外で、幅がちがうときだけ 
 
 /* ===== journey.js ===== */
 // 作品の移動（見せる画面）：次の作品を先に裏で用意しておき、溶けるように入れ替える
@@ -12131,6 +12131,7 @@ const Wk = W;
         await openWork(ids[0], true);
         // 作品が30の大きな作品
         for (let i = ids.length; i < ROAD_MAX; i++) { const id = uid() + uid().slice(1); await Wk.shelf.copy(ids[1], id, `作品の${i + 1}番`); ids.push(id); } await roadChange(Wk.roads[0], x => { x.works = ids.slice(); x.name = '二十文字ちょうどの大きな作品の名前です'; }); const fits = () => $('.wbar').scrollWidth <= $('.wbar').clientWidth + 1; ok('30作品でも、はみ出さない', fits() && document.querySelectorAll('.chip').length < 14, nums()); await openWork(ids[14], true); await at(14); ok('途中の作品では、両側に「…」', fits() && document.querySelectorAll('.chip.more').length === 2 && nums().startsWith('1 … ') && nums().endsWith(' … 30') && nums().includes(' 15 '), nums()); document.querySelector('.chip.more').click(); await until(() => dlg.open && dlg.querySelector('.roadlist'), 6000); ok('「…」から、全部が見える', dlg.querySelectorAll('.roadwork').length === 30); dlg.close(); await openWork(ids[29], true); await at(29); ok('最後の作品', nums().endsWith(' 30') && fits(), nums()); await openWork(ids[3], true); await at(3); ok('長い名前の作品でも、はみ出さない', fits() && $('#wname').value.length === 19, nums());
+        { const wrap = $('header'), was = wrap.style.width; $('#toast').className = ''; for (const w of [1100, 900, 700, 420, 640, 1000, 1300]) { wrap.style.width = w + 'px'; await sleep(120); if (!fits()) { ok('幅' + w + 'で、はみ出さない', false, nums()); } } wrap.style.width = was; await sleep(150); ok('幅を続けて変えても、はみ出さず、知らせも出ない', fits() && !$('#toast').classList.contains('bad'), $('#toast').textContent); }
         if (/stay/.test(location.search)) return; await blankWork('ほかの作品'); ok('入っていない作品に替えると、消える', !seen('#roadtop') && !seen('.chip') && !seen('#roadplay')); ok('エラーなし', !S.erred, S.erred); return log('試験おわり');
       }
       if (window.__part === 'smp') { // 音の見本を聞く・外す・足す
