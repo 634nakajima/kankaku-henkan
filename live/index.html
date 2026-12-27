@@ -8485,7 +8485,7 @@ function ownName(n, me) { // 同じ名前があれば数字を付ける
 // 拡張機能の枠。アプリは1つのまま、作品ごとに機能を足す。足していない作品では、画面も保存の中身も、もとのまま変わらない
 //   入口は「作品」の一覧の下。ワークショップなどで入口ごと隠すときは、HTML の <meta name="kankaku-ext"> を content="off" にするか、アドレスの最後に ?basic を付ける（拡張機能を使った作品は、隠していても開ける）
 const EXTS = [{ id: 'device', name: 'センサと機器（スマホ・micro:bit・Arduino）', note: '機器から届く値で、ふるまいを見分けてきっかけにします。反応に合わせて、モーターやサーボ、明かり、Philips Hueの電球も動かせます。' }, { id: 'own', name: '自分のエフェクト', note: '線を描くか、点を打って時間と値を決めて、はじめからある9つにはないエフェクトを作ります。たての線は、絵の動き、音の高さ、震えの強さに、よこの線は、絵の幅と音の長さになります。' }];
-EXTS.push({ id: 'script', name: 'スクリプト', note: '短いプログラムを、絵や音の素材にします。絵は p5.js、音は Tone.js で書き、反応の強さ、カメラに映った物の位置、センサの値で、動きや音を変えられます。' });
+EXTS.push({ id: 'script', name: 'スクリプト', note: '短いプログラムを、絵や音の素材にしたり、素材を加工するエフェクトにしたりします。絵は p5.js、音は Tone.js で書き、反応の強さ、カメラに映った物の位置、センサの値で、動きや音を変えられます。' });
 const EXTRA = document.querySelector('meta[name="kankaku-ext"]')?.content !== 'off' && !/[?&]basic\b/.test(location.search), GUIDE = 'https://www.634nakajima.com/kankaku-henkan/guide.html';
 const newAct = () => ({ rest: [], no: [], shake: [], skip: [], outs: [{ n: 'o1', kind: 'motor', rest: 0, lo: .3, hi: 1 }] }); // rest 何もない状態　no 反応してほしくない動き　shake 出力の響き　skip 見分けに使わない値　outs 出力
 S.ext = {}; S.act = newAct(); const hasDev = () => !!S.ext.device, extMat = id => !!mat(id)?.ext, devUsed = () => hasDev() || S.trigs.some(t => t.kind === 'act') || S.cards.some(c => c.out) || [S.bg, S.intro, ...S.cards, ...S.cards.flatMap(c => c.set || [])].some(o => extMat(o.pic) || extMat(o.snd)) || S.cards.some(c => c.many) && JSON.stringify(S.act) !== JSON.stringify(newAct()); // 組があるだけの作品は、機器を使っていない。動物の絵と声は機器の準備でつくるので、使っていれば印を付ける。機器を外しても、設定が残っていれば残す
