@@ -12076,7 +12076,7 @@ const Wk = W;
         await flip('外す'); ok('外すと、すぐカードから消える', !W1()); ok('外すと、すぐ「何もないとき」から消える', !B1()); ok('一覧は開いたまま「足す」に戻る', $('#dlg').open && row().querySelector('button').textContent === '足す'); $('#dlg').close();
         await flip('足す'); const src = 'function setup() { createCanvas(64, 64); }\nfunction draw() { background(200); }'; S.cards[0].move = 'code'; S.cards[0].fx = { pic: fxAdd('pic', 'ためし', src) }; S.bg.fx = { pic: fxAdd('pic', 'ためし2', src) }; render(); await sleep(300); const was = JSON.stringify([S.cards[0].move, S.cards[0].fx, S.bg.fx, S.fxs.length]);
         await flip('外す'); ok('使っているスクリプトのエフェクトは、外しても残る', JSON.stringify([S.cards[0].move, S.cards[0].fx, S.bg.fx, S.fxs.length]) === was && S.cards[0].move === 'code'); ok('使っているカードにだけ、ボタンが残る', W1() === 1 && !!document.querySelectorAll('.card:not(.fix)')[0].querySelector('.w-code.sel') && B1(), W1() + '枚'); $('#dlg').close();
-        await saveNow(); const id = Wk.cur.id; await blankWork('別の作品'); await openWork(id); ok('開き直しても、外したまま残る', !S.ext.script && JSON.stringify([S.cards[0].move, S.fxs.length]) === JSON.stringify(['code', JSON.parse(was)[3]]) && W1() === 1);
+        await saveNow(); const id = Wk.cur.id; await blankWork('別の作品'); await flip('足す'); await saveNow(); const id2 = Wk.cur.id; await flip('外す'); $('#dlg').close(); await saveNow(); await openWork(id); ok('開き直しても、スクリプトのエフェクトは残っている（中にスクリプトがある作品は、開くと拡張機能が足された形になる）', S.cards[0].move === 'code' && !!S.cards[0].fx.pic && !!S.bg.fx.pic && W1() === S.cards.length); await openWork(id2); ok('スクリプトのない作品は、外したまま開く', !S.ext.script && !W1());
         log('試験おわり'); return;
       }
       if (window.__part === 'smp') { // 音の見本を聞く・外す・足す
