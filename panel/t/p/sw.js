@@ -1,0 +1,4 @@
+// 一度開いたスマホでは、次からネットなしでも開けるように、このページだけを覚えておく。つながるときは新しいほうを使う
+const BOX = 'kankaku-phone-2', PAGE = new URL('./', self.location).href;
+self.addEventListener('install', e => { e.waitUntil(caches.open(BOX).then(c => c.add(new Request(PAGE, { cache: 'reload' }))).then(() => self.skipWaiting())); }); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin + u.pathname !== PAGE) return; e.respondWith((async () => { const c = await caches.open(BOX); try { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 3000), r = await fetch(PAGE, { cache: 'no-cache', signal: stop.signal }); clearTimeout(t); if (r.ok) c.put(PAGE, r.clone()); return r; } catch (x) { return await c.match(PAGE) || Response.error(); } })()); });
