@@ -10521,7 +10521,7 @@ function wireSrc(f) { // 値の名前 → { g, name, lo, hi, d:[はじめの範�
 function wireRead(f) { // いまの値。読めないときは undefined（前の値のまま待つ）
   const [k, a, b] = f.split('.'); if (k === 'mic' || k === 'out') return earVal(k, a); if (k === 'cam') return S.cam ? S.watch.speed * 100 : undefined;
   if (k === 'obj') { const s = S.watch.state.get(a), t = trig(a); if (!t || !S.cam) return undefined; if (b === 'move') return s?.on ? s.speed * 100 : 0; if (!S.watch.places.at.has(a)) return undefined; const P = S.watch.places.get(a, true); return b === 'x' ? P[0] * 100 : b === 'y' ? 100 - P[1] * 100 : P[2] * 100; } // 縦は、上へ行くほど大きい
-  if (k === 'dev') return hasDev() ? S.dev?.chans.get(a)?.v : undefined; return 0;
+  if (k === 'dev') return !hasDev() ? undefined : wireUiMap().has(a) ? S.dev?.uiVal(a) : S.dev?.chans.get(a)?.v; return 0;
 }
 
 /* ---------- 作品への出し入れ ---------- */
