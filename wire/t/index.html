@@ -9189,6 +9189,50 @@ function nowAsk() { // 「作品を見せる」を押したとき、使うのに
   const L = [!S.cam && usesNow('cam').length && 'カメラ', !S.mic && usesNow('mic').length && 'マイク'].filter(Boolean); if (L.length) say(`${L.join('と')}がオフです。この作品は${L.join('と')}を素材に使うので、つくる画面の左下でオンにしてください。`, true);
 }
 
+/* ===== ear.js ===== */
+/* ---------- 音の分析：低い音・中くらいの音・高い音の強さと、音の高さを、値として取り出す ---------- */
+//   mic（外の音）：音のきっかけの見分け（tone.js）が、もう計算している周波数の表を読むだけ。アプリが出した音は、そこで引いてある。見分けの計算には何も足さない
+//   out（作品の音）：アプリの出口の音を、別の口（AnalyserNode）で読む。スピーカーから聞こえる時刻に合わせて、少し遅らせて渡す
+//   強さは 0〜100（左下のマイクのバーと同じ目盛り）。音の高さは、ピアノの鍵盤の番号（60＝ド4、1で半音）。見つからない間は、前の高さのまま
+//   使っている値だけを計算する。1つも使っていなければ、何もしない
+const EAR_KEYS = ['loud', 'low', 'mid', 'high', 'pitch'], EAR_BAND = { low: [40, 250], mid: [250, 2000], high: [2000, 7000] }, EAR_HZ = SR / TN, EAR_N = 1280, EAR_USE = /\b(mic|out)_(loud|low|mid|high|pitch)\b/g; // EAR_USE：スクリプトでの名前
+const EAR = { mic: null, out: null, want: { mic: new Set(), out: new Set() } };
+const earDb = p => clamp((10 * Math.log10(p / 3 + 1e-10) + 62) / 52) * 100; // p：表の2乗の合計（÷3で、音の大きさの2乗平均になる）
+function earLevels(A, refs, leak = 0) { // 表1枚 → { loud, low, mid, high }　refs, leak：引き残した自分の音のめやす
+  const e = (b0, b1) => { let s = 0; for (let b = b0; b < b1; b++) { let m = 0; if (leak) for (const q of refs) if (q[b] > m) m = q[b]; s += Math.max(0, A[b] * A[b] - (m * leak) ** 2); } return s; }, o = {}, at = hz => Math.round(hz / EAR_HZ); let all = 0; for (const k in EAR_BAND) { const p = e(at(EAR_BAND[k][0]), Math.min(TB, at(EAR_BAND[k][1]))); all += p; o[k] = earDb(p); } o.loud = earDb(all); return o;
+}
+function earPitch(x, A) { // 波形（16kHz、最後の EAR_N 個）→ { hz, sure }。同じ形がくり返す間隔をさがす（McLeod の方法）
+  const N = EAR_N, W = 1024, L = N - W, at = x.length - N, d = new Float32Array(L); let m0 = 0, m1 = 0; for (let i = 0; i < W; i++) m0 += x[at + i] ** 2; m1 = m0; if (m0 < 1e-4) return null;
+  for (let t = 0; t < L; t++) { let s = 0; for (let i = 0; i < W; i++) s += x[at + i] * x[at + i + t]; d[t] = 2 * s / (m0 + m1 + 1e-9); m1 += (x[at + W + t] || 0) ** 2 - x[at + t] ** 2; }
+  let t = 1; while (t < L && d[t] > 0) t++; const P = []; for (; t < L - 1;) { while (t < L - 1 && d[t] <= 0) t++; let b = t; while (t < L - 1 && d[t] > 0) { if (d[t] > d[b]) b = t; t++; } if (b > 4 && b < L - 1 && d[b] >= d[b - 1] && d[b] >= d[b + 1]) P.push(b); } if (!P.length) return null; const top = Math.max(...P.map(b => d[b])), b = P.find(b => d[b] >= top * .9), l = d[b - 1], c = d[b], r = d[b + 1], q = l + r - 2 * c, sh = q < 0 ? clamp((l - r) / 2 / q, -.5, .5) : 0; let hz = SR / (b + sh);
+  if (hz > 600 && A) { const a0 = Math.max(2, Math.floor(hz * .92 / EAR_HZ)), a1 = Math.min(TB - 2, Math.ceil(hz * 1.08 / EAR_HZ)); let k = a0; for (let i = a0; i <= a1; i++) if (A[i] > A[k]) k = i; if (k > a0 && k < a1) { const [u, v, w] = [k - 1, k, k + 1].map(i => Math.log(A[i] + 1e-9)), z = u + w - 2 * v; hz = (k + (z < 0 ? clamp((u - w) / 2 / z, -.5, .5) : 0)) * EAR_HZ; } } // 高い音は、くり返しの間隔では粗いので、周波数の表で細かく読む
+  return { hz, sure: c };
+}
+class EarSense { // 1つの音の道（mic か out）の、いまの値
+  constructor() { this.v = { loud: 0, low: 0, mid: 0, high: 0 }; this.to = { ...this.v }; this.runs = []; this.at = -1e9; }
+  hear(L) { this.to = L; }
+  note(p, now) { // 1回のまちがいで跳ばないように、続けて近い高さが出たときだけ替える
+    if (!p || p.sure < .82) { if (now - (this.ok ?? -1e9) > 120) this.runs = []; return; } const n = 69 + 12 * Math.log2(p.hz / 440); if (n < 28 || n > 103) return; this.ok = now; const R = this.runs; if (R.length && Math.abs(R.at(-1) - n) > 1.5) R.length = 0; R.push(n); if (R.length > 3) R.shift(); if (R.length > 1) this.v.pitch = R.length === 3 ? [...R].sort((a, b) => a - b)[1] : (R[0] + R[1]) / 2; }
+  step(dt) { for (const k in this.to) { const a = this.v[k], b = this.to[k]; this.v[k] = a + (b - a) * (1 - Math.exp(-dt / (b > a ? .012 : .09))); if (this.v[k] < .05) this.v[k] = 0; } } // 立ち上がりは速く、消えるときは少しゆっくり
+}
+const EAR_OFF = { loud: 0, low: 0, mid: 0, high: 0 };
+function earMic(now, dt) {
+  const E = EAR.mic ||= new EarSense(), L = S.listen, T = L?.tones, A = S.mic && T?.S.at(-1); if (!A) { E.hear(EAR_OFF); E.A = null; } else if (A !== E.A) { E.A = A; const R = T.R.slice(-6).filter(Boolean); E.hear(earLevels(A, R, R.length ? Math.min(1, L.leakK / 2.2) : 0)); }
+  E.step(dt); if (A && EAR.want.mic.has('pitch') && now - E.at > 28) { E.at = now; E.note(E.to.loud > 14 ? earPitch(L.tail(EAR_N), A) : null, now); }
+}
+function earOut(now, dt) {
+  const ctx = S.ctx, E = EAR.out ||= new EarSense(); if (E.ctx !== ctx) { E.ctx = ctx; const lp = E.lp = ctx.createBiquadFilter(), an = E.an = ctx.createAnalyser(); lp.type = 'lowpass'; lp.frequency.value = 7200; an.fftSize = ctx.sampleRate > 52000 ? 8192 : 4096; lp.connect(an); E.tap = null; E.buf = new Float32Array(an.fftSize); E.x = new Float32Array(EAR_N); E.old = []; } if (E.tap !== S.tap) { E.tap = S.tap; S.tap.connect(E.lp); }
+  E.an.getFloatTimeDomainData(E.buf); const r = ctx.sampleRate / SR, M = E.buf.length, x = E.x; for (let i = 0; i < EAR_N; i++) { const p = Math.max(0, M - 1 - (EAR_N - 1 - i) * r), j = Math.floor(p), f = p - j; x[i] = E.buf[j] + ((E.buf[j + 1] ?? E.buf[j]) - E.buf[j]) * f; } const A = TFT(x.subarray(EAR_N - TN)); E.hear(earLevels(A)); E.step(dt); if (EAR.want.out.has('pitch') && now - E.at > 28) { E.at = now; E.note(E.to.loud > 14 ? earPitch(x, A) : null, now); }
+  const O = E.old, t = ctx.currentTime; O.push([t, { ...E.v }]); while (O.length > 1 && O[1][0] <= t - Math.min(.4, ctx.outputLatency || ctx.baseLatency || 0)) O.shift(); E.now = O[0][1]; // 聞こえる時刻に合わせる
+}
+function earRest(k) { const E = EAR[k]; if (!E) return; if (E.tap) { try { E.tap.disconnect(E.lp); } catch (e) { } E.tap = null; } EAR[k] = null; }
+function earTick(now, dt) { for (const k of ['mic', 'out']) EAR.want[k].size ? (k === 'mic' ? earMic : earOut)(now, dt) : EAR[k] && earRest(k); }
+const earVal = (k, key) => { const E = EAR[k]; return E ? (E.now || E.v)[key] : undefined; };
+const earScan = m => { if (m.earCode !== m.script.code) { m.earCode = m.script.code; m.earUse = [...m.earCode.matchAll(EAR_USE)].map(q => [q[1], q[2]]); } return m.earUse; }; // このスクリプトが読む、音の値の名前
+function earVals(o = {}) { for (const k of ['mic', 'out']) for (const key of EAR.want[k]) { const v = earVal(k, key); if (v !== undefined) o[k + '_' + key] = v; } return o; } // スクリプトの sensor("mic_low", 0, 100) で読める
+const earIn = code => { const o = { mic: [], out: [] }; for (const q of code.matchAll(EAR_USE)) o[q[1]].push(q[2]); return o; };
+const EAR_HELP = ['sensor("mic_low", 0, 100)', 'マイクの音の、低い音の強さ。mic_loud（音の大きさ）、mic_mid、mic_high、mic_pitch（音の高さ。鍵盤の番号で36〜96）も読める。mic を out にすると、作品の音'];
+
 /* ===== script.js ===== */
 // 拡張機能「スクリプト」：短いプログラムを、絵や音の素材として使う。絵は p5.js、音は Tone.js
 //   書かれたコードは、アプリとは別の出どころとして扱われる囲い（sandbox の iframe。絵はさらに Worker）の中だけで動く。保存した作品、アプリの画面、通信には届かない。カメラの映像は、エフェクトの入力に選んだときだけ、1コマずつの絵として渡る。マイクの音は渡らない（fx.js）
@@ -10445,50 +10489,6 @@ function fxDialog(o, kind, f) { // 書く画面。左に、入力と出力とつ
   d.onclose = () => { if (d.open) return; d.onclose = null; clearTimeout(tm); held = false; dry(); S.coding = null; S.teaching = S0; const r = run; if (r) setTimeout(() => r.end(), 250); setTimeout(() => { try { out.disconnect(); } catch (e) { } an.disconnect(); }, 1200); if (!done && touched) keep_().then(() => { say(`「${name}」を残しました`); render(); }); };
   dial(); start(); return d;
 }
-
-/* ===== ear.js ===== */
-/* ---------- 音の分析：低い音・中くらいの音・高い音の強さと、音の高さを、値として取り出す ---------- */
-//   mic（外の音）：音のきっかけの見分け（tone.js）が、もう計算している周波数の表を読むだけ。アプリが出した音は、そこで引いてある。見分けの計算には何も足さない
-//   out（作品の音）：アプリの出口の音を、別の口（AnalyserNode）で読む。スピーカーから聞こえる時刻に合わせて、少し遅らせて渡す
-//   強さは 0〜100（左下のマイクのバーと同じ目盛り）。音の高さは、ピアノの鍵盤の番号（60＝ド4、1で半音）。見つからない間は、前の高さのまま
-//   使っている値だけを計算する。1つも使っていなければ、何もしない
-const EAR_KEYS = ['loud', 'low', 'mid', 'high', 'pitch'], EAR_BAND = { low: [40, 250], mid: [250, 2000], high: [2000, 7000] }, EAR_HZ = SR / TN, EAR_N = 1280, EAR_USE = /\b(mic|out)_(loud|low|mid|high|pitch)\b/g; // EAR_USE：スクリプトでの名前
-const EAR = { mic: null, out: null, want: { mic: new Set(), out: new Set() } };
-const earDb = p => clamp((10 * Math.log10(p / 3 + 1e-10) + 62) / 52) * 100; // p：表の2乗の合計（÷3で、音の大きさの2乗平均になる）
-function earLevels(A, refs, leak = 0) { // 表1枚 → { loud, low, mid, high }　refs, leak：引き残した自分の音のめやす
-  const e = (b0, b1) => { let s = 0; for (let b = b0; b < b1; b++) { let m = 0; if (leak) for (const q of refs) if (q[b] > m) m = q[b]; s += Math.max(0, A[b] * A[b] - (m * leak) ** 2); } return s; }, o = {}, at = hz => Math.round(hz / EAR_HZ); let all = 0; for (const k in EAR_BAND) { const p = e(at(EAR_BAND[k][0]), Math.min(TB, at(EAR_BAND[k][1]))); all += p; o[k] = earDb(p); } o.loud = earDb(all); return o;
-}
-function earPitch(x, A) { // 波形（16kHz、最後の EAR_N 個）→ { hz, sure }。同じ形がくり返す間隔をさがす（McLeod の方法）
-  const N = EAR_N, W = 1024, L = N - W, at = x.length - N, d = new Float32Array(L); let m0 = 0, m1 = 0; for (let i = 0; i < W; i++) m0 += x[at + i] ** 2; m1 = m0; if (m0 < 1e-4) return null;
-  for (let t = 0; t < L; t++) { let s = 0; for (let i = 0; i < W; i++) s += x[at + i] * x[at + i + t]; d[t] = 2 * s / (m0 + m1 + 1e-9); m1 += (x[at + W + t] || 0) ** 2 - x[at + t] ** 2; }
-  let t = 1; while (t < L && d[t] > 0) t++; const P = []; for (; t < L - 1;) { while (t < L - 1 && d[t] <= 0) t++; let b = t; while (t < L - 1 && d[t] > 0) { if (d[t] > d[b]) b = t; t++; } if (b > 4 && b < L - 1 && d[b] >= d[b - 1] && d[b] >= d[b + 1]) P.push(b); } if (!P.length) return null; const top = Math.max(...P.map(b => d[b])), b = P.find(b => d[b] >= top * .9), l = d[b - 1], c = d[b], r = d[b + 1], q = l + r - 2 * c, sh = q < 0 ? clamp((l - r) / 2 / q, -.5, .5) : 0; let hz = SR / (b + sh);
-  if (hz > 600 && A) { const a0 = Math.max(2, Math.floor(hz * .92 / EAR_HZ)), a1 = Math.min(TB - 2, Math.ceil(hz * 1.08 / EAR_HZ)); let k = a0; for (let i = a0; i <= a1; i++) if (A[i] > A[k]) k = i; if (k > a0 && k < a1) { const [u, v, w] = [k - 1, k, k + 1].map(i => Math.log(A[i] + 1e-9)), z = u + w - 2 * v; hz = (k + (z < 0 ? clamp((u - w) / 2 / z, -.5, .5) : 0)) * EAR_HZ; } } // 高い音は、くり返しの間隔では粗いので、周波数の表で細かく読む
-  return { hz, sure: c };
-}
-class EarSense { // 1つの音の道（mic か out）の、いまの値
-  constructor() { this.v = { loud: 0, low: 0, mid: 0, high: 0 }; this.to = { ...this.v }; this.runs = []; this.at = -1e9; }
-  hear(L) { this.to = L; }
-  note(p, now) { // 1回のまちがいで跳ばないように、続けて近い高さが出たときだけ替える
-    if (!p || p.sure < .82) { if (now - (this.ok ?? -1e9) > 120) this.runs = []; return; } const n = 69 + 12 * Math.log2(p.hz / 440); if (n < 28 || n > 103) return; this.ok = now; const R = this.runs; if (R.length && Math.abs(R.at(-1) - n) > 1.5) R.length = 0; R.push(n); if (R.length > 3) R.shift(); if (R.length > 1) this.v.pitch = R.length === 3 ? [...R].sort((a, b) => a - b)[1] : (R[0] + R[1]) / 2; }
-  step(dt) { for (const k in this.to) { const a = this.v[k], b = this.to[k]; this.v[k] = a + (b - a) * (1 - Math.exp(-dt / (b > a ? .012 : .09))); if (this.v[k] < .05) this.v[k] = 0; } } // 立ち上がりは速く、消えるときは少しゆっくり
-}
-const EAR_OFF = { loud: 0, low: 0, mid: 0, high: 0 };
-function earMic(now, dt) {
-  const E = EAR.mic ||= new EarSense(), L = S.listen, T = L?.tones, A = S.mic && T?.S.at(-1); if (!A) { E.hear(EAR_OFF); E.A = null; } else if (A !== E.A) { E.A = A; const R = T.R.slice(-6).filter(Boolean); E.hear(earLevels(A, R, R.length ? Math.min(1, L.leakK / 2.2) : 0)); }
-  E.step(dt); if (A && EAR.want.mic.has('pitch') && now - E.at > 28) { E.at = now; E.note(E.to.loud > 14 ? earPitch(L.tail(EAR_N), A) : null, now); }
-}
-function earOut(now, dt) {
-  const ctx = S.ctx, E = EAR.out ||= new EarSense(); if (E.ctx !== ctx) { E.ctx = ctx; const lp = E.lp = ctx.createBiquadFilter(), an = E.an = ctx.createAnalyser(); lp.type = 'lowpass'; lp.frequency.value = 7200; an.fftSize = ctx.sampleRate > 52000 ? 8192 : 4096; lp.connect(an); E.tap = null; E.buf = new Float32Array(an.fftSize); E.x = new Float32Array(EAR_N); E.old = []; } if (E.tap !== S.tap) { E.tap = S.tap; S.tap.connect(E.lp); }
-  E.an.getFloatTimeDomainData(E.buf); const r = ctx.sampleRate / SR, M = E.buf.length, x = E.x; for (let i = 0; i < EAR_N; i++) { const p = Math.max(0, M - 1 - (EAR_N - 1 - i) * r), j = Math.floor(p), f = p - j; x[i] = E.buf[j] + ((E.buf[j + 1] ?? E.buf[j]) - E.buf[j]) * f; } const A = TFT(x.subarray(EAR_N - TN)); E.hear(earLevels(A)); E.step(dt); if (EAR.want.out.has('pitch') && now - E.at > 28) { E.at = now; E.note(E.to.loud > 14 ? earPitch(x, A) : null, now); }
-  const O = E.old, t = ctx.currentTime; O.push([t, { ...E.v }]); while (O.length > 1 && O[1][0] <= t - Math.min(.4, ctx.outputLatency || ctx.baseLatency || 0)) O.shift(); E.now = O[0][1]; // 聞こえる時刻に合わせる
-}
-function earRest(k) { const E = EAR[k]; if (!E) return; if (E.tap) { try { E.tap.disconnect(E.lp); } catch (e) { } E.tap = null; } EAR[k] = null; }
-function earTick(now, dt) { for (const k of ['mic', 'out']) EAR.want[k].size ? (k === 'mic' ? earMic : earOut)(now, dt) : EAR[k] && earRest(k); }
-const earVal = (k, key) => { const E = EAR[k]; return E ? (E.now || E.v)[key] : undefined; };
-const earScan = m => { if (m.earCode !== m.script.code) { m.earCode = m.script.code; m.earUse = [...m.earCode.matchAll(EAR_USE)].map(q => [q[1], q[2]]); } return m.earUse; }; // このスクリプトが読む、音の値の名前
-function earVals(o = {}) { for (const k of ['mic', 'out']) for (const key of EAR.want[k]) { const v = earVal(k, key); if (v !== undefined) o[k + '_' + key] = v; } return o; } // スクリプトの sensor("mic_low", 0, 100) で読める
-const earIn = code => { const o = { mic: [], out: [] }; for (const q of code.matchAll(EAR_USE)) o[q[1]].push(q[2]); return o; };
-const EAR_HELP = ['sensor("mic_low", 0, 100)', 'マイクの音の、低い音の強さ。mic_loud（音の大きさ）、mic_mid、mic_high、mic_pitch（音の高さ。鍵盤の番号で36〜96）も読める。mic を out にすると、作品の音'];
 
 /* ===== wire.js ===== */
 /* ---------- 値をつなぐ：傾き、物の位置、音の強さなどの値で、絵や音をずっと動かしつづける ---------- */
