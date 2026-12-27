@@ -10127,7 +10127,7 @@ function fxTick(now, dt, feel, any, sens) { // script.js の scriptTick から�
 function fxWarm(b, now) { // 次に行くかもしれない作品（journey.js の束）のエフェクトを、先に動かしはじめておく。1つずつ。用意中なら true
   let boot = false, n = 0; for (const x of FXR.values()) for (const k of ['pic', 'snd']) if (x[k] && (x[k].run || x[k]).state !== 'off') n++;
   for (const o of [b.bg, ...b.cards]) for (const k of ['pic', 'snd']) {
-    const f = fxOf(o, k), id = o.many ? o.set?.[0]?.[k] : o[k]; if (!f?.ok || o.on === false || !id) continue; let r = FXR.get(o); if (!r) FXR.set(o, r = { end() { this.pic?.end(); this.snd?.end(); this.pic = this.snd = null; } }); r.warm = now; if (boot) continue;
+    const f = o === b.bg ? o.fx?.[k] : fxOf(o, k), id = o.many ? o.set?.[0]?.[k] : o[k]; if (!f?.ok || o.on === false || !id) continue; let r = FXR.get(o); if (!r) FXR.set(o, r = { end() { this.pic?.end(); this.snd?.end(); this.pic = this.snd = null; } }); r.warm = now; if (boot) continue;
     const q = r[k] ||= k === 'pic' ? new FxPic((t, s) => fxTell(o, fxOf(o, k), t, s)) : new FxSnd((t, s) => fxTell(o, fxOf(o, k), t, s)), run = q.run || q; q.f = f; q.code = f.code;
     if (run.state === 'off' && n < 10) { if (k === 'pic') { const m = b.mats.find(m => m.id === id) || S.mats.find(m => m.sample && m.id === id); if (!m?.el || m.now && !S.cam) continue; q.src = m; if (m.live) m.paint(0, 0); } n++; run.start(f.code); boot = true; } else if (run.state === 'boot') boot = true; else if (k === 'pic' && run.state === 'run' && !run.n) { run.lap = scPace; run.pull(now, {}); boot = true; }
   }
