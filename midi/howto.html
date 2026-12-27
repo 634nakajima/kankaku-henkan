@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>MIDIで、ほかのソフトとつなぐ（CrossCue）</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;background:#e8f3f4;color:#1d1a26;font:500 16px/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}header{padding:32px max(20px,calc(50vw - 440px)) 8px}h1{font-size:34px;font-weight:900;margin:8px 0 4px}main{max-width:920px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}section{background:#fff;border:2.5px solid #1d1a26;border-radius:20px;padding:18px 24px;overflow:hidden}.y{background:#ffd94a}.p{background:#ffe3e8}h2{font-size:23px;font-weight:900;margin:0 0 8px}h3,h4{font-size:18px;margin:18px 0 0}h4{font-size:17px}p{margin:8px 0}a{color:inherit;text-underline-offset:3px}svg{width:100%;height:auto;display:block;margin:6px 0;font-family:inherit}ul,ol{padding-left:1.4em;margin:8px 0}li{margin:5px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-top:1.5px solid rgba(29,26,38,.25)}th{border:0;font-weight:700}td:first-child{font-weight:700;min-width:8.5em}td:empty,th:empty{padding:0}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:rgba(29,26,38,.07);border-radius:5px;padding:1px 5px}.code{position:relative}pre{background:#1d1a26;color:#f4f1fa;border-radius:14px;padding:16px;overflow:auto;max-height:340px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}.code button{position:absolute;right:14px;top:12px;font:inherit;font-weight:700;font-size:14px;border:0;border-radius:18px;padding:6px 16px;background:#ffd94a;color:#1d1a26;cursor:pointer}@media(max-width:640px){table,tbody,tr,td{display:block}th{display:none}td{border:0;padding:2px 0}tr{border-top:1.5px solid rgba(29,26,38,.25);padding:8px 0;display:block}}.yet{background:#fff;border:2px dashed #1d1a26;border-radius:14px;padding:10px 14px}.mon,#mout{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}[hidden]{display:none!important}.mon button,#mout button,#mout select{font:inherit;font-weight:700;border:2.5px solid #1d1a26;border-radius:22px;padding:7px 18px;background:#1d1a26;color:#fff;cursor:pointer}#mout button,#mout select{background:#fff;color:#1d1a26}#mlog{list-style:none;padding:12px 16px;background:#fff;border:2.5px solid #1d1a26;border-radius:14px;min-height:120px;font-size:15px}#mlog:empty::before{content:"まだ届いていません"}pre{max-height:none}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ff5a7a;outline-offset:2px}</style></head>
+<body>
+<header><a href="./">← 試作ページへ</a><h1>MIDIで、ほかのソフトとつなぐ</h1><p>CrossCueと、同じMacの中のQLab、Max、TouchDesignerなどを、MIDIの合図でつなぐための説明です。</p></header>
+<main>
+<section class="y"><h2>全体の流れ</h2><ol><li>Macの設定で、ソフトどうしをつなぐ「IACドライバ」をオンにする（はじめの1回だけ）。</li><li>CrossCueの上にある「拡張機能」で「MIDI」を足し、ブラウザの確認で「許可」を押す。</li><li>送るときは、カードの「＋ MIDIを送る」を押す。受け取るときは、新しいカードの「MIDIで動かす」を押す。きっかけのあるカードは、きっかけを押して「新しいMIDIの合図」を選ぶ。</li><li>相手のソフトで、「IACドライバ」の付いた名前を選ぶ。</li></ol><p>ソフトがまだなくても、CrossCueの「MIDIの設定」にある画面の鍵盤とつまみで、届いたことにして試せます。</p><h4>気をつけること</h4><ul><li>パソコンの Google Chrome か Edge で使います。SafariではMIDIを使えません。</li><li>使っている間は、CrossCueの窓を見えるようにしておきます。ほかの窓で全部隠れたり、別のタブを開いたりすると、ブラウザが絵の動きを止めるため、合図も止まります。画面が1つなら、窓を左右に並べます。</li></ul><p class="yet">この説明は、各ソフトの説明書をもとに書いています。CrossCueは、つくりもののMIDIの口で確かめましたが、本物のQLab、Max、TouchDesigner、鍵盤とは、まだつないでいません。ちがう所があれば直します。</p></section>
+
+<section><h2>送れるもの、受け取れるもの</h2><table><tr><th>CrossCueですること</th><th>MIDIの合図</th></tr>
+<tr><td>反応したら知らせる</td><td><b>ノート</b>（鍵盤の合図）。反応が始まると「押した」、終わると「離した」を送ります。強さは、反応の強さです。</td></tr>
+<tr><td>場面を切り替える</td><td><b>プログラムチェンジ</b>。反応するたびに、決めた番号を1回送ります。</td></tr>
+<tr><td>エフェクトの動きを送る</td><td><b>CC</b>（つまみの合図）。ぽよん、などの動きを0〜127で送り、終わると0に戻ります。</td></tr>
+<tr><td>値をそのまま送る</td><td>「値をつなぐ」のつなぐ先で「MIDI」を選びます。声の大きさや物の位置などを、<b>CC</b>で送り続けます。</td></tr>
+<tr><td>受け取って反応する</td><td>ノート、CC（線を超えたら）、プログラムチェンジ、再生の始まりと終わりが、カードのきっかけになります。「〜の間だけ」の条件や、作品の移動にも使えます。</td></tr>
+<tr><td>受け取った値で動かす</td><td>「値をつなぐ」のつなぐ元で「MIDI」を選びます。CC、押した鍵盤の高さと強さ、ピッチベンドが使えます。</td></tr></table>
+<p>CrossCueでは、番号60の音を「ド4」と書きます。MaxやAbleton Liveなどでは、同じ60を「C3」と書きます。迷ったら、番号で合わせてください。</p></section>
+
+<section id="mac"><h2>Macの準備：IACドライバをオンにする</h2><p>IACドライバは、Macにはじめから入っている、ソフトどうしのMIDIの通り道です。</p><ol><li>「アプリケーション」の「ユーティリティ」にある「Audio MIDI設定」を開く。</li><li>メニューの「ウインドウ」から「MIDIスタジオを表示」を選ぶ。</li><li>「IACドライバ」を二度押しし、「装置はオンライン」にチェックを入れる。</li><li>送り合うときは、「ポート」の一覧の下の「追加」を押し、バスを2つにする。</li></ol>
+<svg viewBox="0 0 860 190" role="img" aria-label="CrossCueからバス1を通ってほかのソフトへ、ほかのソフトからバス2を通ってCrossCueへ"><g fill="none" stroke="#1d1a26" stroke-width="2.5"><rect x="10" y="35" width="200" height="120" rx="18" fill="#ffd94a"/><rect x="650" y="35" width="200" height="120" rx="18" fill="#ffe3e8"/><rect x="330" y="20" width="200" height="60" rx="14" fill="#fff"/><rect x="330" y="110" width="200" height="60" rx="14" fill="#fff"/><path d="M210 60h108M530 50h108M650 140h-108M330 140h-108"/><path d="M308 52l12 8-12 8M628 42l12 8-12 8M552 132l-12 8 12 8M232 132l-12 8 12 8"/></g><g font-size="19" font-weight="700" text-anchor="middle" fill="#1d1a26"><text x="110" y="102">CrossCue</text><text x="750" y="102">ほかのソフト</text><text x="430" y="57">IAC バス1</text><text x="430" y="147">IAC バス2</text></g></svg>
+<p>片方だけなら、バスは1つで足ります。送り合うときは、行きと帰りでバスを分けると、送った合図が回り続けることを防げます。CrossCueの「MIDIの設定」で、「送る」をバス1、「受け取る」をバス2にします。</p><p>鍵盤やつまみの機器は、USBでつなぐだけで「受け取る」に出ます。この準備は要りません。</p></section>
+
+<section id="qlab"><h2>QLab</h2><h3>CrossCueの反応で、QLabのキューを出す</h3><ol><li>CrossCueのカードで「＋ MIDIを送る」を押す。ノート60のままで始められます。</li><li>QLabで、出したいキューを選び、下の欄の「Triggers」を開く。</li><li>「MIDI Trigger」にチェックを入れ、「Capture」を押してから、CrossCueのカードの「ためす」を押す。届いた番号が入ります。</li><li>強さの欄（Byte 2）は「any」にする。反応の強さで毎回変わるためです。</li></ol><p>届かないときは、QLabの「Workspace Settings」の「Controls」で、MIDIでの操作がオンか、チャンネルが合っているかを見ます。</p><h3>QLabのキューで、CrossCueの絵と音を出す</h3><ol><li>QLabの「MIDI」キューをつくり、「Settings」で、送り先にIACのバスを選ぶ。</li><li>種類を「Note On」にし、番号と強さ（100など）を決める。</li><li>CrossCueで「MIDIで動かす」を押し、待っている間に、QLabのキューを出す。</li><li>QLabは「離した」合図（Note Off）を自分では送りません。CrossCueの「出しておく長さ」を決めるか、Note Offのキューも並べます。</li></ol><p>QLabの説明書によると、MIDIキューを使うには、QLabのライセンスが要ります。</p></section>
+
+<section id="max"><h2>Max</h2><p>MaxはIACドライバがなくてもつながります。Maxを開いておくと、CrossCueの「MIDIの設定」の「送る」に「to Max 1」、「受け取る」に「from Max 1」が出ます。</p><table><tr><th>すること</th><th>Maxのオブジェクト</th></tr><tr><td>反応を受け取る</td><td><code>notein</code>　左から、番号、強さ、チャンネル。離すと強さが0になります。<code>stripnote</code> をつなぐと、押したときだけ通ります。</td></tr><tr><td>値を受け取る</td><td><code>ctlin 20</code>　CC 20の値が、0〜127で出ます。<code>scale 0 127 0. 1.</code> で、0〜1に直せます。</td></tr><tr><td>CrossCueへ送る</td><td><code>noteout</code> と <code>ctlout</code>　<code>makenote 100 500</code> を通すと、0.5秒後に「離した」も送ります。</td></tr></table><p>オブジェクトを二度押しすると、使う口を選べます。</p></section>
+
+<section id="td"><h2>TouchDesigner</h2><ol><li>IACドライバをオンにしてから、TouchDesignerを開く。あとからオンにしたときは、保存して開き直します。</li><li>「MIDI Device Mapper」（Dialogsメニュー）で行を1つ足し、「In Device」と「Out Device」に、IACのバスを選ぶ。</li><li>受け取るときは、<b>MIDI In CHOP</b>を置く。CrossCueのノート60は <code>ch1n60</code>、CC 20は <code>ch1c20</code> という名前で出ます。</li><li>送るときは、<b>MIDI Out CHOP</b>を置き、同じ形の名前のチャンネルをつなぐ。</li></ol><p>値の範囲は、MIDI In CHOPの「Normalize」で変えられます。なめらかにしたいときは、後ろにLag CHOPをつなぎます。</p></section>
+
+<section id="others"><h2>Pure Data、Ableton Live</h2><table><tr><td>Pure Data</td><td>「Media」の「MIDI Settings」で、入力と出力にIACのバスを選びます。受け取るのは <code>notein</code> と <code>ctlin 20</code>、送るのは <code>noteout</code> と <code>ctlout</code> です。</td></tr><tr><td>Ableton Live</td><td>設定の「Link, Tempo &amp; MIDI」に、IACのバスが出ます。音を鳴らすには「トラック」、つまみを動かすには「リモート」をオンにします。CrossCueが送る合図をLiveのつまみに割り当てるときは、LiveのMIDIマップを開いて、CrossCueのカードを「ためす」で動かします。</td></tr></table></section>
+
+<section id="p5"><h2>p5.js</h2><p>ブラウザのp5.jsでも、同じIACのバスで受け取れます。次のプログラムは、CrossCueのノートで円が出て、CC 20で大きさが変わります。p5.jsの窓とCrossCueの窓は、別々に開いて並べます。</p><div class="code"><button type="button" data-copy>コピー</button><pre id="p5code">let size = 100, on = false, level = 0;
+
+function setup() {
+  createCanvas(400, 400);
+  navigator.requestMIDIAccess().then(midi => {
+    for (const port of midi.inputs.values()) port.onmidimessage = receive;
+  });
+}
+
+function receive(e) {
+  const [status, number, value] = e.data;
+  const type = status &amp; 0xf0;
+  if (type === 0x90 &amp;&amp; value &gt; 0) { on = true; level = value; }      // 押した
+  else if (type === 0x80 || type === 0x90) on = false;               // 離した
+  else if (type === 0xb0 &amp;&amp; number === 20) size = map(value, 0, 127, 40, 360);
+}
+
+function draw() {
+  background(29, 26, 38);
+  if (on) { fill(255, 217, 74, map(level, 0, 127, 80, 255)); noStroke(); circle(200, 200, size); }
+}</pre></div></section>
+
+<section class="p" id="monitor"><h2>届いているかを見る</h2><p>このページで、いまMacの中を流れているMIDIの合図を見られます。CrossCueの窓と並べて、カードの「ためす」を押してください。ここに何か出れば、CrossCueとIACドライバはつながっています。</p><div class="mon"><button type="button" id="mgo">MIDIを見る</button><span id="mst" role="status"></span></div><div id="mout" hidden><label>送る先 <select id="mto"></select></label><button type="button" id="msend">ノート60を送る</button></div><ol id="mlog" hidden></ol></section>
+
+<section id="trouble"><h2>うまくいかないとき</h2><ul><li><b>「IAC」が出ない：</b>「装置はオンライン」のチェックを確かめ、CrossCueのページを開き直します。</li><li><b>「許可されていません」と出る：</b>アドレス欄の左のアイコンを押し、MIDIを許可してから、ページを開き直します。</li><li><b>途中で合図が止まる：</b>CrossCueの窓が、ほかの窓やタブで隠れていないかを見ます。</li><li><b>絵が出たままになる：</b>相手が「離した」合図を送っていません。きっかけの「出しておく長さ」を決めます。</li><li><b>1つちがう番号に届く：</b>プログラムチェンジを1から数えるソフトがあります。CrossCueは0から数えます。</li><li><b>1オクターブちがって見える：</b>書き方のちがいです。番号が同じなら、同じ音です。</li></ul></section>
+
+<section><h2>もとにした説明書</h2><ul>
+<li>Apple：<a href="https://support.apple.com/ja-jp/guide/audio-midi-setup/ams1013/mac">MacのAudio MIDI設定で、アプリ間でMIDI情報を転送する</a></li>
+<li>QLab 5：<a href="https://qlab.app/docs/v5/networking/midi-cues/">MIDIキュー</a>、<a href="https://qlab.app/docs/v5/networking/using-midi-and-msc/">MIDIで操作する</a>、<a href="https://qlab.app/docs/v5/fundamentals/inspector/">インスペクタ</a>（英語）</li>
+<li>Max：<a href="https://docs.cycling74.com/legacy/max8/vignettes/max_and_other_apps">ほかのソフトとつなぐ</a>（英語）</li>
+<li>TouchDesigner：<a href="https://derivative.ca/UserGuide/MIDI_Mapper_Dialog">MIDI Mapper Dialog</a>（英語）</li>
+<li>Ableton Live：<a href="https://help.ableton.com/hc/en-us/articles/209774225">IACのバスでつなぐ</a>（英語）</li>
+<li>Chrome：<a href="https://developer.chrome.com/blog/web-midi-permission-prompt?hl=ja">MIDIの許可の確認</a></li></ul></section>
+</main>
+<script>
+(() => { const $ = s => document.querySelector(s), log = $('#mlog'), st = $('#mst'), to = $('#mto'); let acc;
+const N = 'ド ド♯ レ レ♯ ミ ファ ファ♯ ソ ソ♯ ラ ラ♯ シ'.split(' '), note = n => N[n % 12] + (Math.floor(n / 12) - 1);
+const word = ([s, a, b]) => { const t = s & 0xf0, c = (s & 15) + 1; return s === 0xfa ? '再生の始まり' : s === 0xfc ? '再生の終わり' : t === 0x90 && b ? `ノート ${a}（${note(a)}）を押した　強さ ${b}　ch${c}` : t === 0x90 || t === 0x80 ? `ノート ${a}（${note(a)}）を離した　ch${c}` : t === 0xb0 ? `CC ${a}　値 ${b}　ch${c}` : t === 0xc0 ? `プログラムチェンジ ${a}　ch${c}` : t === 0xe0 ? `ピッチベンド ${((b << 7) | a) - 8192}　ch${c}` : ''; };
+const add = (txt, key) => { const f = log.firstChild; if (f && key && f.dataset.k === key) { f.textContent = txt; return; } const li = document.createElement('li'); li.textContent = txt; li.dataset.k = key || ''; log.prepend(li); while (log.children.length > 12) log.lastChild.remove(); };
+const wire = () => { const I = [...acc.inputs.values()], O = [...acc.outputs.values()], was = to.value; for (const p of I) p.onmidimessage = e => { const w = word(e.data); if (w) add('届いた　' + w + '　（' + p.name + '）', (e.data[0] & 0xf0) === 0xb0 ? p.name + e.data[0] + '.' + e.data[1] : ''); };
+to.replaceChildren(...O.map(p => new Option(p.name, p.id))); if (O.some(p => p.id === was)) to.value = was; $('#mout').hidden = !O.length; log.hidden = false; st.textContent = I.length ? '見ています：' + I.map(p => p.name).join('、') : 'つながっている口がありません。IACドライバをオンにしてください。'; };
+$('#mgo').onclick = async () => { if (!navigator.requestMIDIAccess) return st.textContent = 'このブラウザでは、MIDIを使えません。Google Chrome か Edge で開いてください。'; st.textContent = 'ブラウザの確認で、「許可」を押してください。'; try { acc = await navigator.requestMIDIAccess(); acc.onstatechange = wire; wire(); } catch { st.textContent = '許可されていません。アドレス欄の左のアイコンから許可して、開き直してください。'; } };
+$('#msend').onclick = () => { const p = acc?.outputs.get(to.value); if (!p) return; p.send([0x90, 60, 100]); setTimeout(() => p.send([0x80, 60, 0]), 300); add('送った　ノート 60（ド4）　（' + p.name + '）'); };
+$('[data-copy]').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText($('#p5code').textContent); b.textContent = 'コピーしました'; } catch { const r = document.createRange(); r.selectNodeContents($('#p5code')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = '選びました'; } setTimeout(() => b.textContent = 'コピー', 1800); };
+})();
+</script></body></html>
