@@ -6949,7 +6949,7 @@ const PACK_SIGN = new Uint8Array([0x89, ...new TextEncoder().encode('CrossCue'),
 class FileTrouble extends Error { } // 使う人にそのまま見せてよい説明
 const mbOf = n => n < 95e3 ? '0.1MB未満' : n < 9.95e6 ? (n / 1e6).toFixed(1) + 'MB' : n < 9.995e8 ? Math.round(n / 1e6) + 'MB' : (n / 1e9).toFixed(1) + 'GB', hex = b => Array.from(b, v => v.toString(16).padStart(2, '0')).join('');
 const printOf = async b => globalThis.crypto?.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', b)).slice(0, 16) : null; // 中身の指紋。使えない開き方では付けず、確かめない
-const cutShort = (has, want) => new FileTrouble(`このファイルは途中で切れています${want ? `（${mbOf(want)}のはずが、${mbOf(has)}しかありません）` : ''}。コピーやダウンロードをやり直すか、もう一度書き出してください。`), broken = () => new FileTrouble('このファイルは中身がこわれています。もう一度コピーするか、書き出し直してください。');
+const cutShort = (has, want) => new FileTrouble(`このファイルは途中で切れています${want && mbOf(want) !== mbOf(has) ? `（${mbOf(want)}のはずが、${mbOf(has)}しかありません）` : ''}。コピーやダウンロードをやり直すか、もう一度書き出してください。`), broken = () => new FileTrouble('このファイルは中身がこわれています。もう一度コピーするか、書き出し直してください。');
 
 /* ---------- 書く ---------- */
 // works：[{ id, name, thumb, doc, parts: Map(名前 → 値、または値を返す関数) }]。関数にすると、1つずつ読むので、記憶をためない。値の中の Blob は、写さずにそのまま入る
@@ -9729,7 +9729,7 @@ const SC_HELP = {
 /* ===== works.js ===== */
 // 作品の自動保存と一覧。ファイルを意識せずに、つくったものがそのまま残る
 const partKey = new WeakMap(), keyFor = o => { let k = partKey.get(o); if (!k) partKey.set(o, k = uid() + uid().slice(1)); return k; }, setKey = (o, k) => (partKey.set(o, k), o);
-const clipPart = c => ({ n: c.f.length, f: Float32Array.from(c.f.flatMap(a => Array.from(a))), bg: Float32Array.from(c.bg), peak: c.peak, tone: c.tone ? { p: c.tone.map(v => [...v]), level: c.tone.level } : null, wav: c.wav ? Int16Array.from(c.wav, v => clamp(v, -1, 1) * 32767) : null });
+const clipPart = c => ({ n: c.f.length, f: Float32Array.from(c.f.flatMap(a => Array.from(a))), bg: Float32Array.from(c.bg), peak: c.peak, tone: c.tone ? { p: c.tone.map(v => [...v]), level: c.tone.level } : null, wav: c.wav ? Int16Array.from(c.wav, v => Math.round(clamp(v, -1, 1) * 32767)) : null });
 const clipFrom = p => { const w = p.f.length / p.n, o = { f: Array.from({ length: p.n }, (_, i) => p.f.slice(i * w, i * w + w)), bg: p.bg, peak: p.peak }; if (p.tone) { o.tone = p.tone.p; o.tone.level = p.tone.level; } if (p.wav) o.wav = Float32Array.from(p.wav, v => v / 32767); return o; };
 function outline() { // いまの作品の組み立て（軽い）と、必要な部品の一覧
   const use = new Map(), ref = (o, make) => { const k = keyFor(o); use.set(k, () => make(o)); return k; }, shot = s => ref(s, s => s.jpg), clip = c => ref(c, clipPart);
