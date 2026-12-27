@@ -10623,13 +10623,13 @@ const AV_ONCE = c => c.move === 'poyon' || ownOnce(c), avBends = c => c.move ===
 function avWhere(c, buf, A, T) { // 反応してから T 秒のときに鳴っている所（秒）。もう鳴っていないときや、短い音を引きのばしている間は null（絵は自由に進む）
   const D = buf.duration; if (c.move === 'bara') { if (D < 2.5) return null; const hz = baraHz(c.speed); return T % (Math.max(1, Math.round(Math.min(12, D) * hz / CHOPS)) * CHOPS / hz); }
   if (avBends(c)) { const h = .004; let n = 0; while (A.T < T && n++ < 3000) { const q = Math.min(h, T - A.T); A.pos += avRate(c, A.T + q / 2, A.h) * q; A.T += q; } if (A.T < T) { A.pos += T - A.T; A.T = T; } if (A.wrap === undefined) A.wrap = avWrap(c, D, A.h); if (A.wrap) while (A.pos > A.wrap[0]) A.pos -= A.wrap[1]; } else A.pos = T;
-  if (c.move === 'none' || AV_ONCE(c) ? A.pos >= D : D < 2.5 && A.pos >= D * .3) return null; return A.pos;
+  if (c.move === 'none' || c.move === 'code' || AV_ONCE(c) ? A.pos >= D : D < 2.5 && A.pos >= D * .3) return null; return A.pos;
 }
 function avWrap(c, D, h) { // よこの線のあるくり返しは、何めぐりかをまとめて作ってあるので、戻る所が素材の終わりとちがう：[ここまで来たら, この分だけ戻る]
   if (c.move !== 'own' || !c.own.loop || !c.own.wide) return null; const L = ownLen(c.own, c.speed), n = 600; let p = 0, z = 0; for (let i = 0; i < n; i++) { const t = (i + .5) / n * L, r = avRate(c, t, h); p += r * L / n; z += r * slowOf(wideAt(c.own, ownX(c.own, t / ownRun(c.own, c.speed)))) * L / n; } const K = Math.max(1, Math.min(Math.round(D / p), Math.floor(12 / z))); return [(1 + K) * p, K * p];
 }
 function avLap(p, c, buf, now) { // エフェクトなし：絵がくり返す間は、音もいっしょにくり返す。音を重ねる設定、振るたびに鳴らし直す設定、組では、くり返さない
-  if (!p.on || c.move !== 'none' || p.again || p.many || c.on === false || env.lap(c) || buf.av.sec - buf.duration > .5) return; const end = p.kicks.at(-1).t + buf.duration; if (now > end - .06) p.kick(Math.max(now + .003, end), p.level);
+  if (!p.on || c.move !== 'none' && c.move !== 'code' || p.again || p.many || c.on === false || env.lap(c) || buf.av.sec - buf.duration > .5) return; const end = p.kicks.at(-1).t + buf.duration; if (now > end - .06) p.kick(Math.max(now + .003, end), p.level);
 }
 function avKeep(m) { // 毎コマ、出ている動画ごとに。音とそろえたら true
   const now = S.ctx.currentTime; let P = null; for (const c of S.cards) { const p = S.players.get(c.id); if (p.vis <= 0 || !p.kicks.length || p.picId !== m.id || !avSame(m, env.sound(p.sndId))) continue; avLap(p, c, env.sound(p.sndId), now); if (!P || p.kicks.at(-1).t > P.kicks.at(-1).t) P = p; }
