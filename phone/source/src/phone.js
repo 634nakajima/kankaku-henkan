@@ -6,8 +6,8 @@ function change(s) {
   if (s !== 'on') quiet(); if (s === 'bye' || s === 'off') outs([]);
   if (s !== 'on') Q.cancel(); if (s === 'on') { if (!history.state?.pad) guard(); show('pad'); $('#pad').classList.remove('lost'); $('#state').textContent = 'つながっています'; hello(); awake(); fit(); } else if (s === 'lost') { show('pad'); $('#pad').classList.add('lost'); $('#state').textContent = '切れました。つなぎ直しています…'; } else if (s === 'bye') { show('p-end'); $('#endname').textContent = 'パソコンの側で切れました'; sleepy(); }
 }
-function order(s) { if (s[0] === '~') { if (canBuzz() && use.includes('buzz') && !document.hidden) { shownAt2 = nowT(); B.run(s); } return; } if (s[0] === '=') return play(readOut(s)); if (s.startsWith('outs')) return outs(s.split(' ').slice(1)); if (s.startsWith('gest')) return wish(s.split(' ').slice(1).filter(k => GNAME[k])); if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
-const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz(), gest: 1 }));
+function order(s) { if (s.startsWith('ui')) return uiOrder(s); if (s[0] === '~') { if (canBuzz() && use.includes('buzz') && !document.hidden) { shownAt2 = nowT(); B.run(s); } return; } if (s[0] === '=') return play(readOut(s)); if (s.startsWith('outs')) return outs(s.split(' ').slice(1)); if (s.startsWith('gest')) return wish(s.split(' ').slice(1).filter(k => GNAME[k])); if (s.startsWith('want ')) { const w = s.split(' ').slice(1); for (const k in S.send) S.send[k] = w.includes(k); $('#padname').textContent = [S.send.move && '傾ける、振る', S.send.turn && '回す', S.send.touch && 'さわる'].filter(Boolean).join('、') || '何も送っていません'; $('#padnote').hidden = !S.send.touch; } }
+const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか', motion: nowT() - moveAt < 1000, flip: S.sign !== S.first, seen: S.seen, rate: Math.round(rate), buzz: canBuzz(), gest: 1, ui: 1 }));
 /* 出力：振動と画面の色 */
 const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && G.me?.os === 2, B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
 function outs(L) { use = L; outN = 0; B.id = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
@@ -18,7 +18,7 @@ const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { if
 (function mark() { requestAnimationFrame(mark); const m = $('#mark'); if (m.hidden === B.on) m.hidden = !B.on; })();
 /* センサ */
 let rate = 0, prev = 0; const onMotion = (a, r) => { const t = nowT(); if (a && a.x !== null) moveAt = t; if (prev) rate += (1000 / Math.max(1, t - prev) - rate) * .05; prev = t; S.motion(a, r); if (t - moveAt < 500) send(t); };
-function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = S.row(t); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
+function send(t) { if (G.state !== 'on' || t - sentAt < 8) return; sentAt = t; const s = [S.row(t), U.on && U.row()].filter(Boolean).join(','); if (s) G.row(s, t); } // センサの値が届くたびに送る（毎秒およそ60回）
 setInterval(() => { const t = nowT(); if (t - moveAt > 100) send(t); }, 20); // 動きのセンサがないときは、こちらの間隔で送る
 setInterval(() => { if (G.state === 'on') { G.row('# in pax=value,pay=value,paz=value,pgx=value,pgy=value,pgz=value,pt=button,pn=value,px=value,py=value,pv=value'); hello(); } }, 1000);
 async function ask() { // iPhone は、ボタンを押したその時にだけ、許可をたずねられる
@@ -28,7 +28,7 @@ async function ask() { // iPhone は、ボタンを押したその時にだけ�
 }
 /* 画面が消えないようにする */
 async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) { lock = null; } } const sleepy = () => { lock?.release?.().catch(() => 0); lock = null; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.cancel(); S.liftAll(); quiet(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Q.cancel(); S.liftAll(); U.release(); quiet(); return; } if (G.state === 'on' || G.state === 'lost' || G.state === 'show') { awake(); G.poke(); } });
 /* 定番操作：見分けたら、値の行と同じ道で「# g 種類 段階 強さ」を送る。直前の2行も毎回添えるので、1〜2回届かなくても抜けない */
 const GNAME = { up: '上スワイプ', down: '下スワイプ', left: '左スワイプ', right: '右スワイプ', tap: 'タップ', dbl: 'ダブルタップ', hold: '長押し', open: 'ピンチアウト', close: 'ピンチイン' }; let didAt = -1e9, liveAt = 0;
 const Q = new Gest((k, p, s) => { if (G.state === 'on') G.row(`# g ${k} ${p} ${s}`); if (p !== 'off') { didAt = liveAt = nowT(); $('#did').textContent = GNAME[k]; $('#did').hidden = false; } });
