@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（試作版32）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（試作版33）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -164,7 +164,7 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 /* スマホの操作 */
 .touchbox{border-top:2px dashed rgba(29,26,38,.35);padding-top:12px;margin:4px 0 16px}#dlg .touchbox h3{margin:0 0 8px}.touches{display:flex;flex-wrap:wrap;gap:8px}.touches .btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;font-size:15px}.touches .i{width:20px;height:20px}
 </style></head><body>
-<header><h1>CrossCue <small>試作版32</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
+<header><h1>CrossCue <small>試作版33</small></h1><div class="wbar"><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" accept=".json,application/json" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
@@ -7316,12 +7316,12 @@ class Judge {
 //   使う値の組が同じふるまいどうしを1つの部（part）にまとめ、部ごとに、その値だけで覚えて見分ける。だから、外した値がどうなっていても反応し、ちがう部のふるまいは同時に反応できる
 //   ほかの部のふるまいの例も、この部の値の所だけを取り出して、見分けの相手に加える（振るとき、圧力の値も少し動く、など）。見分けがつかない相手は sorted が外す
 const cutTake = (t, use) => { const I = t.names.flatMap((n, i) => use.includes(n) ? [i] : []); return I.length === t.names.length ? t : { ...t, names: I.map(i => t.names[i]), rows: t.rows.map(r => I.map(i => r[i])) }; };
-function usedOf(use, names, skip = []) { const N = names.filter(n => !skip.includes(n)), U = use ? N.filter(n => use.includes(n)) : N; return U.length ? U : N; } // use：選んだ値（なければ全部）　skip：作品全体で使わない値。選んだ値が1つも届いていなければ、全部を使う
+function usedOf(use, names, skip = []) { const O = names.filter(n => !skip.includes(n)), N = O.filter(n => !/^pd[xy]$/.test(n)), U = use ? O.filter(n => use.includes(n)) : N; return U.length ? U : N; } // use：選んだ値（なければ全部）　skip：作品全体で使わない値。選んだ値が1つも届いていなければ、全部を使う
 async function learnParts(acts, rests, nots = [], shakes = [], breath = () => 0) { // acts の use：使う値の名前
   acts = acts.filter(a => a.takes.length); if (!acts.length || !rests.length) return null; const names = [...new Set([...rests, ...acts.flatMap(a => a.takes)].flatMap(t => t.names))], by = new Map();
   for (const a of acts) { const U = usedOf(a.use, names, a.skip), k = U.join(); if (!by.has(k)) by.set(k, { U, A: [] }); by.get(k).A.push(a); }
   const P = [...by.values()], parts = []; for (const p of P) { const c = t => cutTake(t, p.U), M = P.length === 1 && !acts.some(a => a.use) ? await learnActs(acts, rests, nots, shakes, breath) : await learnActs(p.A.map(a => ({ ...a, skip: [], takes: a.takes.map(c) })), rests.map(c), nots.map(c), shakes.map(s => ({ ...s, take: c(s.take) })), breath,
-    P.filter(q => q !== p).flatMap(q => q.A.map(a => ({ id: a.id, takes: a.takes.map(c) })))); M.use = p.U; if (p.U.every(n => /^p[tnxyv]$/.test(n))) M.safe = M.hitSafe = true; parts.push(M); }
+    P.filter(q => q !== p).flatMap(q => q.A.map(a => ({ id: a.id, takes: a.takes.map(c) })))); M.use = p.U; if (p.U.every(n => /^p(d[xy]|[tnxyv])$/.test(n))) M.safe = M.hitSafe = true; parts.push(M); }
   // スマホの画面のタッチだけを使う部は、振動が映らないので、震えている間も読める
   return { parts, acts: parts.flatMap(M => M.acts), safe: parts.every(M => M.safe), hitSafe: parts.every(M => M.hitSafe) };
 }
@@ -7472,6 +7472,37 @@ async function addAnimals(ctx) {
   const back = drawFur(AW, AH), front = drawFur(AW, AH, { from: 448, len: 62, clear: true, seed: 21 }); for (const [id, name] of ANIMALS) { if (!S.mats.some(m => m.id === id)) S.mats.push(animalMat(id, name, id, back, front)); if (!S.mats.some(m => m.id === id + 'v')) { const buf = VOICES[id](ctx); S.mats.push({ id: id + 'v', name: name + 'の声', kind: 'snd', buf, thumb: waveThumb(buf), sample: true, ext: true }); } await pause(); }
 }
 
+/* ===== stroke.js ===== */
+// 触れ始めからの変位：スマホの画面にさわり始めた点から、いまの指の場所までの、横（pdx）と縦（pdy）のずれ。離すと0。右と上が＋
+//   スマホからは届かない値で、場所（px、py）と「さわっているか」（pt）からアプリの中で計算する。1秒50コマにそろえたあとの値から作るので、録った例を読むときと、いま見分けるときが、同じ計算になる
+//   例には保存しない。だから、前の版で録った例にもあとから足せて、前の版で開いても困らない
+//   どこから始めても同じ値になるので、「上へはらう」「下へはらう」のような、向きのちがう動きを見分けやすい
+const DIR_CH = ['pdx', 'pdy'], isDir = n => n === 'pdx' || n === 'pdy', TOUCH_CH = /^p(d[xy]|[tnxyv])$/;
+class Stroke {
+  constructor() { this.reset(); }
+  reset() { this.a = null; this.d = [0, 0]; this.n = 0; }
+  step(t, n, x, y) { // 1コマ。t はこのコマのうち、さわっていた割合（0〜1）。離している間は場所も0で届くので、割合で割ると、さわっていた間だけの場所になる
+    if (!(t > 0)) { this.a = null; return this.d = [0, 0]; } x /= t; y /= t; n = Math.round(n / t * 100) / 100;
+    if (!this.a) this.a = [x, y]; else if (n !== this.n) this.a = [x - this.d[0], y - this.d[1]]; // 指の数が変わったコマは、追う指が替わって場所が飛ぶことがある。飛んだ分は動いたと数えない
+    this.n = n; return this.d = [x - this.a[0], y - this.a[1]];
+  }
+}
+class Dirs { // 1コマぶんの値の並びに、変位を足す。場所が届いていなければ何もしない。names は、中身が同じ間は同じ並びを返す
+  constructor() { this.s = new Stroke(); this.from = null; }
+  reset() { this.s.reset(); }
+  add(v, names) {
+    if (this.from !== names || this.len !== names.length) { this.from = names; this.len = names.length; const I = ['pt', 'pn', 'px', 'py'].map(k => names.indexOf(k)); this.i = I[0] < 0 || I[2] < 0 || I[3] < 0 || names.includes(DIR_CH[0]) ? null : I; this.to = this.i ? [...names, ...DIR_CH] : names; this.s.reset(); }
+    if (!this.i) return v; const [t, n, x, y] = this.i; return [...v, ...this.s.step(v[t], n < 0 ? v[t] : v[n], v[x], v[y])];
+  }
+}
+function withDir(t) { const D = new Dirs(), rows = t.rows.map(r => D.add(r, t.names)); return D.to === t.names || !D.to ? t : { ...t, names: D.to, rows }; } // 録った例に足す
+const noDir = t => { const I = t.names.flatMap((n, i) => isDir(n) ? [] : [i]); return I.length === t.names.length ? t : { ...t, names: I.map(i => t.names[i]), rows: t.rows.map(r => I.map(i => r[i])) }; }; // 例を残すときは外す
+// はじめて録った例が、スマホの画面で指を動かしたものなら、使う値を「画面のタッチ」と「スワイプの向き」にする。手に持ったスマホの小さな揺れと、さわった場所のちがいが、見分けのじゃまをするため（模擬：例とちがう所でなぞると、場所も使う見分けは 78%、使わないと 97%）
+function fingerUse(t, takes) {
+  const L = takes.map(p => withDir(unpackTake(p))), col = (x, n) => { const i = x.names.indexOf(n); return i < 0 ? null : x.rows.map(r => r[i]); }, swung = x => { for (const n of ['pax', 'pay', 'paz']) { const v = col(x, n); if (!v) continue; let q = 0; for (let i = 5; i < v.length; i++) q += (v[i] - v[i - 5]) ** 2; if (Math.sqrt(q / Math.max(1, v.length - 5)) > 200) return true; /* 0.1秒での変わり方。ゆっくり傾くのは数えない */ } return false; }, slid = x => DIR_CH.some(n => col(x, n)?.some(v => Math.abs(v) > 250));
+  if (!L.length || L.some(x => x.names.some(n => !PHONE_CH.test(n))) || L.filter(slid).length * 3 < L.length * 2 || L.some(swung)) return false; t.use = [...new Set(L.flatMap(x => x.names))].filter(n => TOUCH_CH.test(n) && !/^p[xy]$/.test(n) && !S.act.skip.includes(n)); return true; // スマホ本体を大きく振っているときは、そのまま全部の値で見分ける
+}
+
 /* ===== link.js ===== */
 // 機器との線（Web Serial）。1行ずつ読み、強さは新しいものだけを送る
 const MAKERS = [0x0d28, 0x2341, 0x2a03, 0x1a86, 0x0403, 0x10c4, 0x239a, 0x2e8a, 0x2886, 0x303a].map(usbVendorId => ({ usbVendorId })); // micro:bit、Arduino、CH340・FTDI・CP210x（互換機の変換IC）、Adafruit、Raspberry Pi Pico、Seeed、Espressif
@@ -7504,7 +7535,7 @@ const QUIET_MS = 1500;
 class Device {
   constructor() {
     this.mode = 'try'; this.chans = new Map(); this.outs = new Map(); this.gates = new Map(); this.force = null; this.lineAt = -1e9; this.pad = new Pad(); this.guard = new Guard(); this.M = this.J = null; this.heard = new Map(); this.began = new Map(); this.mute = new Set(); this.inKind = new Map();
-    this.grid = new Grid((v, t, n) => this.beat(v, t, n)); this.usb = new SerialLink({ line: s => s[0] === '#' ? this.told(s) : this.hear(readLine(s)), change: () => this.changed() }); this.tryRest = [tryTake(null, 4)]; this.addPhone(); setInterval(() => this.imitate(), 10);
+    this.dirs = new Dirs(); this.grid = new Grid((v, t, n) => { if (!v) { this.dirs.reset(); return this.beat(v, t, n); } const q = this.dirs.add(v, n); this.beat(q, t, this.dirs.to); }); this.usb = new SerialLink({ line: s => s[0] === '#' ? this.told(s) : this.hear(readLine(s)), change: () => this.changed() }); this.tryRest = [tryTake(null, 4)]; this.addPhone(); setInterval(() => this.imitate(), 10);
   }
   get real() { return this.mode === 'usb'; } // mode：try つもり　usb
   get alive() { return !this.real || (this.usb.state === 'on' || this.phone.state === 'on') && performance.now() - this.lineAt < QUIET_MS; }
@@ -7517,7 +7548,7 @@ class Device {
   }
   hear(pairs, t) { // 1行ぶん
     if (!pairs.length || !hasDev()) return; if (!this.alive) this.wake = true; this.lineAt = performance.now(); if (t === undefined) t = this.stamp(this.lineAt / 1000);
-    for (const [k, v] of pairs) { let c = this.chans.get(k); if (!c) { if (this.chans.size >= 16) { this.full(k); continue; } this.chans.set(k, c = { v, hist: [], lo: v, hi: v, n0: 0, n1: 0 }); this.view?.(); } c.v = v; c.at = this.lineAt; if (v % 1) c.frac = true; if (v === 0) c.n0++; else if (v === 1) c.n1++; else if (!c.other) { c.other = true; this.odd(k); } } this.grid.push(pairs, t); if (this.wake) { this.wake = false; this.view?.(); }
+    for (const [k, v] of pairs) { let c = this.chans.get(k); if (!c) { if ([...this.chans.keys()].filter(x => !isDir(x)).length >= 16) { this.full(k); continue; } this.chans.set(k, c = { v, hist: [], lo: v, hi: v, n0: 0, n1: 0 }); this.view?.(); } c.v = v; c.at = this.lineAt; if (v % 1) c.frac = true; if (v === 0) c.n0++; else if (v === 1) c.n1++; else if (!c.other) { c.other = true; this.odd(k); } } this.grid.push(pairs, t); if (this.wake) { this.wake = false; this.view?.(); }
   }
   odd(ch) { // ボタンだと思っていた値に、0と1以外が届いた
     if (S.teaching || !S.trigs.some(t => t.how === 'line' && t.line?.ch === ch && lineLost(t.line) && t.line.src === this.mode)) return; say(`「${ch}」に、0と1以外の値が届きました。ボタンではないので、線を決め直してください。`, true); renderSoon();
@@ -7528,7 +7559,7 @@ class Device {
     if (n) { this.relist?.(); renderSoon(); }
   }
   beat(v, t, names) { // 1コマぶん
-    if (!v) { this.off(); this.J?.reset(); return; } names.forEach((n, i) => { const c = this.chans.get(n); if (!c) return; c.hist.push(v[i]); if (c.hist.length > 250) c.hist.shift(); }); if (this.rec) { this.rec(v, names); return; }
+    if (!v) { this.off(); this.J?.reset(); return; } names.forEach((n, i) => { let c = this.chans.get(n); if (isDir(n)) { if (!c) { this.chans.set(n, c = { v: 0, hist: [], lo: 0, hi: 0, n0: 0, n1: 0, other: true }); this.view?.(); } c.v = v[i]; c.at = this.lineAt; } if (!c) return; c.hist.push(v[i]); if (c.hist.length > 250) c.hist.shift(); }); if (this.rec) { this.rec(v, names); return; }
     const on = this.J?.lost.length ? this.J.lost : this.J?.list.filter(j => j.on) || []; this.guard.look(t, this.real ? Math.max(this.level, this.phoneShakes ? 1 : 0) : 0, this.M, this.guard.blind && this.J?.lost.length > 0 || this.guard.shaky && [...this.gates.values()].some(g => g.on && g.vague), this.softShake, on.length ? Math.max(...on.map(j => j.sure)) : undefined); this.now = t;
     if (this.J) for (const e of this.J.push(v, names, t, this.guard.blind, this.guard.deaf)) this.tell(e, t);
     for (const q of S.trigs) if (q.kind === 'act' && q.how === 'line' && q.line) { const i = names.indexOf(q.line.ch); let g = this.gates.get(q.id); if (!g) this.gates.set(q.id, g = new Gate()); if (i < 0 || lineLost(q.line)) continue; const e = g.push(v[i], q, this.guard.shaky, btnOf(q.line)); if (e) this.tell({ ...e, id: q.id }, t); if (g.on) g.sure = t; }
@@ -7549,7 +7580,7 @@ class Device {
   get by() { return this.mode !== 'usb' || !this.wired ? '' : this.via ? 'sim' : 'board'; }
   own(p) { return p.src === this.mode && (!p.by || !this.by || p.by === this.by); }
   raw(list) { const L = (list || []).filter(p => p.src === this.mode), O = L.filter(p => this.own(p)); return O.length ? O : L; }
-  mark(r) { const p = packTake(r, this.mode); if (this.by && r.names.some(n => !PHONE_CH.test(n))) p.by = this.by; return p; }
+  mark(r) { r = noDir(r); const p = packTake(r, this.mode); if (this.by && r.names.some(n => !PHONE_CH.test(n))) p.by = this.by; return p; }
   mine(list) { return this.raw(list).map(unpackTake); }
   old(list) { return this.by === 'board' && this.raw(list).length > 0 && !this.raw(list).some(p => this.own(p)); }
   get oldRest() { return this.old(S.act.rest); }
@@ -7558,7 +7589,7 @@ class Device {
   takesOf(t) { return this.mine(t.takes); }
   ready(t) { return isTouch(t) ? !touchWhy() : t.how === 'line' ? !!t.line && !lineLost(t.line) && (!t.line.src || t.line.src === this.mode) : this.takesOf(t).length > 0 && this.rests.length > 0; }
   async learn() { // 例が変わったら、まとめて覚え直す。途中でまた変わったら、最後のものだけを使う
-    const n = this.job = (this.job || 0) + 1, acts = S.trigs.filter(t => t.kind === 'act' && t.how !== 'line').map(t => ({ id: t.id, type: t.type || null, takes: this.takesOf(t), skip: S.act.skip, use: t.use })); let M = null; try { M = await learnParts(acts, this.rests, this.mine(S.act.no), this.raw(S.act.shake).map(s => ({ lv: s.lv, take: unpackTake(s) })), pause); } catch (e) { console.error(e); say('ふるまいを覚えられませんでした：' + e.message, true); } if (n !== this.job) return; this.off(); this.M = M; this.J = M ? new Judges(M, id => trig(id)?.sense) : null; this.view?.(); return M;
+    const n = this.job = (this.job || 0) + 1, acts = S.trigs.filter(t => t.kind === 'act' && t.how !== 'line').map(t => ({ id: t.id, type: t.type || null, takes: this.takesOf(t), skip: S.act.skip, use: t.use })); const dir = acts.some(a => a.use?.some(isDir)) ? withDir : x => x; for (const a of acts) a.takes = a.takes.map(dir); let M = null; try { M = await learnParts(acts, this.rests.map(dir), this.mine(S.act.no).map(dir), this.raw(S.act.shake).map(s => ({ lv: s.lv, take: dir(unpackTake(s)) })), pause); } catch (e) { console.error(e); say('ふるまいを覚えられませんでした：' + e.message, true); } if (n !== this.job) return; this.off(); this.M = M; this.J = M ? new Judges(M, id => trig(id)?.sense) : null; this.view?.(); return M;
   }
   relay(k) { const m = this.relays ||= new Map(); if (!m.has(k)) m.set(k, new Relay()); return m.get(k); }
   get level() { let m = 0; for (const [k, o] of this.outs) if (!isLamp(k)) m = Math.max(m, outDef(k)?.kind === 'phonebuzz' && !this.canBuzz ? 0 : o.v); return m; } // センサに響くおそれのある出力の、いまの強さ。明かりは数えない
@@ -7739,7 +7770,7 @@ function joinBox(link, { done, cancel } = {}) {
 return { PhoneLink, joinBox };
 })();
 /* ---------- スマホをセンサとしてつなぐ（部品 PhoneLink と joinBox を、アプリの機器のしくみに渡す） ---------- */
-const PHONE_CH = /^p(a[xyz]|g[xyz]|[tnxyv])$/, PHONE_SET = [['move', '傾きと振り'], ['turn', '回転'], ['touch', '画面のタッチ']];
+const PHONE_CH = /^p(a[xyz]|g[xyz]|d[xy]|[tnxyv])$/, PHONE_SET = [['move', '傾きと振り'], ['turn', '回転'], ['touch', '画面のタッチ']];
 Object.assign(Device.prototype, {
   addPhone() { this.phone = new PhoneLink({ line: (s, t) => s[0] === '#' ? this.touched(s, t) || this.told(s) : this.hear(readLine(s), t), change: s => this.phoned(s) }); },
   phoned(s) { const was = this.phoneWas; this.phoneWas = s; // スマホの様子は1秒ごとに届く。描き直すのは、つながり方が変わったときだけ
@@ -8340,7 +8371,7 @@ function ownName(n, me) { // 同じ名前があれば数字を付ける
 /* ===== ext.js ===== */
 // 拡張機能の枠。アプリは1つのまま、作品ごとに機能を足す。足していない作品では、画面も保存の中身も、もとのまま変わらない
 //   入口は「作品」の一覧の下。ワークショップなどで入口ごと隠すときは、HTML の <meta name="kankaku-ext"> を content="off" にするか、アドレスの最後に ?basic を付ける（拡張機能を使った作品は、隠していても開ける）
-const EXTS = [{ id: 'device', name: 'センサと機器（スマホ・micro:bit・Arduino）', note: '機器から届く値で、ふるまいを見分けてきっかけにします。反応に合わせて、モーターやサーボ、明かり、Philips Hueの電球も動かせます。絵と音の組を毎回ちがう順で出す機能も入っています。' }, { id: 'own', name: '自分のエフェクト', note: '線を描くか、点を打って時間と値を決めて、はじめからある9つにはないエフェクトを作ります。たての線は、絵の動き、音の高さ、震えの強さに、よこの線は、絵の幅と音の長さになります。' }];
+const EXTS = [{ id: 'device', name: 'センサと機器（スマホ・micro:bit・Arduino）', note: '機器から届く値で、ふるまいを見分けてきっかけにします。反応に合わせて、モーターやサーボ、明かり、Philips Hueの電球も動かせます。' }, { id: 'own', name: '自分のエフェクト', note: '線を描くか、点を打って時間と値を決めて、はじめからある9つにはないエフェクトを作ります。たての線は、絵の動き、音の高さ、震えの強さに、よこの線は、絵の幅と音の長さになります。' }];
 EXTS.push({ id: 'script', name: 'スクリプト', note: '短いプログラムを、絵や音の素材にします。絵は p5.js、音は Tone.js で書き、反応の強さやセンサの値で動きや音を変えられます。' });
 const EXTRA = document.querySelector('meta[name="kankaku-ext"]')?.content !== 'off' && !/[?&]basic\b/.test(location.search), GUIDE = 'https://www.634nakajima.com/kankaku-henkan/guide.html';
 const newAct = () => ({ rest: [], no: [], shake: [], skip: [], outs: [{ n: 'o1', kind: 'motor', rest: 0, lo: .3, hi: 1 }] }); // rest 何もない状態　no 反応してほしくない動き　shake 出力の響き　skip 見分けに使わない値　outs 出力
@@ -8483,14 +8514,14 @@ async function dropPairs(c, files) { // まとめて落としたファイルを�
 /* ---------- ふるまいを覚えさせる：やってみせる → 何もない状態 → 試す ---------- */
 const TAKES = 3, TAKE_SEC = 3, takeThumbs = new WeakMap();
 function takeThumb(p, use) { // 例1つぶんの、値の動きの小さな絵。使う値だけを描く
-  const all = unpackTake(p), U = usedOf(use, all.names, S.act.skip), k = U.join(), was = takeThumbs.get(p); if (was?.k === k) return was.u; let u; const t = cutTake(all, U), c = newCanvas(160, 120), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 160, 120); g.lineWidth = 2.5; const C = t.names.length; t.names.forEach((_, i) => { let a = Infinity, b = -Infinity; for (const r of t.rows) { a = Math.min(a, r[i]); b = Math.max(b, r[i]); } const H = 108 / C; g.strokeStyle = LINES[i % 6]; g.beginPath(); t.rows.forEach((r, j) => { const x = 6 + j / t.rows.length * 148, y = 6 + (i + 1) * H - (r[i] - a) / (b - a || 1) * H * .86; j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }); u = c.toDataURL('image/png'); takeThumbs.set(p, { k, u }); return u;
+  const all = use?.some(isDir) ? withDir(unpackTake(p)) : unpackTake(p), U = usedOf(use, all.names, S.act.skip), k = U.join(), was = takeThumbs.get(p); if (was?.k === k) return was.u; let u; const t = cutTake(all, U), c = newCanvas(160, 120), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 160, 120); g.lineWidth = 2.5; const C = t.names.length; t.names.forEach((_, i) => { let a = Infinity, b = -Infinity; for (const r of t.rows) { a = Math.min(a, r[i]); b = Math.max(b, r[i]); } const H = 108 / C; g.strokeStyle = LINES[i % 6]; g.beginPath(); t.rows.forEach((r, j) => { const x = 6 + j / t.rows.length * 148, y = 6 + (i + 1) * H - (r[i] - a) / (b - a || 1) * H * .86; j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }); u = c.toDataURL('image/png'); takeThumbs.set(p, { k, u }); return u;
 }
 // 使う値：このふるまいの見分けに使う値を、押して選ぶ。例には全部の値を録ってあるので、あとからでも選び直せる。t.use がなければ全部
-const USE_SET = [['傾きと振り', /^pa[xyz]$/], ['回転', /^pg[xyz]$/], ['画面のタッチ', /^p[tnxyv]$/]];
+const USE_SET = [['傾きと振り', /^pa[xyz]$/], ['回転', /^pg[xyz]$/], ['画面のタッチ', /^p[tnv]$/], ['スワイプの向き', /^pd[xy]$/], ['さわった場所', /^p[xy]$/]];
 function useRow(t, then, short) {
   const all = [...S.dev.chans.keys()].filter(n => !S.act.skip.includes(n)), on = usedOf(t.use, all), sets = new Map(); for (const n of all) { const k = USE_SET.find(([, r]) => r.test(n))?.[0] || n; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(n); } if (sets.size < 2) return null;
   return el('div', { className: 'use' }, el('span', { textContent: '使う値' }), el('div', { className: 'chans' }, ...[...sets].map(([k, N]) => { const y = N.some(n => on.includes(n)), b = el('button', { className: 'chan' + (y ? '' : ' off'), textContent: k, title: y ? '押すと、このふるまいの見分けに使いません' : '押すと、このふるまいの見分けに使います' }); b.setAttribute('aria-pressed', y); b.onclick = () => {
-    const next = y ? on.filter(n => !N.includes(n)) : [...on, ...N]; if (!next.length) return say('使う値は、1つ以上残してください'); if (all.every(n => next.includes(n))) delete t.use; else t.use = [...next, ...(t.use || []).filter(n => !S.dev.chans.has(n))]; then(k); }; return b; })), short ? null : el('small', { textContent: '外した値は、どう動いていても、このふるまいの見分けに影響しません。あとからでも選び直せます。' }));
+    const next = y ? on.filter(n => !N.includes(n)) : [...on, ...N]; if (!next.length) return say('使う値は、1つ以上残してください'); if (all.every(n => next.includes(n) !== isDir(n))) delete t.use; else t.use = [...next, ...(t.use || []).filter(n => !S.dev.chans.has(n))]; then(k); }; return b; })), short ? null : el('small', { textContent: '外した値は、どう動いていても、このふるまいの見分けに影響しません。あとからでも選び直せます。' }));
 }
 const tidy = (v, w) => { const p = w >= 10 ? 1 : 10 ** Math.floor(Math.log10(Math.max(w, 1e-4) / 10)); return +(Math.round(v / p) * p).toFixed(6); }; // 幅に合わせて丸める。幅が10以上なら整数
 function teachAct(c, t, step) {
@@ -8511,10 +8542,10 @@ function teachAct(c, t, step) {
   const next = async () => { if (!D.rests.length || D.oldRest) return steps.none(); await learn(); if (alive) steps.test(); };
   const steps = {
     show() { now = 'show'; t.how = 'show'; T.quiet = true; flag('', false); fill(0); const more = mine().length; setDots(0, TAKES); showFilm(); const again = D.old(t.takes); say2(more ? '例を足す' : again ? '本物のボードで覚え直す' : 'ふるまいを、やってみせて覚えさせる', (again ? '模擬で録った例は残したまま、本物の例を新しく録ります。' : '') + `ボタンを押したら、「いま！」の合図に合わせて、同じふるまいを${TAKES}回やってみせてください。1回は${TAKE_SEC}秒です。つづく動きは${TAKE_SEC}秒間つづけ、一瞬の動きは、間をあけて2回ほど入れます。` + (D.real ? '' : '（つもりの機器では、左の物をマウスで動かすか、Nキーを押します）'));
-      const useNow = () => useRow(t, k => { showFilm(); const q = extra.querySelector('.use'), r = useNow(); q.replaceWith(r); [...r.querySelectorAll('.chan')].find(b => b.textContent === k)?.focus(); }), use = useNow(); extra.replaceChildren(...(use ? [use] : []), ...(isNew && !more ? [link('やってみせずに、1つの値の線で決める', () => { keep(); steps.line(); })] : more ? [el('p', { className: 'fine', textContent: '強さや速さを変えたり、ほかの人にもやってもらったりすると、いろいろな人に反応しやすくなります。' })] : [])); act.replaceChildren(name, btn('やってみせる', async b => { if (!await perform(b, TAKES, x => { t.takes = [...t.takes, x]; showFilm(); })) { if (alive) steps.show(); return; } t.takes = [...t.takes.filter(x => !D.own(x)), ...mine().slice(-12)]; keep(); await next(); })); if (isNew && !t.name) setTimeout(() => name.focus(), 50); },
+      const useNow = () => useRow(t, k => { showFilm(); const q = extra.querySelector('.use'), r = useNow(); q.replaceWith(r); [...r.querySelectorAll('.chan')].find(b => b.textContent === k)?.focus(); }), use = useNow(); extra.replaceChildren(...(use ? [use] : []), ...(isNew && !more ? [link('やってみせずに、1つの値の線で決める', () => { keep(); steps.line(); })] : more ? [el('p', { className: 'fine', textContent: '強さや速さを変えたり、ほかの人にもやってもらったりすると、いろいろな人に反応しやすくなります。' })] : [])); act.replaceChildren(name, btn('やってみせる', async b => { if (!await perform(b, TAKES, x => { t.takes = [...t.takes, x]; showFilm(); })) { if (alive) steps.show(); return; } t.takes = [...t.takes.filter(x => !D.own(x)), ...mine().slice(-12)]; T.finger = isNew && !T.once && !t.use && fingerUse(t, mine()); T.once = true; keep(); await next(); })); if (isNew && !t.name) setTimeout(() => name.focus(), 50); },
     none() { now = 'none'; T.quiet = true; flag('', false); setDots(0, 1); film.replaceChildren(); extra.replaceChildren(); say2('「何もない状態」を覚えさせる', '作品を置いたまま、だれもさわらずに4秒待ってください。いまの値を「何もない」とみなし、値の細かな揺れに反応しないようにします。'); act.replaceChildren(btn('さわらずに待つ', async b => { b.disabled = true; b.textContent = 'さわらないで…'; const r = await record(4, fill); if (!alive) return; if (few(r)) return steps.none(); S.act.rest = [...S.act.rest.filter(x => !D.own(x)), D.mark(r)]; setDots(1, 1); if (!mine().length) return t.how === 'line' ? steps.line() : steps.show(); const M = await learn(); if (!alive) return; const used = S.cards.filter(x => outsOn(x).some(([k]) => !/^(light|hue|phonescreen)$/.test(outDef(k)?.kind))); D.real && M && used.length ? steps.shake(used) : steps.test(); })); },
     shake(used = S.cards.filter(x => x.out)) { now = 'shake'; T.quiet = true; flag('', false); dots.replaceChildren(); film.replaceChildren(); extra.replaceChildren(); say2('出力の響きを測る', 'モーターなどを動かしたときに値がどれだけ揺れるかを測り、手の動きと取り違えないようにします。さわらずに、ボタンを押してください。5秒ほど動きます。'); act.replaceChildren(btn('動かして測る', async b => { b.disabled = true; b.textContent = 'さわらないで…'; const L = [.35, .7, 1], ks = [...new Set(used.flatMap(x => outsOn(x).map(([k]) => k).filter(k => !/^(light|hue|phonescreen)$/.test(outDef(k)?.kind))))], got = []; for (let i = 0; i < L.length && alive; i++) { D.force = Object.fromEntries(ks.map(k => [k, L[i]])); await sleep(350); const r = await record(1.4, x => fill((i + x) / L.length)); if (r.rows.length > 40) got.push({ ...D.mark(r), lv: L[i] }); } D.force = null; if (!alive) return; if (got.length === 3) S.act.shake = [...S.act.shake.filter(x => !D.own(x)), ...got]; await sleep(500); await learn(); if (alive) steps.test(); }), btn('とばす', () => steps.test(), 'btn')); },
-    test() { if (t.how === 'line') return steps.line(); now = 'test'; T.quiet = false; D.fresh(); dots.replaceChildren(); showFilm(); keep(); const M = D.M, A = M?.acts.find(a => a.id === t.id), odd = check(t, M), bt = [...D.chans].find(([k, c]) => isBtn(k) && c.n0 && c.n1)?.[0]; say2('試してみる', bt ? `「${t.name}」をやってみてください。「${bt}」はボタンのようです。ボタンだけで決めるなら、下の「ボタンで決める」のほうが、連打にも確実に反応します。` : odd || `「${t.name}」をやってみてください。左上に名前が出れば、反応しています。` + (S.trigs.filter(x => x.kind === 'act').length > 1 ? 'ほかのふるまいや、関係のない動きも試します。' : '関係のない動きも試してください。'));
+    test() { if (t.how === 'line') return steps.line(); now = 'test'; T.quiet = false; D.fresh(); dots.replaceChildren(); showFilm(); keep(); const M = D.M, A = M?.acts.find(a => a.id === t.id), odd = check(t, M), bt = [...D.chans].find(([k, c]) => isBtn(k) && c.n0 && c.n1)?.[0]; say2('試してみる', (T.finger ? '指の動きなので、「画面のタッチ」と「スワイプの向き」だけで見分けます。さわった場所や傾きも使うときは、下で押して足します。' : '') + (bt && !T.finger ? `「${t.name}」をやってみてください。「${bt}」はボタンのようです。ボタンだけで決めるなら、下の「ボタンで決める」のほうが、連打にも確実に反応します。` : odd || `「${t.name}」をやってみてください。左上に名前が出れば、反応しています。` + (S.trigs.filter(x => x.kind === 'act').length > 1 ? 'ほかのふるまいや、関係のない動きも試します。' : '関係のない動きも試してください。')));
       const seg = el('div', { className: 'seg' }, ...[[null, `自動（${A?.auto === 'hit' ? '一瞬' : 'つづく'}）`], ['keep', 'つづく動き'], ['hit', '一瞬の動き']].map(([k, n]) => { const b = btn(n, async () => { t.type = k; await learn(); if (alive) steps.test(); }, 'btn' + ((t.type || null) === k ? ' main' : '')); b.setAttribute('aria-pressed', (t.type || null) === k); return b; })), r = el('input', { type: 'range', min: 0, max: 1, step: .02, value: t.sense ?? .5 }); r.setAttribute('aria-label', '感じやすさ'); r.oninput = () => t.sense = +r.value; const no = D.mine(S.act.no).length;
       const use = useRow(t, async k => { showFilm(); await learn(); if (!alive) return; steps.test(); [...extra.querySelectorAll('.use .chan')].find(b => b.textContent === k)?.focus(); }, true); extra.replaceChildren(seg, ...(use ? [use] : []), el('label', { className: 'range' }, el('span', { textContent: '感じやすさ' }), r), waitKnob(t), el('div', { className: 'row fine' }, bt ? link('ボタンで決める', () => { t.line = { ch: bt, at: .5, far: 1, below: false, btn: true, src: D.mode, by: D.by }; steps.line(); }) : null, link('反応してほしくない動きを足す', () => steps.no()), no ? el('span', { textContent: `いま${no}つ` }) : null, no ? link('消す', async () => { { const L = D.raw(S.act.no); S.act.no = S.act.no.filter(x => !L.includes(x)); } await learn(); if (alive) steps.test(); }) : null, D.real && S.cards.some(x => x.out) ? link('出力の響きを測る', () => steps.shake()) : null)); act.replaceChildren(btn('これでよし', () => d.close()), btn('例を足す', () => steps.show(), 'btn'), ...(D.real ? [btn('空の状態を覚え直す', () => steps.none(), 'btn')] : [])); const base = T.tick; if (!T.live) { T.live = true; T.tick = n => { base(n); if (now !== 'test' && now !== 'line') return; const on = [...S.live].filter(([id, L]) => trig(id)?.kind === 'act' && (L.on || performance.now() - (L.hitAt || 0) < 500)).map(([id]) => id), me = on.includes(t.id); flag(on.map(id => trig(id).name).join('・'), me); fill(me ? S.live.get(t.id).s : 0); }; } },
     no() { now = 'no'; T.quiet = true; flag('', false); setDots(0, 1); film.replaceChildren(); extra.replaceChildren(); say2('反応してほしくない動きを教える', `まちがって反応してしまう動きを、${TAKE_SEC}秒やってみせてください。似た動きに反応しにくくなります。どのふるまいにも効きます。`); act.replaceChildren(btn('やってみせる', async b => { if (!await perform(b, 1, x => { S.act.no = [...S.act.no, x].slice(-24); })) return; await learn(); if (alive) steps.test(); }), btn('やめる', () => steps.test(), 'btn')); },
@@ -8592,7 +8623,7 @@ async function simAsked() {
 }
 
 /* ---------- 前の形（模擬のページの中でアプリを開く形）と、本体に入った試作のページ（スクリプト、条件、依頼文、たたむ、点で決める）でつくった作品を写す ---------- */
-const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), ...['kankaku-henkan-script', 'kankaku-henkan-cond', 'kankaku-henkan-irai', 'kankaku-henkan-fold', 'kankaku-henkan-points', 'kankaku-henkan-lend', 'kankaku-henkan-swipe'].map(n => n + (SIM_TEST ? '-test' : ''))], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
+const SIM_OLD = [...['mogi-arduino', 'mogi-microbit'].map(n => n + (SIM_TEST ? '-test' : '') + '/kankaku-henkan'), ...['kankaku-henkan-script', 'kankaku-henkan-cond', 'kankaku-henkan-irai', 'kankaku-henkan-fold', 'kankaku-henkan-points', 'kankaku-henkan-lend', 'kankaku-henkan-swipe', 'kankaku-henkan-stroke'].map(n => n + (SIM_TEST ? '-test' : ''))], SIM_DONE = REMEMBER.replace(/serial$/, 'fromsim');
 async function oldSimRow(again) { // 元の作品は読むだけで、消したり変えたりしない
   if (!EXTRA || !SIM_HERE || !W.shelf || !indexedDB.databases) return null; const all = []; let done = []; try { done = JSON.parse(localStorage.getItem(SIM_DONE)) || []; } catch (e) { }
   try { const have = new Set((await indexedDB.databases()).map(d => d.name)); for (const n of SIM_OLD) if (have.has(n)) { const s = await Shelf.open(indexedDB, n); try { for (const m of await s.list()) if (!done.includes(m.id)) all.push([n, m]); } finally { s.db.close(); } } } catch (e) { console.warn(e); return null; } if (!all.length) return null;
@@ -8645,7 +8676,7 @@ const condsOf = c => (c.only || []).map(trig).filter(Boolean), showAct = t => t?
 function condFix(c) { // 開くとき：並びにそろえ、なくなった相手と、重なりを除く
   if (!('only' in c)) return; const L = [...new Set([].concat(c.only || []))].filter(id => trig(id)).slice(0, COND_MAX); if (L.length) c.only = L; else delete c.only;
 }
-const valsOf = t => { const L = S.dev?.takesOf(t); return usedOf(t.use, [...new Set((L?.length ? L : t.takes || []).flatMap(x => x.names))], S.act.skip); }; // 見分けに使う値
+const valsOf = t => { const L = S.dev?.takesOf(t); return usedOf(t.use, [...new Set((L?.length ? L : t.takes || []).flatMap(x => x.names)), ...(t.use || []).filter(isDir)], S.act.skip); }; // 見分けに使う値
 const clash = (a, b) => { if (!a || !b || a === b || !showAct(a) || !showAct(b) || brief(a) || brief(b)) return false; const A = valsOf(a), B = valsOf(b); return !A.length || !B.length || A.some(n => B.includes(n)); }; // やってみせて覚えたつづくふるまいどうしは、使う値が重なっていると、同時に起きたときの見分けがつかない
 function fresh(names) { // この値を送っている相手（ボードかスマホ）から、いまも届いているか
   const D = S.dev; if (!D.real) return true; if (!D.alive) return false; const now = performance.now(), live = ph => (ph ? D.phone.state === 'on' : D.usb.state === 'on') && [...D.chans].some(([n, c]) => PHONE_CH.test(n) === ph && now - (c.at ?? -1e9) < QUIET_MS); return names.some(n => D.chans.has(n) && live(PHONE_CH.test(n)));
@@ -8880,7 +8911,7 @@ class SndRun { // 音のスクリプト1つぶん
 }
 
 /* ---------- 素材として持つ ---------- */
-const scHash = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 12), v => v.toString(16).padStart(2, '0')).join(''), scOkList = () => [SC_OK0, 'kankaku-henkan-irai/script-ok', 'kankaku-henkan-fold/script-ok', 'kankaku-henkan-points/script-ok', 'kankaku-henkan-lend/script-ok', 'kankaku-henkan-swipe/script-ok', SC_OK].flatMap(k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }); // 0：試作ページで、この人が書いたか「動かす」を押したコード
+const scHash = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 12), v => v.toString(16).padStart(2, '0')).join(''), scOkList = () => [SC_OK0, 'kankaku-henkan-irai/script-ok', 'kankaku-henkan-fold/script-ok', 'kankaku-henkan-points/script-ok', 'kankaku-henkan-lend/script-ok', 'kankaku-henkan-swipe/script-ok', 'kankaku-henkan-stroke/script-ok', SC_OK].flatMap(k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }); // 0：試作ページで、この人が書いたか「動かす」を押したコード
 async function scAllow(code) { const h = await scHash(code), a = scOkList().filter(x => x !== h); a.push(h); try { localStorage.setItem(SC_OK, JSON.stringify(a.slice(-600))); } catch (e) { } } // このブラウザで書いた、または「動かす」を押したコード
 const scClean = o => { if (!o || typeof o.code !== 'string' || o.code.length > SC_MAX || !['pic', 'snd'].includes(o.kind)) return null; return { kind: o.kind, code: o.code, live: !!o.live, sec: clamp(+o.sec || 2, .2, 12), thing: !!o.thing }; };
 async function scPack(blob, sc) { const j = new TextEncoder().encode(JSON.stringify(sc)), z = new TextEncoder().encode(SC_MARK + String(j.length).padStart(10, '0')); return new Blob([blob, j, z], { type: blob.type }); } // 絵や音のファイルの後ろに付ける
@@ -9551,7 +9582,7 @@ function lendAct(t, doc, first) { // ふるまい、センサの線、ボタン
   for (const r of R) { const have = actNames(A.rest.filter(x => fits(x, r))), miss = r.names.split(',').filter(n => !have.includes(n)); if (!miss.length || !q.takes.some(x => fits(x, r))) continue; const p = packTake(cutTake(unpackTake(r), miss), r.src); if (r.by) p.by = r.by; A.rest = [...A.rest, p]; } // この作品にまだない値の分だけ、何もない状態も写す
   if (first && doc.act?.no?.length) { const has = new Set(A.no.map(x => x.d)); A.no = [...A.no, ...doc.act.no.filter(x => !has.has(x.d))]; } // 反応してほしくない動きは、この作品で初めてのふるまいのときだけ写す（もうあるふるまいの反応を変えないため）
   if (t.how !== 'line') { // 使う値：元の作品と、この作品の、それぞれでこれまで使っていた値のままにする
-    const E = usedThere(t, doc); S.trigs.push(q); const all = actNames([...showTakes(S.trigs), ...A.rest]).filter(n => !A.skip.includes(n)), same = (a, b) => a.length === b.length && a.every(n => b.includes(n)); if (same(E, all)) delete q.use; else q.use = E;
+    const E = usedThere(t, doc); S.trigs.push(q); const all = actNames([...showTakes(S.trigs), ...A.rest]).filter(n => !A.skip.includes(n)), same = (a, b) => a.length === b.length && a.every(n => b.includes(n)); const X = (t.use || []).filter(isDir); if (X.length) q.use = [...E.filter(n => t.use.includes(n)), ...X]; else if (same(E, all)) delete q.use; else q.use = E;
     if (before.length) { const B = before.filter(n => !A.skip.includes(n)); if (B.length && !same(B, all)) for (const x of S.trigs) if (x !== q && x.kind === 'act' && x.how !== 'line' && !x.use && x.takes?.length) x.use = B; }
   } else S.trigs.push(q); return q;
 }
