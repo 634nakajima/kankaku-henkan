@@ -8509,7 +8509,7 @@ function pairDialog(c, x) {
   const d = openDialog('pick pairdlg', el('h2', { textContent: '組：いっしょに出す絵と音' }), el('div', { className: 'two' }, tile('pic', mat(x.pic), '絵・動画'), tile('snd', mat(x.snd), '音')), pairPlace(c, x), el('div', { className: 'row' }, go('これでよし', () => d.close(), 'btn main'), mat(x.snd) ? go('音を聞く', () => { S.ctx.resume(); playRaw(mat(x.snd).buf); }) : null, go('この組を外す', () => { p.stop(); c.set = c.set.filter(y => y !== x); d.close(); }))); d.onclose = () => { if (d.open) return; d.onclose = null; c.set = c.set.filter(y => y.pic || y.snd); render(); };
 }
 async function dropPairs(c, files) { // まとめて落としたファイルを、名前が同じもの同士（いぬ.png と いぬ.wav）で組にする
-  const by = new Map(); for (const f of files) { const m = await importFile(f), k = f.name.replace(/\.[^.]+$/, '').normalize('NFC').toLowerCase(); if (!m) continue; let x = by.get(k); if (!x || x[m.kind]) { x = { id: uid(), pic: null, snd: null }; if (c.set.length >= 12) { say('組は12までです', true); break; } by.set(k, x); (c.set ||= []).push(x); } x[m.kind] = m.id; } await avPairs(by.values());
+  const by = new Map(), n0 = (c.set ||= []).length; for (const f of files) { const m = await importFile(f), k = f.name.replace(/\.[^.]+$/, '').normalize('NFC').toLowerCase(); if (!m) continue; let x = by.get(k); if (!x || x[m.kind]) { x = { id: uid(), pic: null, snd: null }; if (c.set.length >= 12) { say('組は12までです', true); break; } by.set(k, x); (c.set ||= []).push(x); } x[m.kind] = m.id; } await avPairs(c.set.slice(n0));
 }
 
 /* ---------- ふるまいを覚えさせる：やってみせる → 何もない状態 → 試す ---------- */
