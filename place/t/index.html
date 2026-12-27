@@ -6830,16 +6830,16 @@ const PLW = 72, PLH = 56, PL_NONE = [.5, .5, 0, 0];
 function placeOf(map) { // 63升 → 中心 [0..1, 0..1]（カメラの絵の左上が0）と、広さのめやす
   let k = 0, top = 0; for (let c = 0; c < CELL; c++) if (map[c] > top) { top = map[c]; k = c; } if (top < .04) return null; const th = top * .35, seen = new Uint8Array(CELL), st = [k]; seen[k] = 1; let w = 0, x = 0, y = 0, a = 0;
   while (st.length) { const c = st.pop(), i = c % GW, j = (c - i) / GW, v = map[c] - th; w += v; x += v * (i + .5); y += v * (j + .5); for (let q = Math.max(0, j - 1); q <= Math.min(GH - 1, j + 1); q++) for (let p = Math.max(0, i - 1); p <= Math.min(GW - 1, i + 1); p++) { const n = q * GW + p; if (!seen[n] && map[n] > th) { seen[n] = 1; st.push(n); } } }
-  for (let c = 0; c < CELL; c++) if (map[c] > 0) a += map[c]; return { x: clamp(x / w / GW + .025), y: clamp(y / w / GH + .045), a: Math.sqrt(a / CELL) }; // 足している数：見分けの計算のくせで、升の中心が左上へ寄って出るぶん
+  for (let c = 0; c < CELL; c++) if (map[c] > 0) a += map[c]; return { x: clamp(x / w / GW + .025), y: clamp(y / w / GH + .04), a: Math.sqrt(a / CELL) }; // 足している数：見分けの計算のくせで、升の中心が左上へ寄って出るぶん
 }
-function shiftOf(a, b, cx, cy, r, max = 7) { // a から b への、(cx, cy) のまわり（半径 r）のずれ（点の数）。変わった点だけで比べるので、うしろの動かない背景に引っぱられない
+function shiftOf(a, b, cx, cy, r, max = 7) { // a から b への、(cx, cy) のまわり（半径 r）のずれ（点の数）。変わった点だけで比べるので、うしろの動かない背景に引っぱられない。合う所がなければ null
   const x0 = Math.max(0, Math.round(cx - r)), x1 = Math.min(PLW - 1, Math.round(cx + r)), y0 = Math.max(0, Math.round(cy - r)), y1 = Math.min(PLH - 1, Math.round(cy + r)), I = [], X = [], Y = [], W = []; let zero = 0, sum = 0;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * PLW + x, d = Math.abs(a[i] - b[i]); if (d > shiftOf.still) { const w = Math.min(d, 24); I.push(i); X.push(x); Y.push(y); W.push(w); zero += w * d; sum += w; } } if (I.length < 12) return [0, 0]; zero /= sum;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * PLW + x, d = Math.abs(a[i] - b[i]); if (d > shiftOf.still) { const w = Math.min(d, 24); I.push(i); X.push(x); Y.push(y); W.push(w); zero += w * d; sum += w; } } if (I.length < shiftOf.few) return [0, 0]; zero /= sum;
   const memo = new Map(), f = (p, q) => { const k = p * 99 + q; let v = memo.get(k); if (v !== undefined) return v; v = 1e9; if (Math.max(Math.abs(p), Math.abs(q)) <= max) { let s = 0, n = 0; for (let k = 0; k < I.length; k++) { const u = X[k] + p, t = Y[k] + q; if (u < 0 || u >= PLW || t < 0 || t >= PLH) continue; s += W[k] * Math.abs(a[I[k]] - b[t * PLW + u]); n += W[k]; } if (n > sum * .4) v = s / n; } memo.set(k, v); return v; };
   let bx = 0, by = 0, bv = zero; for (const s of [4, 2, 1]) for (let go = true, n = 0; go && n < 5; n++) { go = false; const X = bx, Y = by; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) { const v = f(X + i * s, Y + j * s); if (v < bv) { bv = v; bx = X + i * s; by = Y + j * s; go = true; } } }
-  if (bv > zero * .8) return [0, 0]; const sub = (l, c, r) => { const d = l + r - 2 * c; return d > 1e-6 && l < 1e8 && r < 1e8 ? clamp((l - r) / 2 / d, -.5, .5) : 0; }; return [bx + sub(f(bx - 1, by), bv, f(bx + 1, by)), by + sub(f(bx, by - 1), bv, f(bx, by + 1))];
+  if (bv > zero * shiftOf.fit) return null; const sub = (l, c, r) => { const d = l + r - 2 * c; return d > 1e-6 && l < 1e8 && r < 1e8 ? clamp((l - r) / 2 / d, -.5, .5) : 0; }; return [bx + sub(f(bx - 1, by), bv, f(bx + 1, by)), by + sub(f(bx, by - 1), bv, f(bx, by + 1))];
 }
-shiftOf.still = 5;
+Object.assign(shiftOf, { still: 5, few: 30, fit: .65 });
 class Places {
   constructor() { this.at = new Map(); this.want = false; this.prev = null; } // want：いま mono を使うスクリプトがあるか。なければ何も計算しない
   clear() { this.prev = null; for (const q of this.at.values()) q.t = -1e9; } // カメラを止めたとき。最後の場所は残す
@@ -6855,7 +6855,9 @@ class Places {
   flow(rgba, now) { // カメラの新しいコマが来るたび（72×56）：物のあたりが動いたぶんだけ、場所をずらす
     if (!this.want) return; const n = PLW * PLH, g = new Float32Array(n), b = new Float32Array(n); for (let i = 0; i < n; i++) g[i] = rgba[i * 4] * .3 + rgba[i * 4 + 1] * .59 + rgba[i * 4 + 2] * .11;
     for (let y = 1; y < PLH - 1; y++) for (let x = 1; x < PLW - 1; x++) { const i = y * PLW + x; b[i] = (g[i] * 4 + (g[i - 1] + g[i + 1] + g[i - PLW] + g[i + PLW]) * 2 + g[i - PLW - 1] + g[i - PLW + 1] + g[i + PLW - 1] + g[i + PLW + 1]) / 16; }
-    const a = this.prev; if (a) { let same = true; for (let i = 0; i < n && same; i++) same = a[i] === b[i]; if (same) return; for (const q of this.at.values()) if (now - q.t < 500) { const [x, y] = shiftOf(a, b, q.x * PLW, q.y * PLH, 9); q.dx += x / PLW; q.dy += y / PLH; q.x = clamp(q.x + x / PLW); q.y = clamp(q.y + y / PLH); } } this.prev = b;
+    const a = this.prev; if (a) { let same = true; for (let i = 0; i < n && same; i++) same = a[i] === b[i]; if (same) return; for (const q of this.at.values()) if (now - q.t < 500) { // 直前のコマでなく、少し前のコマ（最大0.35秒前）と比べる。ゆっくりした動きも拾え、細かい誤差がたまらない
+      let R = q.ref; if (!R || now - R.last > 200) R = q.ref = { g: a, x: q.x, y: q.y, sx: 0, sy: 0, t: now }; R.last = now; const m = shiftOf(R.g, b, R.x * PLW, R.y * PLH, 9), x = m ? m[0] / PLW : R.sx, y = m ? m[1] / PLH : R.sy; q.dx += x - R.sx; q.dy += y - R.sy; q.x = clamp(q.x + x - R.sx); q.y = clamp(q.y + y - R.sy); R.sx = x; R.sy = y; if (!m || Math.hypot(x * PLW, y * PLH) > 3 || now - R.t > 350) q.ref = null;
+    } } this.prev = b;
   }
   tick(dt) { const k = 1 - Math.exp(-dt / .03), s = 1 - Math.exp(-dt / .15); for (const q of this.at.values()) { q.X += (q.x - q.X) * k; q.Y += (q.y - q.Y) * k; q.S += (q.size - q.S) * s; } } // 画面の1コマごとに、細かいがたつきをならす
   get(id, on) { const q = this.at.get(id); return q ? [1 - q.X, q.Y, q.S, on ? 1 : 0] : PL_NONE; } // 横は、アプリに出ているカメラの絵（鏡の向き）に合わせる
@@ -8986,8 +8988,9 @@ function scPlaces(c) { // 物の位置。me：このカードのきっかけの�
 const scSaw = new Map(); let scSawNo = 0;
 const scSens = () => { const o = {}; if (S.dev && hasDev()) for (const [k, c] of S.dev.chans) o[k] = c.v; return o; };
 function scriptTick(now, dt) {
-  const all = scMats(), ed = S.coding, W = S.watch; if (!all.length && !ed) { W.places.use(false); return; } W.places.use(!!ed?.mono || all.some(m => m.ok && scMono(m))); if (W.places.want) W.places.tick(dt); const sens = scSens(), P = S.cards.map(c => S.players.get(c.id)).filter(Boolean), feel = P.map(p => [p, scOf(p, now, dt)]), any = feel.reduce((a, [, q]) => ({ v: Math.max(a.v, q.v), n: a.n + q.n, at: Math.max(a.at, q.at || 0) }), { v: 0, n: 0, at: 0 }), uses = new Map(), use = (id, p) => { if (id) (uses.get(id) || uses.set(id, []).get(id)).push(p); };
+  const all = scMats(), ed = S.coding, W = S.watch; if (!all.length && !ed) { W.places.use(false); return; } const sens = scSens(), P = S.cards.map(c => S.players.get(c.id)).filter(Boolean), feel = P.map(p => [p, scOf(p, now, dt)]), any = feel.reduce((a, [, q]) => ({ v: Math.max(a.v, q.v), n: a.n + q.n, at: Math.max(a.at, q.at || 0) }), { v: 0, n: 0, at: 0 }), uses = new Map(), use = (id, p) => { if (id) (uses.get(id) || uses.set(id, []).get(id)).push(p); };
   for (const p of P) { if (p.many) for (const x of p.c.set || []) { use(x.pic, x.pic === p.picId ? p : null); use(x.snd, x.snd === p.sndId ? p : null); } else { use(p.c.pic, p); use(p.c.snd, p); } } for (const o of [S.bg, S.intro]) { use(o.pic, 'all'); use(o.snd, 'all'); }
+  W.places.use(!!ed?.mono || all.some(m => m.ok && uses.has(m.id) && scMono(m))); if (W.places.want) W.places.tick(dt);
   let boot = all.some(m => m.run.state === 'boot'), n = 0;
   for (const m of all) {
     const u = uses.get(m.id); if (!u || !m.ok) { if (m.run.state !== 'off' && m.run.state !== 'err') scEnd(m); continue; } const mine = feel.filter(([p]) => u.includes(p)), q = u.includes('all') ? any : mine.reduce((a, [, f]) => ({ v: Math.max(a.v, f.v), n: a.n + f.n, at: Math.max(a.at, f.at || 0) }), { v: 0, n: 0, at: 0 }), c = mine[0]?.[0].c, v = { power: q.v, count: q.n, age: q.at ? (now - q.at) / 1000 : 0, amount: c?.power ?? .6, speed: c?.speed ?? .5, loud: m.voice || 0, sens }; n++; if (scMono(m)) v.mono = scPlaces(mine.length > 1 ? mine.reduce((a, b) => (b[1].at || 0) > (a[1].at || 0) ? b : a)[0].c : u.includes('all') ? null : c);
