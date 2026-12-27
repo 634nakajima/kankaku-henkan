@@ -169,7 +169,7 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 .timedlg .touches{margin-top:16px}#dlg .touches+.fine{margin-top:10px}
 /* 大きな作品と移動 */
 #ways{position:relative;z-index:1;margin-top:14px}#ways:empty{display:none}.addrow{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.addrow #add{margin:0}.addrow [hidden],#roadplay[hidden]{display:none}
-#soloall{grid-area:1/2;justify-self:end;align-self:center;max-width:100%;min-height:36px;padding:0 2px 0 6px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}#soloall:hover{background:#fff3c0}#soloall[hidden]{display:none}.solo{word-break:auto-phrase}
+.heads h2:nth-of-type(1){grid-area:1/1}.heads h2:nth-of-type(2){grid-area:1/2}.heads h2:nth-of-type(3){grid-area:1/3}#soloall{grid-area:1/2;justify-self:end;align-self:center;max-width:100%;min-height:36px;padding:0 2px 0 6px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}#soloall:hover{background:#fff3c0}#soloall[hidden]{display:none}.solo{word-break:auto-phrase}
 #wnow,#roadbar,#roadaft{display:contents}#wnow i[hidden],#roadbar[hidden],#roadaft[hidden]{display:none}
 .inroad .wbar{gap:6px}.inroad #saved{margin-left:6px}#roadtop{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:6em;max-width:15em;min-height:38px;padding:0 8px 0 14px;margin-right:4px;border-radius:19px;background:#fff;font-weight:700;font-size:15px}#roadtop:hover{background:#fff3c0}#roadtop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#roadtop .i{width:18px;height:18px;stroke-width:3}
 .chip{position:relative;flex:none;min-width:36px;height:36px;padding:0 6px;border-radius:18px;background:#fff;font-weight:900;font-size:15px}.chip:hover{background:#fff3c0}.chip.more{background:none}.chip.more:hover{background:#fff3c0}
@@ -10947,14 +10947,15 @@ function wayRow(w, r, upd) {
 function roadBar(r) { // 上のバー：大きな作品に入っている作品を開いている間だけ、その名前と、中の作品の番号を、作品名の左右に並べる。番号を押すと、その作品を開く
   const I = r ? roadWorks(r) : [], i = I.indexOf(W.cur?.id), n = $('#wnow i'); document.body.classList.toggle('inroad', !!r); $('#roadbar').hidden = $('#roadaft').hidden = !r; $('#roadplay').hidden = I.length < 2; n.hidden = i < 0; n.textContent = i + 1; if (r) roadUse(r.id); roadBar.r = r;
   const sig = r ? JSON.stringify([r.id, r.name, I.map(k => [k, k === W.cur?.id ? '' : nameOf(k)])]) : ''; if (sig === roadBar.sig) return; const last = roadBar.at; roadBar.sig = sig; roadBar.at = W.cur?.id; if (!r) { $('#roadbar').replaceChildren(); $('#roadaft').replaceChildren(); return document.body.classList.remove('roadrow'); }
-  const k = document.activeElement?.closest('#roadbar,#roadaft') ? document.activeElement.dataset.k : ''; roadFit(); if (!k) return; const at = q => document.querySelector(`[data-k="${CSS.escape(q)}"]`), d = I.indexOf(last) > i ? -1 : 1; (at(k) || at(I[i + d] || '') || at(I[i - d] || '') || at('road'))?.focus(); // 押した番号は、いまの作品の名前に変わるので、同じ向きの隣へ移す
+  const d = I.indexOf(last) > i ? -1 : 1; roadFit([I[i + d], I[i - d], 'road']); // 押した番号は、いまの作品の名前に変わるので、同じ向きの隣へ移す
 }
-function roadFit() { // 入りきらないときは、いまの作品の近くと両端だけを出し、残りは「…」にまとめる。それでも入らない狭い画面では、2段にする
-  const r = roadBar.r, box = $('.wbar'); if (!r || !box.clientWidth) return; const I = roadWorks(r), i = I.indexOf(W.cur?.id), two = document.body.classList;
+function roadFit(near = []) { // 入りきらないときは、いまの作品の近くと両端だけを出し、残りは「…」にまとめる。それでも入らない狭い画面では、2段にする
+  const r = roadBar.r, box = $('.wbar'); if (!r || !box.clientWidth) return; const I = roadWorks(r), i = I.indexOf(W.cur?.id), two = document.body.classList, k = document.activeElement?.closest('#roadbar,#roadaft') ? document.activeElement.dataset.k : '';
   const go = k => { const b = el('button', { className: 'chip', textContent: I.indexOf(k) + 1, onclick: () => roadOpen(k) }); b.dataset.k = k; b.dataset.name = nameOf(k); b.setAttribute('aria-label', `${I.indexOf(k) + 1}「${nameOf(k)}」を開く`); return b; };
   const draw = near => { const L = [[], []]; let gap = false; I.forEach((k, j) => { if (j === i) return void (gap = false); const S = L[j < i ? 0 : 1]; if (j === 0 || j === I.length - 1 || Math.abs(j - i) <= near) { S.push(go(k)); gap = false; } else if (!gap) { gap = true; const b = el('button', { className: 'chip more', textContent: '…', title: 'ほかの作品も見る', onclick: () => roadDialog(r.id) }); b.dataset.k = 'more' + (j < i ? 0 : 1); b.setAttribute('aria-label', b.title); S.push(b); } });
     const top = el('button', { id: 'roadtop', title: `大きな作品「${r.name}」：並べ替える、作品を入れる、つながりを見る`, onclick: () => roadDialog(r.id) }, el('span', { textContent: r.name }), icon('drop')); top.dataset.k = 'road'; $('#roadbar').replaceChildren(top, ...L[0]); $('#roadaft').replaceChildren(...L[1]); return box.scrollWidth <= box.clientWidth + 1; };
-  two.remove('roadrow'); if ([99, 3, 2].some(draw)) return; two.add('roadrow'); [99, 3, 2, 1, 0].some(draw);
+  two.remove('roadrow'); if (![99, 3, 2].some(draw)) { two.add('roadrow'); [99, 3, 2, 1, 0].some(draw); }
+  if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
 }
 async function roadOpen(id) { if (id === W.cur?.id) return; if (!await leaveWork()) return confirmLoss(); await openWork(id); }
 async function roadPlay(r) { const I = roadWorks(r); if (!I.length) return; $('#dlg').open && $('#dlg').close(); S.ctx.resume(); if (typeof lineBusy === 'number' && lineBusy) await lineTail; roadUse(r.id); roadWish = { r, start: I[0] }; show(true); roadWish = null; }
