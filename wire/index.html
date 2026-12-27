@@ -6524,7 +6524,7 @@ class Player {
   get bus() { // このカードの音の出口。つまみの「音量」が、いちばん大きく鳴ったときの大きさになる
     const { ctx, out } = this.env; if (this.gain?.context !== ctx) { this.gain = ctx.createGain(); this.gain.gain.value = this.lv = this.vol; this.gain.connect(this.outTo = nowOut(this, out)); } const v = this.vol; if (v !== this.lv) { this.lv = v; this.gain.gain.setTargetAtTime(v, ctx.currentTime, this.c.on === false ? .5 : .03); } return this.gain; }
   get cv() { return wireCard(this); } // つないだ値を入れた、カードの写し
-  get vol() { return this.c.on === false ? 0 : wireVol(this.c); } // 無効のカードは鳴らさない（鳴っている途中なら、余韻を残して消える）
+  get vol() { return this.c.on === false ? 0 : wireHush(this.c) ? 0 : wireVol(this.c); } // 無効のカードは鳴らさない（鳴っている途中なら、余韻を残して消える）
   get lag() { const c = this.env.ctx; return (c.outputLatency || c.baseLatency || .02); }
   get again() { return this.c.move === 'none' && !!this.c.again; } // エフェクトなしのまま、振るたびに音を頭から鳴らし直す
   hitOf(s) { return this.c.follow || this.again ? mix(.3, 1, s) : .75; }
@@ -10563,6 +10563,7 @@ function wireLayer(o, L) {
 
 /* ---------- 音：音量は play.js の vol、高さと明るさはここ ---------- */
 const wireVol = o => { const v = wireNow(o, 'vol'); return v === undefined ? volOf(o) : (v / 100) ** 2; }, wireHas = (o, k) => !!o?.wires?.some(w => w.to === k), wireCut = v => 150 * 2 ** (clamp(v / 100) * 6.9), BENDS = new WeakMap(), TONES = new WeakMap();
+const wireHush = c => isStay(c) && !!(c.many ? c.set?.some(x => x.pic) : c.pic) && !c.wires?.some(w => WIRE_TO[w.to]?.snd); // ずっと出すカードの音は、音のどこかにつないだときだけ鳴りつづける（「ぽ」のような短い音が、つないだとたんに鳴りっぱなしにならないように）
 function wireBend(o) { // 音の高さ：鳴っている音ぜんぶの高さを、いっしょにずらす口
   if (!wireHas(o, 'tune')) return null; let b = BENDS.get(o); if (b?.context !== S.ctx) { BENDS.set(o, b = S.ctx.createConstantSource()); b.offset.value = (wireNow(o, 'tune') || 0) * 100; b.start(); } return b;
 }
@@ -10639,7 +10640,7 @@ const wireFold = o => o.wires?.length ? [el('small', { textContent: `つなぎ${
 
 /* ---------- きっかけなしで、ずっと出す ---------- */
 const stayEnd = c => { delete c.stay; S.players.get(c.id)?.stop(); };
-function stayView(c, upd, c1) { c1.append(el('div', { className: 'who stay' }, el('span', { className: 'face' }, icon('stay')), el('b', { textContent: 'ずっと出す' }), el('small', { textContent: 'きっかけなし' })), el('button', { className: 'link', textContent: 'きっかけを選ぶ', onclick: () => trigDialog(c) }), el('button', { className: 'link', textContent: 'ずっと出すのをやめる', onclick: () => { stayEnd(c); upd(); } })); }
+function stayView(c, upd, c1) { c1.append(el('div', { className: 'who stay' }, el('span', { className: 'face' }, icon('stay')), el('b', { textContent: 'ずっと出す' }), el('small', { textContent: (c.many ? c.set?.some(x => x.snd) : c.snd) && wireHush(c) ? '音は、音量などにつなぐと鳴ります' : 'きっかけなし' })), el('button', { className: 'link', textContent: 'きっかけを選ぶ', onclick: () => trigDialog(c) }), el('button', { className: 'link', textContent: 'ずっと出すのをやめる', onclick: () => { stayEnd(c); upd(); } })); }
 
 /* ---------- 見本の作品 ---------- */
 const wireMk = (from, to, o0, o1, s = .1, i) => { const q = wireSrc(from).d; return { from, to, i0: i?.[0] ?? q[0], i1: i?.[1] ?? q[1], o0, o1, s }; }, micTip = t => () => S.mic ? say(t) : say('この見本はマイクを使います。左下の「マイク」をオンにしてください。', true);
