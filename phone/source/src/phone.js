@@ -11,7 +11,7 @@ const hello = () => G.say('info ' + JSON.stringify({ kind: isApple() ? 'iPhone�
 /* 出力：振動と画面の色 */
 const canBuzz = () => FAKE ? !/[?&]nobuzz\b/.test(location.search) : typeof navigator.vibrate === 'function' && G.me?.os === 2, B = new Buzz(p => FAKE ? ((window.buzzLog ||= []).push([Math.round(nowT()), p]), true) : canBuzz() && navigator.vibrate(p)); let outN = 0, use = [], shown = null, shownAt2 = 0;
 function outs(L) { use = L; outN = 0; B.id = 0; const on = L.includes('screen'); $('#pad').classList.toggle('stage', on); $('#cant').hidden = !L.includes('buzz') || canBuzz(); if (!L.includes('buzz')) B.stop(); glow(null); }
-function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o); $('#pad').classList.toggle('lit', lit); }
+function glow(o) { shown = o; const lit = !!o && o.part > 0 && o.col !== '#000000'; $('#glow').style.background = glowOf(o, U.on); $('#pad').classList.toggle('lit', lit); }
 function play(o) { if (!o || o.n <= outN) return; outN = o.n; shownAt2 = nowT(); if (use.includes('screen')) glow(o); }
 const quiet = () => { B.stop(); if (shown) glow(null); }; setInterval(() => { if (nowT() - shownAt2 > 300) { if (shown) glow(null); B.stop(); } }, 30); // パソコンの便りが途切れたら、色も震えも自分で止める
 /* 震えを頼んでいる間だけ、画面の上に印を出す。印が消えても震えていれば、スマホの側の止まり方が原因 */

@@ -12,4 +12,7 @@ class Buzz { // vib(並び)：鳴らす
   stop() { const had = !this.job && this.left > 0; if (this.job) this.drop(this.job); this.job = null; this.list = []; if (had) this.vib(1); } // 短い震えで上書きして止める
 }
 const readOut = s => { const m = /^=(\d+) b\d+(?:\.\d+)?(?: c([0-9a-f]{6})\.(\d+))?$/.exec(s); return m && { n: +m[1], col: m[2] ? '#' + m[2] : null, part: Math.min(1, (m[3] || 0) / 100) }; }; // 「=12 b0 cff8800.100」：番号、色と光る高さ。b1 は、震えの頼みが残っているしるし（便りを続けるためのもので、スマホは見ない）
-const glowOf = o => !o?.col || o.col === '#000000' || !o.part ? '#000' : o.part >= 1 ? o.col : `linear-gradient(to top,${o.col} ${Math.round(100 * o.part)}%,#000 ${Math.min(100, Math.round(100 * o.part) + 6)}%)`;
+function glowOf(o, face) { // face：部品を並べているとき。光っていない所は透かして、背景の色を見せる。弱い光は、黒くせずに薄くする
+  const off = face ? 'transparent' : '#000'; if (!o?.col || o.col === '#000000' || !o.part) return off; let c = o.col; if (face) { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), k = Math.min(1, Math.max(...v) / 191); c = `rgba(${v.map(x => Math.round(x / k)).join()},${k.toFixed(2)})`; }
+  const h = Math.round(100 * o.part); return `linear-gradient(to top,${c} ${h}%,${h >= 100 ? c : off} ${Math.min(100, h + 6)}%)`;
+}
