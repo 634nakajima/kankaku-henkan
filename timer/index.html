@@ -8850,7 +8850,7 @@ class TimeClock {
   rest() { const out = []; for (const s of this.K.values()) this.drop(s, out); return out; } // 出しているものだけ終える。数えた時間はそのまま
   clear() { const out = this.rest(); this.K.clear(); return out; }
 }
-S.time = { on: false, clock: new TimeClock(), at: null, work: null }; // on：つくる画面で、時間を動かしているか
+S.time = { on: false, clock: new TimeClock(), at: null, work: null, state: null }; // on：つくる画面で、時間を動かしているか
 const timeKey = (c, t) => [t.id, t.how, t.sec, t.lo, t.hi, ...(c.only || [])].join('|'); // 同じきっかけで条件も同じカードは、いっしょに反応する。時間を変えたら0から数え直す
 function timeJobs() {
   const J = new Map(); for (const c of S.cards) { const t = trig(c.trig); if (!isTime(t) || c.on === false || c.only && !condMet(c)) continue; const key = timeKey(c, t), j = J.get(key) || { key, q: t, pic: false, cards: [] }; J.set(key, j); j.pic ||= !!(c.many ? c.set?.some(x => x.pic) : c.pic) || !!c.out; j.cards.push({ id: c.id, len: t.keep || (c.move === 'poyon' || ownOnce(c) ? .35 : 1.4) }); } return [...J.values()];
@@ -8860,7 +8860,7 @@ function timeSend(e) {
   if (!isTime(t) || !condLets(c, 'on')) return; S.live.set(t.id, { on: true, s: TIME_S, hitAt: now }); p.fire(TIME_S);
 }
 function timeTick(now) { // 毎コマ
-  const T = S.time, O = S.open, gap = (now - (T.at ?? now)) / 1000, make = O.state === 'off'; T.at = now; if (!make || T.work !== W.cur?.id) { T.on = false; T.work = W.cur?.id; }
+  const T = S.time, O = S.open, gap = (now - (T.at ?? now)) / 1000, make = O.state === 'off'; T.at = now; if (!make || T.work !== W.cur?.id) { T.on = false; T.work = W.cur?.id; } if (T.state !== O.state) { T.state = O.state; T.clock.clear().forEach(timeSend); } // 見せる画面に入る、待機に入る、つくる画面に戻る：どれも0から
   const go = !S.loading && !O.playing && (make ? T.on : O.state === 'live' && performance.now() >= O.cool), wait = make && T.on && ($('#dlg').open || S.teaching); for (const e of wait ? T.clock.rest() : go ? T.clock.step(gap > 0 && gap < 1 ? gap : 0, timeJobs()) : T.clock.clear()) timeSend(e); // 画面を開いて直している間は、時間も止めておく
   if (make) for (const n of document.querySelectorAll('[data-time]')) { const s = timeNow(S.cards.find(c => c.id === n.dataset.time)), b = n.querySelector('button'), m = n.querySelector('small'); if (m.textContent !== s) m.textContent = s; if (b.getAttribute('aria-pressed') !== String(T.on)) { b.setAttribute('aria-pressed', T.on); b.replaceChildren(icon(T.on ? 'stop' : 'play'), T.on ? '時間を止める' : '時間を動かす'); } }
 }
