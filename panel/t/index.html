@@ -8921,7 +8921,7 @@ function uiFix(P) { // 開くとき：決まった形にそろえる
   return items.length ? { wide, bg: hex(P.bg, UI_BG), items } : null;
 }
 function uiLoad() { const P = uiFix(S.act.panel); if (P) S.act.panel = P; else delete S.act.panel; uiDirty(); if (S.dev) S.dev.uiV = {}; }
-function uiName(k, used = (S.act.panel?.items || []).map(p => p.c)) { const b = UI_BASE[k], live = n => S.dev?.chans.has(n) && !isUi(n); let i = 1; while (used.includes(b + i) || live(b + i)) i++; return b + i; } // ボードが同じ名前を使っていたら、次の番号にする
+function uiName(k, used = (S.act.panel?.items || []).map(p => p.c)) { const b = UI_BASE[k], live = n => S.dev?.chans.has(n) && !isUi(n) && !S.dev.uiHad?.has(n); let i = 1; while (used.includes(b + i) || live(b + i)) i++; return b + i; } // ボードが同じ名前を使っていたら、次の番号にする
 
 /* ---------- 値：スマホから届いたもの（つながっていなければ、並べる画面でさわったもの）を、機器の値に加える ---------- */
 Object.assign(Device.prototype, {
@@ -9006,7 +9006,7 @@ function uiDialog(then, keep = {}) {
   };
   const panel = () => {
     tabs.replaceChildren(...[['edit', '並べる'], ['try', 'さわって試す']].map(([k, s]) => { const b = btn(s, () => { mode = k; draw(); panel(); tabs.querySelector('[aria-pressed=true]').focus(); }, 'btn' + (mode === k ? ' main' : '')); b.setAttribute('aria-pressed', mode === k); return b; }));
-    if (mode === 'try') return side.replaceChildren(el('p', { textContent: D.phone.state === 'on' ? 'スマホをつないでいる間は、スマホの画面でさわります。ここには、いまの値が出ます。' : 'マウスでさわると、スマホの代わりになります。カードも反応します。' }), el('p', { className: 'uireact', role: 'status' }), P.items.some(p => p.c) ? null : el('p', { className: 'fine', textContent: 'さわれる部品が、まだありません。「並べる」で足してください。' }));
+    if (mode === 'try') return side.replaceChildren(el('p', { textContent: D.phone.state === 'on' ? 'スマホをつないでいる間は、スマホの画面でさわります。ここには、いまの値が出ます。' : 'マウスでさわると、スマホの代わりになります。カードも反応します。' }), el('p', { className: 'uireact', role: 'status' }), P.items.some(p => p.c) ? el('p', { className: 'fine' }, 'スクリプトで読む名前： ', el('code', { textContent: [...uiMap().keys()].join('、') })) : el('p', { className: 'fine', textContent: 'さわれる部品が、まだありません。「並べる」で足してください。' }));
     const n = P.items.length, back = btn('元に戻す', () => { const s = hist.pop(); if (!s) return; Object.assign(P, JSON.parse(s)); sel = P.items.find(p => p.id === sel?.id) || null; changed(); draw(); panel(); }, 'link'); back.disabled = !hist.length;
     side.replaceChildren(...[el('div', { className: 'touches' }, ...Object.entries(UI_KIND).map(([k, K]) => { const b = btn('＋ ' + K.name, () => add(k)); b.title = K.note; return b; })), ...(sel ? props(sel) : [el('p', { className: 'fine', textContent: n ? '部品を押すと、名前や色を変えられます。引くと動き、右下の角を引くと大きさが変わります。' : 'ボタンを押すと、部品が画面に入ります。' }), n ? row('背景の色', once(el('input', { type: 'color', value: P.bg }), i => { P.bg = i.value; changed(); draw(); })) : null, el('div', { className: 'uirow' }, el('span', { textContent: '向き' }), ...[[false, 'たて'], [true, 'よこ']].map(([w, s]) => { const b = btn(s, () => { if (!!P.wide === w) return; snap(); uiTurn(P, w); changed(); draw(); panel(); }, 'btn' + (!!P.wide === w ? ' main' : '')); b.setAttribute('aria-pressed', !!P.wide === w); return b; }))]), back].filter(Boolean));
   };
