@@ -6806,9 +6806,9 @@ function loopable(ctx, buf) { // つなぎ目が目立たない繰り返しに�
 class Backdrop {
   constructor(env) { Object.assign(this, { env, pic: null, snd: null, sndMax: 1, picMax: 1, vis: 0, level: 0, now: null, shown: null }); }
   update(want, busy) { // want: 鳴らしてよいか  busy: 反応しているか
-    const { ctx, out } = this.env, id = want ? this.snd : null, t = ctx.currentTime; if ((this.now?.id || null) !== id) {
+    const { ctx, out } = this.env, id = want ? this.snd : null, t = ctx.currentTime; if ((this.now?.id || null) !== id || this.now?.wait?.run.state === 'run') {
       if (this.now) { const o = this.now; o.k.gain.setTargetAtTime(0, t, .12); o.src.stop(t + .9); this.now = null; }
-      const b = id && this.env.sound(id); if (b) { const live = b.by?.script.live && b.by.run.state === 'run', src = live ? b.by.run.source() : ctx.createBufferSource(), k = ctx.createGain(); if (!live) src.buffer = b.av ? b : loopable(ctx, b); src.loop = true; k.gain.value = 0; src.connect(k).connect(out); const at0 = b.av ? avFrom(b, this.pic) : 0; src.start(t, at0); this.now = { id, src, k, lv: -1, at: t - at0 }; }
+      const b = id && this.env.sound(id); if (b) { const live = b.by?.script.live && b.by.run.state === 'run', src = live ? b.by.run.source() : ctx.createBufferSource(), k = ctx.createGain(); if (!live) src.buffer = b.av ? b : loopable(ctx, b); src.loop = true; k.gain.value = 0; src.connect(k).connect(out); const at0 = b.av ? avFrom(b, this.pic) : 0; src.start(t, at0); this.now = { id, src, k, lv: -1, at: t - at0, wait: !live && b.by?.script.live ? b.by : null }; }
     }
     if (this.now) { const lv = BG_GAIN * volOf(this) * (busy ? BG_DUCK : 1); if (lv !== this.now.lv) { this.now.k.gain.setTargetAtTime(lv, t, busy ? .06 : .7); this.now.lv = lv; } this.level = lv; } else this.level = 0;
   }
@@ -9006,7 +9006,7 @@ Object.assign(Device.prototype, {
   uiDrop() { for (const [ch, q] of uiMap()) if (q.p.k === 'button' || q.p.back) (this.uiV ||= {})[ch] = uiFirst(q.p)[q.i]; return [...uiMap().keys()].filter(n => this.chans.has(n)).map(n => [n, this.uiVal(n)]); }, // スマホが切れた：押したままのボタンを離す。スライダーとスイッチは、そのまま残す
   /* 並びと絵をスマホへ送る。変わったときだけ。つなぎ直したときは初めから */
   uiTick(now) {
-    const M = uiMap(); if (M !== this.uiWas) { this.uiWas = M; const H = this.uiHad ||= new Set(), gone = [...H].filter(k => !M.has(k)); if (gone.length) { this.forget(k => gone.includes(k)); gone.forEach(k => H.delete(k)); } for (const k of M.keys()) H.add(k); if (this.uiP !== S.act.panel && this.uiW !== undefined && this.uiW !== uiWork()) this.uiV = {}; } this.uiP = S.act.panel; this.uiW = uiWork(); // 外した部品の値を、一覧から消す。別の作品に替わったら、値もはじめから
+    const M = uiMap(); if (M !== this.uiWas) { this.uiWas = M; const H = this.uiHad ||= new Set(), gone = [...H].filter(k => !M.has(k)); if (gone.length) { this.forget(k => gone.includes(k)); gone.forEach(k => H.delete(k)); } for (const k of M.keys()) H.add(k); if (this.uiP && this.uiP !== S.act.panel) this.uiV = {}; } this.uiP = S.act.panel; // 外した部品の値を、一覧から消す。別の作品に替わったら、値もはじめから
     const L = this.phone; if (L.state !== 'on') { this.uiSig = null; this.uiOK = 0; return; } if (S.loading || !L.info?.ui || now - (this.uiAt || 0) < 120) return; this.uiAt = now; L.ui ||= s => this.uiHear(s); const W = uiWire(), s = W ? uiWork() + JSON.stringify(W) : ''; if (s === (this.uiSig ?? '')) return; if (s !== this.uiNext) { this.uiNext = s; return; } // 1回おいて、まだ同じなら送る
     this.uiSig = s; this.uiNo = (this.uiNo || 0) + 1; L.say('ui ' + (W ? JSON.stringify({ ...W, r: this.uiNo, own: uiWork(), v: Object.fromEntries([...uiMap().keys()].map(c => [c, this.uiVal(c)])) }) : `{"r":${this.uiNo}}`));
   },
