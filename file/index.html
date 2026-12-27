@@ -6998,7 +6998,7 @@ async function readOldWork(f) {
 function workSize() { // 素材と見本の、ファイルに入る大きさ。中身は読まないので、すぐ出る
   const mats = S.mats.filter(m => m.blob).map(m => [m.name, m.blob.size]).sort((a, b) => b[1] - a[1]), clip = c => c.f.length * (c.f[0]?.length || 0) * 4 + (c.wav?.length || 0) * 2 + 1500; let n = 2e4; for (const [, s] of mats) n += s; for (const t of S.trigs) { for (const s of [...(t.shots || []), ...(t.back || [])]) n += s.jpg?.length || 0; for (const c of t.clips || []) n += clip(c); } for (const s of S.watch.none) n += s.jpg?.length || 0; for (const c of S.listen.noneClips) n += clip(c); return { n, mats };
 }
-function sizeNote() { const { n, mats } = workSize(), big = mats.filter(x => x[1] > 1e7).slice(0, 3); return el('p', { className: 'fine packnote', textContent: `書き出すと約${mbOf(n)}のファイル（.crosscue）になります。` + (big.length ? `大きい素材：${big.map(([k, s]) => `「${k}」${mbOf(s)}`).join('、')}。素材は、入れたときのまま入ります。` : '') + '二度押しでは開けないので、「ファイルから読み込む」で選んでください。' }); }
+function sizeNote() { const { n, mats } = workSize(), big = mats.filter(x => x[1] > 1e7).slice(0, 3); return el('p', { className: 'fine packnote', textContent: `書き出すと、${n < 95e3 ? '' : '約'}${mbOf(n)}のファイル（.crosscue）になります。` + (big.length ? `大きい素材：${big.map(([k, s]) => `「${k}」${mbOf(s)}`).join('、')}。素材は、入れたときのまま入ります。` : '') + '二度押しでは開けないので、「ファイルから読み込む」で選んでください。' }); }
 
 /* ===== main.js ===== */
 const $ = s => document.querySelector(s), el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e && k !== 'style' ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.filter(k => k != null)); return e; };
