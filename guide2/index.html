@@ -867,4 +867,4 @@ const text=s=>document.getElementById(s).textContent;
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='print')return print();if(!b.dataset.copy)return;
 const f=b.closest('.fig'),p=f&&f.querySelector('.act').parentElement.querySelector('pre'),t=f?figCode(text('ar'),p?p.textContent.trim().split('\n'):[]):text(b.dataset.copy);
 try{await navigator.clipboard.writeText(t);say(b,'コピーしました')}catch(_){const d=document.createElement('textarea');d.value=t;document.body.append(d);d.select();const ok=document.execCommand('copy');d.remove();say(b,ok?'コピーしました':'コピーできませんでした')}});
-go();/* はじめに開いたときは、ブラウザが見出しまで送るので、注意が見える所へ戻す */addEventListener('load',()=>requestAnimationFrame(()=>{if(location.hash&&!HOW.includes(location.hash.slice(1)))go()}))})();</script></body></html>
+go();/* はじめに開いたときは、ブラウザが見出しまで送るので、注意が見える所へ戻す */addEventListener('load',()=>requestAnimationFrame(()=>{if(location.hash&&!HOW.includes(location.hash.slice(1))){moved=true;go()}}))})();</script></body></html>
