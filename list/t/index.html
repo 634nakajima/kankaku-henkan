@@ -11792,7 +11792,7 @@ async function homeClose() {
   if (HOME.on || HOME.busy) return; HOME.busy = true; $('#close').disabled = true;
   try {
     if (lineBusy) await lineTail; S.open.stop(); for (let i = 0; i < 3; i++) { if (!await leaveWork()) return confirmLoss(); if (W.fail || JSON.stringify(outline().doc) === W.cur?.sig) break; } // 保存している間に変わった分も、残してから閉じる。保存できないときは閉じない
-    const kept = W.cur?.rev && !W.fail ? W.cur.name : ''; HOME.use = { cam: S.cam || $('#camsw').disabled, mic: S.mic || $('#micsw').disabled }; homeOff(); homeClear(); HOME.on = true; document.body.classList.add('home'); $('#home').scrollTop = 0; try { sessionStorage.removeItem(HOME_OPEN); } catch (e) { } await worksDialog(); $('#homebig button')?.focus({ preventScroll: true }); if (kept) say(`「${kept}」を保存して閉じました`);
+    const kept = W.cur?.rev && !W.fail ? W.cur.name : ''; HOME.use = { cam: S.cam || $('#camsw').disabled, mic: S.mic || $('#micsw').disabled }; homeOff(); homeClear(); HOME.on = true; document.body.classList.add('home'); $('#home').scrollTop = 0; homeMark.s = ''; try { sessionStorage.removeItem(HOME_OPEN); } catch (e) { } await worksDialog(); $('#homebig button')?.focus({ preventScroll: true }); if (kept) say(`「${kept}」を保存して閉じました`);
   } finally { HOME.busy = false; $('#close').disabled = false; }
 }
 function homeOff() { if (S.cam) camOff(); if (S.mic) micOff(); for (const s of Object.values(HOME.got || {})) for (const t of s.getTracks()) t.stop(); HOME.got = null; playClip.src?.stop(); try { playRaw.src?.stop(); } catch (e) { } } // カメラ、マイク、試しに鳴らしていた音

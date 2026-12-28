@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（一覧の試作1.1）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（試作版44）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,7 +24,7 @@ h1,h2,p{margin:0}h1{font-size:19px;font-weight:900}h1 small{font-size:13px;font-
 header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;flex:none}nav{display:flex;gap:8px}
 main{flex:1;display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:minmax(0,1fr);min-height:0}
 .left{padding:0 20px 20px;display:flex;flex-direction:column;gap:14px;min-height:0}
-.stagebox{position:relative;flex:1;min-height:200px;background:var(--bk);border-radius:20px;overflow:hidden}#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stagebox{position:relative;flex:1;min-height:200px;background:var(--bk);border-radius:20px;overflow:hidden}#stage{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .hint{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#cfc8dc;transition:opacity .2s;pointer-events:none}.playing .hint{opacity:0}
 .senses{display:flex;gap:16px;align-items:center;flex:none}.cambox{position:relative;width:210px;aspect-ratio:9/7;border-radius:16px;overflow:hidden;background:#c9d8da;flex:none}.cambox video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.cambox .off{display:none;position:absolute;inset:0;place-content:center;font-size:14px}.nocam .cambox .off{display:grid}
 .bars{flex:1;display:grid;gap:14px}.bars>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}.bars .sw{margin:0;min-height:44px;min-width:104px}.nomic #micbar,.nocam #movebar{opacity:0}.sw:disabled{opacity:.5}.bar{height:12px;border-radius:6px;background:#c9dcde;overflow:hidden;display:block}.bar b{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;border-radius:6px}
@@ -57,7 +57,7 @@ dialog{border:0;border-radius:26px;padding:28px;background:#fff;color:var(--ink)
 .blob{width:230px;height:150px;border-radius:50% 50% 34% 34%/72% 72% 28% 28%;background:radial-gradient(circle at 36% 24%,#fff 20%,#fdf3f0 55%,#f0c3cd);transform-origin:50% 100%;animation:poyo2 2.600s infinite}@keyframes poyo2{0%,60%,100%{transform:none}8%{transform:scale(1.18,.74)}20%{transform:scale(.86,1.22)}32%{transform:scale(1.09,.9)}44%{transform:scale(.97,1.05)}}.loading .blob{animation-duration:1.100s}.loading .hero button{visibility:hidden}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:20px;max-width:min(680px,92vw);transition:transform .25s;z-index:20;font-size:15px}#toast.show{transform:translate(-50%,0)}#toast.bad{background:#b3123c}
 .show{background:var(--bk);cursor:none}.show header,.show .right,.show .senses,.show .hint{display:none}.show main{display:block}.show .left{padding:0;height:100vh}.show .stagebox{height:100vh;border-radius:0}
-#toast.show{cursor:auto}
+#toast.show{cursor:auto}.show #toast{bottom:104px}.show #toast:not(.show){transform:translate(-50%,260px)}
 @media(max-width:1080px){body{overflow:auto}main{display:block;flex:none}.left{padding-bottom:16px}.stagebox{flex:none;aspect-ratio:16/9}.right{overflow:visible}}
 @media(max-width:700px){.teach[open]{display:block;overflow:auto}.card,.heads{grid-template-columns:1fr}.heads h2:not(:first-child),.fields i:not(:first-child){display:none}.c2,.c3{border-left:0;border-top:2.500px solid var(--ink)}}
 @media(max-height:760px){.cambox{width:160px}.cell{padding:12px}}
@@ -238,9 +238,9 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 #close{padding:0 16px 0 8px;gap:4px;flex:none}#close .i{width:22px;height:22px}
 @media(max-width:560px){#homebig button{grid-template-columns:110px minmax(0,1fr);gap:14px}}
 </style></head><body>
-<header><h1>CrossCue <small>一覧の試作1.1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
+<header><h1>CrossCue <small>試作版44</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
-<section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
+<section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="fine" hidden></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
 <section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>エフェクト</h2><select id="soloall" aria-label="ほかのカードと重なったとき" title="ほかのカードと重なったとき。「一つだけ出す」は、あとから反応したものだけを出し、前の絵と音は止めます"><optgroup label="ほかのカードと重なったとき"><option value="all">重ねて出す</option><option value="one">一つだけ出す</option><option value="mix" hidden>カードごと</option></optgroup></select><button class="link" id="foldall"></button></div><div id="cards"></div><div id="ways"></div><div class="addrow"><button class="btn" id="add">カードを増やす</button><button class="btn" id="addway" hidden>移動を足す</button></div></div></section>
 </main>
@@ -6490,6 +6490,14 @@ const VS2 = `attribute vec2 p,q; attribute float k; varying vec2 v; varying floa
 // 光の粒は、白い絵の上でも見えるように、まわりを金色にする
 const FS2 = `precision highp float; varying vec2 v; varying float w; uniform sampler2D uT; uniform float uA,uK; void main(){ if(uK<.5) gl_FragColor=texture2D(uT,vec2(v.x,1.-v.y))*(w*uA);
  else { vec2 a=abs(v); float r=length(v), s=exp(-r*r*42.)*1.3+exp(-r*r*5.)*.16+(exp(-a.x*34.)*exp(-a.y*3.4)+exp(-a.y*34.)*exp(-a.x*3.4))*.85*smoothstep(1.,.25,max(a.x,a.y)); s=min(1.6,s*smoothstep(1.,.6,r)*w); vec3 col=mix(vec3(1.,.8,.32),vec3(1.),smoothstep(.35,1.,s)); gl_FragColor=vec4(col*s,min(1.,s)*.8)*uA; } }`;
+// 重さの加減：hold 大きさが変わってから、舞台を作り直すまで待つ時間（ミリ秒。変わり続けても most まで）／cap ふだんの、舞台の点の数の上限（「きれいさ優先」のときは上限なし。fine.js）／warm 「はじまり」の動画を先に用意しておく／road 見せ始めてから、次の作品の用意を始めるまで（ミリ秒）
+const LIGHT = { hold: 150, most: 1200, cap: 1920 * 1080, fine: false, warm: true, road: 2500 };
+const FIT = { w: 0, h: 0, at: 0, from: 0, set: false, n: 0 };
+function stageFit(now, cv = S.stage.cv) { // 舞台の点の数を、表示の大きさに合わせる。全画面に広がる間は、いまの絵をのばして見せておき（#stage の object-fit）、落ち着いてから1回だけ作り直す。毎コマ作り直すと、そのたびに途切れる
+  const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; let k = Math.min(devicePixelRatio || 1, 2); if (!LIGHT.fine) k = Math.min(k, Math.sqrt(LIGHT.cap / (r.width * r.height)));
+  const w = Math.round(r.width * k), h = Math.round(r.height * k); if (cv.width === w && cv.height === h) { FIT.from = 0; return; } if (w !== FIT.w || h !== FIT.h) { FIT.w = w; FIT.h = h; FIT.at = now; FIT.from ||= now; }
+  if (FIT.set && now - FIT.at < LIGHT.hold && now - FIT.from < LIGHT.most) return; cv.width = w; cv.height = h; FIT.set = true; FIT.from = 0; FIT.n++; fineShow();
+}
 class Stage {
   constructor(canvas) {
     this.cv = canvas; const gl = this.gl = canvas.getContext('webgl', { alpha: false, antialias: true, preserveDrawingBuffer: false }); if (!gl) throw Error('このブラウザでは絵を動かす機能（WebGL）が使えません');
@@ -6916,11 +6924,14 @@ class Opening {
   constructor(env) { Object.assign(this, { env, run: null, state: 'off', last: 0, hits: [], seen: new Map(), cool: 0, moved: 0 }); } // state：off つくる画面　live 体験中　wait 待機中
   get playing() { return !!this.run || !!this.soon; }
   get has() { const o = this.env.opening(); return o.on !== false && !!(this.env.picture(o.pic) || this.env.sound(o.snd)); }
+  warm(m) { // 「はじまり」の動画は、流す前に用意しておく。流すときに読みはじめると、見せ始めと重なって途切れることがある
+    const q = this.pre; if (q?.blob === m?.blob) return; this.pre = null; if (q) { q.v.removeAttribute('src'); q.v.load(); URL.revokeObjectURL(q.url); } if (!m) return; const v = document.createElement('video'), url = URL.createObjectURL(m.blob); v.playsInline = true; v.preload = 'auto'; v.muted = true; v.src = url; this.pre = { blob: m.blob, v, url };
+  }
   async play(preview) {
     clearTimeout(this.soon); this.soon = 0; this.stop(true); const { env } = this, { ctx, out } = env, o = env.opening(), m = env.picture(o.pic), a = o.talk !== false && avSame(env.picture(o.pic), env.sound(o.snd)) ? null : env.sound(o.snd); if (!m && !a || o.on === false) return false;
     const R = this.run = { o, preview, left: 0, vis: 0, end: 0, nodes: [], gain: ctx.createGain(), mat: m, t: performance.now() }, part = () => { R.left++; let once = false; return () => { if (once) return; once = true; if (--R.left === 0 && this.run === R) this.finish(); }; }, all = part(); env.quiet(); R.gain.gain.value = volOf(o); R.gain.connect(out);
     if (m?.video) { // カードの動画（音なしで繰り返す）とは別に、頭から1回だけ流す
-      const v = document.createElement('video'), done = part(), talk = o.talk !== false; v.playsInline = true; v.preload = 'auto'; v.muted = !talk; v.src = R.url = URL.createObjectURL(m.blob); R.v = v; R.mat = { id: 'intro', el: v, w: m.w, h: m.h, video: true, blob: m.blob }; v.onended = done; v.onerror = () => { env.say('「はじまり」の動画を流せませんでした'); done(); }; R.done = done;
+      const q = this.pre?.blob === m.blob && !this.pre.v.error ? this.pre : null, v = q?.v || document.createElement('video'), done = part(), talk = o.talk !== false; v.playsInline = true; v.preload = 'auto'; v.muted = !talk; if (q) { this.pre = null; R.url = q.url; } else v.src = R.url = URL.createObjectURL(m.blob); R.v = v; R.mat = { id: 'intro', el: v, w: m.w, h: m.h, video: true, blob: m.blob }; v.onended = done; v.onerror = () => { env.say('「はじまり」の動画を流せませんでした'); done(); }; R.done = done;
       if (talk) try { const n = ctx.createMediaElementSource(v); n.connect(R.gain); R.nodes.push(n); } catch (e) { console.error(e); }
       try { await v.play(); } catch (e) { if (this.run !== R) return true; if (e.name === 'NotAllowedError') { v.muted = true; env.say('ブラウザの制限で、動画の音を出せませんでした'); await v.play().catch(done); } else if (e.name !== 'AbortError') { console.error(e); done(); } } if (this.run !== R) return true; R.at = -1; R.moved = performance.now();
     }
@@ -6944,7 +6955,7 @@ class Opening {
     else if (kind === 'obj') { const t = this.seen.get(id); if (t && now - t > 800) return this.next(); this.moved = s > .35 ? this.moved + 1 : 0; if (!t && this.moved > 6) return this.next(); } return true;
   }
   next() { this.state = 'live'; this.play(); return true; }
-  tick(now) { const o = this.env.opening(), w = roadIdle() ?? o.idle ?? 60; if (this.state === 'live' && !this.run && w && now - this.last > w * 1000 && this.has && !timeOnly()) this.rest(); else if (this.state === 'wait' && (!w || !this.has || timeOnly())) { this.state = 'live'; this.last = now; }
+  tick(now) { const o = this.env.opening(), w = roadIdle() ?? o.idle ?? 60; if (!this.run && now - (this.warmed || 0) > 700) { this.warmed = now; const m = LIGHT.warm && o.on !== false && this.env.picture(o.pic); this.warm(m && m.video ? m : null); } if (this.state === 'live' && !this.run && w && now - this.last > w * 1000 && this.has && !timeOnly()) this.rest(); else if (this.state === 'wait' && (!w || !this.has || timeOnly())) { this.state = 'live'; this.last = now; }
     const R = this.run; if (!R) return; const g = volOf(R.o); if (!R.end && g !== R.g) { R.g = g; R.gain.gain.setTargetAtTime(g, this.env.ctx.currentTime, .03); } if (R.v && !R.end && !R.v.ended) { if (R.v.currentTime !== R.at) { R.at = R.v.currentTime; R.moved = now; } else if (now - R.moved > 6000) { console.warn('はじまりの動画が進まない'); R.done(); } } } // 動画が途中で固まっても、体験が止まらないように
   layer(dt) { // いまの絵。null なら絵なし
     const R = this.run; if (!R) return null; if (R.end) { R.vis -= dt / .9; if (R.vis <= 0 || !R.mat && performance.now() - R.end > 300) { this.stop(); return null; } } else if (!R.v || R.v.readyState >= 2) R.vis = Math.min(1, R.vis + dt / .5);
@@ -7210,7 +7221,7 @@ function frame(now) { // どこかで失敗しても、画面は止めない
 function tick(now) {
   const dt = Math.min(.05, (now - prevT) / 1000 || .016); prevT = now;
   if (S.cam && now - camT > 31 && S.video.readyState >= 2) { camT = now; S.watch.motion(S.video, now / 1000); for (const [id, st] of S.watch.state) if (st.on && trig(id)) signal('hold', id, st.speed, st.shake); }
-  const cv = $('#stage'), r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * k), h = Math.round(r.height * k); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+  stageFit(now);
   wireTick(now, dt); condTick(); timeTick(now); soloTick(now); const busy = S.cards.some(c => !isStay(c) && S.players.get(c.id).busy); S.back.pic = bgNow('pic'); S.back.snd = bgNow('snd'); S.back.picMax = S.bg.picMax; S.back.sndMax = wireKnob(S.bg, 'vol') ?? S.bg.sndMax; S.back.quick = wireNow(S.bg, 'vol') !== undefined; for (const c of S.cards) { const p = S.players.get(c.id); if (p.gain) p.bus; p.step(dt); } S.back.update(!S.teaching?.hush && !S.open.playing, busy); S.open.tick(now); roadTick(now);
   const layers = [], cover = S.open.cover, under = cover ? (S.back.vis = 0, null) : wireLayer(S.bg, fxLook(S.bg, S.back.layer(dt))); if (under) layers.push(under); for (const c of S.cards) { const l = wireLayer(c, fxLook(c, S.players.get(c.id).layer(dt))); if (l && !S.open.playing) layers.push(l); } { const l = S.open.layer(dt); if (l) layers.push(l); } if (S.sketch) { const l = S.sketch.layer(dt); layers.length = 0; if (l) layers.push(l); } for (const m of S.mats) if (m.video) { const use = layers.some(l => l.mat === m || l.src === m); if (use && !avKeep(m)) ownVideo(m, layers); if (use && m.el.paused) m.el.play().catch(() => 0); if (!use && !m.el.paused) { m.el.pause(); m.el.currentTime = 0; m.el.playbackRate = 1; } }
   try { S.stage.draw(layers); roadDraw(now); } catch (e) { if (e.name === 'SecurityError') { const bad = layers.find(l => l.mat.video); if (bad) toDataUrl(bad.mat); } else throw e; } document.body.classList.toggle('playing', layers.length > 0);
@@ -11198,7 +11209,7 @@ async function worksDialog(home = HOME.on) { // home：はじめの画面（home
     const mine = m.id === W.cur?.id, other = !mine && held.has(LOCK(m.id)), a = el('div', { className: 'work' + (mine ? ' sel' : '') }), show = () => {
       const open = el('button', { className: 'tile', disabled: other, onclick: async () => { if (home) return homeOpen(m.id); if (!mine && !await leaveWork()) return confirmLoss(); $('#dlg').close(); await openWork(m.id); } }, el('img', { src: m.thumb, alt: '' }), el('b', { textContent: m.name }), el('small', { textContent: other ? '別のタブで開いています' : mine ? 'いま開いています' : whenOf(m.at) }));
       a.replaceChildren(open, el('div', { className: 'acts' }, other ? null : act('名前', () => { const i = el('input', { type: 'text', value: m.name, maxLength: 20 }); i.setAttribute('aria-label', '作品の名前'); let once = false; const ok = async () => { if (once) return; once = true; const v = i.value.trim(); if (v && v !== m.name) { if (mine) { W.cur.name = v; $('#wname').value = v; await saveNow(); } else await W.shelf.rename(m.id, v); } again(); }; i.onblur = ok; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; a.replaceChildren(el('img', { src: m.thumb, alt: '' }), i); i.focus(); i.select(); }),
-        act('複製', async () => { try { const n = new Set(L.map(x => x.name)); let name = m.name + 'のコピー', k = 2; while (n.has(name)) name = m.name + 'のコピー' + k++; await W.shelf.copy(m.id, uid() + uid().slice(1), name); } catch (e) { cantSave(e); } again(); }),
+        act('複製', async () => { if (W.copying) return; W.copying = true; try { const n = new Set((await W.shelf.list()).map(x => x.name)); let name = m.name + 'のコピー', k = 2; while (n.has(name)) name = m.name + 'のコピー' + k++; await W.shelf.copy(m.id, uid() + uid().slice(1), name); } catch (e) { cantSave(e); } await again(); setTimeout(() => W.copying = false, 400); }),
         other ? null : act('消す', () => { const yes = el('button', { className: 'btn danger', textContent: '消す' }), no = el('button', { className: 'btn', textContent: 'やめる' }); no.onclick = show; yes.onclick = async () => { if (mine) { W.stop = true; await W.busy; } const f = mine ? null : await holdWork(m.id); if (!mine && !f) return again(); await W.shelf.remove(m.id); f?.(); if (mine) await blankWork(); again(); }; a.replaceChildren(el('p', { textContent: `「${m.name}」を消しますか？ 元には戻せません。` + roadsWith(m.id).map(r => `大きな作品「${r.name}」からも外れます。`).join('') }), el('div', { className: 'row' }, yes, no)); no.focus(); })));
     }; show(); box.append(a);
   }
@@ -11545,7 +11556,7 @@ function roadNext(R) { // 次に行くかもしれない作品。早いものか
   const L = S.way.on === false ? [] : S.way.list.map(w => roadTo(w, R)); if (R.idle && !L.includes(R.ids[0])) L.push(R.ids[0]); L.push(roadStep(1, R), roadStep(-1, R)); return [...new Set(L)].filter(id => id && id !== R.now.id);
 }
 function roadPlan(R) { // 着いて少したってから、行き先を用意しはじめる（溶ける動きをじゃましない）。残りは、余裕があるうちだけ
-  clearTimeout(R.plan); R.plan = setTimeout(async () => { const from = R.now; for (const id of roadNext(R)) { await roadNeed(id); if (S.road !== R || R.now !== from) return; } for (const id of R.ids) { if ([...R.box.values()].reduce((a, b) => a + b.size, 0) > ROAD_KEEP * .6) break; if (!R.bad.has(id)) await roadNeed(id); if (S.road !== R || R.now !== from) return; } R.full = true; }, R.box.size || R.now !== R.home ? FADE_MS + 200 : 300);
+  clearTimeout(R.plan); R.plan = setTimeout(async () => { const from = R.now; for (const id of roadNext(R)) { await roadNeed(id); if (S.road !== R || R.now !== from) return; } for (const id of R.ids) { if ([...R.box.values()].reduce((a, b) => a + b.size, 0) > ROAD_KEEP * .6) break; if (!R.bad.has(id)) await roadNeed(id); if (S.road !== R || R.now !== from) return; } R.full = true; }, R.box.size || R.now !== R.home ? FADE_MS + 200 : LIGHT.road);
 }
 
 /* ---------- 行き先 ---------- */
@@ -11602,6 +11613,18 @@ const roadHand = n => { const R = S.road; if (R && !R.opening) roadGo(n ? roadSt
 { const b = (id, txt, key, n) => el('button', { className: 'btn', id, onclick: () => roadHand(n) }, txt, el('kbd', { textContent: key })); $('#ctl').prepend(el('span', { id: 'roadnow' }), b('roadprev', '前の作品', '←', -1), b('roadnext', '次の作品', '→', 1)); $('.stagebox').append(el('p', { id: 'roadwait', textContent: '準備しています…' })); }
 function roadLabel() { const R = S.road, i = R.ids.indexOf(R.now.id); $('#roadnow').textContent = `${i < 0 ? '' : i + 1 + '／' + R.ids.length + ' '}${R.now.name}`; }
 document.addEventListener('keydown', e => { if (!S.road || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const n = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1, Home: 0 }[e.key]; if (n !== undefined) { e.preventDefault(); roadHand(n); } }); // PageDown・PageUp：発表用のリモコン
+
+/* ===== fine.js ===== */
+// 描く細かさ：ふだんは1920×1080くらいまで（LIGHT.cap）。「きれいさ優先」にすると、画面の細かさいっぱい（表示の2倍まで）に描く
+//   このパソコンの設定として、ブラウザに覚える。作品には入れない：動かせる細かさはパソコンしだいで、作品をほかのパソコンに移したときや、作品から作品へ移るときに、急に重くならないように
+//   ボタンは見せる画面にだけ置く（マウスを動かすと出る）。本番の画面で、見くらべながら決められるように
+const FINE_KEEP = 'kankaku-henkan-home/fine'; try { LIGHT.fine = localStorage.getItem(FINE_KEEP) === '1'; } catch (e) { }
+function fineShow() { // ふだんの上限より細かく描けない画面では、変わらないので出さない
+  const b = $('#fine'), r = $('#stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2); b.hidden = r.width * r.height * k * k <= LIGHT.cap * 1.02; b.setAttribute('aria-pressed', LIGHT.fine); b.title = LIGHT.fine ? '画面の細かさいっぱいに描いています' : '1920×1080くらいまでの細かさで、なめらかに動かしています'; b.replaceChildren(`きれいさ優先：${LIGHT.fine ? 'オン' : 'オフ'}`, el('kbd', { textContent: 'Q' }));
+}
+function fineSet(on) { LIGHT.fine = on; try { localStorage.setItem(FINE_KEEP, on ? '1' : '0'); } catch (e) { } fineShow(); say(on ? 'きれいさを優先して、細かく描きます。動きが重いときは、オフに戻してください' : 'なめらかさを優先して、1920×1080くらいまでの細かさで描きます'); }
+$('#fine').onclick = () => fineSet(!LIGHT.fine);
+document.addEventListener('keydown', e => { if (e.code !== 'KeyQ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('show') || $('#fine').hidden) return; fineSet(!LIGHT.fine); });
 
 /* ===== line.js ===== */
 /* ---------- 作品を開く、作る、読み込む、きっかけを写す を、1つずつ順にする ---------- */
@@ -11766,7 +11789,7 @@ async function homeClose() {
   if (HOME.on || HOME.busy) return; HOME.busy = true; $('#close').disabled = true;
   try {
     if (lineBusy) await lineTail; S.open.stop(); for (let i = 0; i < 3; i++) { if (!await leaveWork()) return confirmLoss(); if (W.fail || JSON.stringify(outline().doc) === W.cur?.sig) break; } // 保存している間に変わった分も、残してから閉じる。保存できないときは閉じない
-    const kept = W.cur?.rev && !W.fail ? W.cur.name : ''; HOME.use = { cam: S.cam || $('#camsw').disabled, mic: S.mic || $('#micsw').disabled }; homeOff(); homeClear(); HOME.on = true; document.body.classList.add('home'); $('#home').scrollTop = 0; try { sessionStorage.removeItem(HOME_OPEN); } catch (e) { } await worksDialog(); $('#homebig button')?.focus({ preventScroll: true }); if (kept) say(`「${kept}」を保存して閉じました`);
+    const kept = W.cur?.rev && !W.fail ? W.cur.name : ''; HOME.use = { cam: S.cam || $('#camsw').disabled, mic: S.mic || $('#micsw').disabled }; homeOff(); homeClear(); HOME.on = true; document.body.classList.add('home'); $('#home').scrollTop = 0; homeMark.s = ''; try { sessionStorage.removeItem(HOME_OPEN); } catch (e) { } await worksDialog(); $('#homebig button')?.focus({ preventScroll: true }); if (kept) say(`「${kept}」を保存して閉じました`);
   } finally { HOME.busy = false; $('#close').disabled = false; }
 }
 function homeOff() { if (S.cam) camOff(); if (S.mic) micOff(); for (const s of Object.values(HOME.got || {})) for (const t of s.getTracks()) t.stop(); HOME.got = null; playClip.src?.stop(); try { playRaw.src?.stop(); } catch (e) { } } // カメラ、マイク、試しに鳴らしていた音
