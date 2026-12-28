@@ -282,7 +282,7 @@ dialog.shelfdlg{width:min(1240px,96vw)}.shtabs{display:flex;flex-wrap:wrap;align
 .cnbox{position:absolute;width:min(390px,92%);padding:14px 20px;border-radius:22px;background:#fff;color:var(--ink);display:grid;gap:8px;box-shadow:0 8px 40px rgba(0,0,0,.5);transition:opacity .15s}.grab .cnbox{opacity:.12;pointer-events:none}.cnbox h2{font-size:20px;font-weight:900;margin:0;cursor:move;touch-action:none;user-select:none}.cnbox p{font-size:15px;line-height:1.5}.cnbox .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cnbox .btn{padding:0 8px}.cnbox label{display:grid;font-size:15px;font-weight:700}.cnbox input{flex:1;min-width:0;accent-color:var(--ink);min-height:32px}.cnbox .cnnote{font-size:13px}
 
 /* 幅のせまいパソコンで、「スクリプト」と作ったものの名前が切れないようにする */
-@media(min-width:1081px) and (max-width:1320px){.w-code{font-size:12.500px}.w-own span{font-size:13px;padding:0 1px}}
+@media(min-width:1081px) and (max-width:1320px){.w-code{font-size:11.500px;letter-spacing:-.04em}.w-own span{font-size:13px;padding:0 1px}}
 </style></head><body>
 <header><h1>CrossCue <small>自分のエフェクト 試作1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
