@@ -14797,7 +14797,7 @@ ICON.dgmove = 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3
 /* ---------- 毎コマ：出ていない絵を薄く見せ、枠を合わせる ---------- */
 const DG_AS = { poyon: 'poyon', own: 'poyon', torori: 'still', suu: 'still', none: 'none', code: 'code' };
 function dgLayers(L, dt) { // 舞台に描く直前に呼ばれる
-  DG.seen.clear(); DG.order = []; for (const l of L) if (l.own) { if (!DG.seen.has(l.own)) DG.order.push(l.own); DG.seen.set(l.own, l); } if (DG.sel && (DG.work !== W.cur || DG.sel !== S.bg && !S.cards.includes(DG.sel) || !dgHas(DG.sel))) dgPick(null);
+  DG.seen.clear(); DG.order = []; for (const l of L) if (l.own && !DG.seen.has(l.own)) { DG.order.push(l.own); DG.seen.set(l.own, l); } if (DG.sel && (DG.work !== W.cur || DG.sel !== S.bg && !S.cards.includes(DG.sel) || !dgHas(DG.sel))) dgPick(null);
   const o = DG.sel, ok = o && dgReady(); if (!ok) { DG.ghost = 0; dgPaint(); return; } const l = DG.seen.get(o), a = l ? l.alpha * (l.max ?? 1) * Math.min(1, l.rise ?? 1) : 0, to = clamp(1 - a / DG_GHOST) * DG_GHOST; DG.ghost += (to - DG.ghost) * Math.min(1, dt / .06);
   if (DG.ghost > .02) { const m = env.picture(dgMat(o)?.id); if (m) { const g = o === S.bg ? { mat: m, move: 'still' } : { mat: m, move: DG_AS[o.move] || 'kira' }, q = wireLayer(o, fxLook(o, Object.assign(g, { power: 0, b1: 0, b2: 0, pop: 1, rise: 1, solid: true, alpha: DG.ghost }))); if (q) { q.max = 1; L.push(q); if (!l) DG.seen.set(o, q); } } } dgPaint();
 }
