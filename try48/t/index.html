@@ -12051,14 +12051,14 @@ const shKick = (x, sr, at, vol = 1) => { let p = 0; for (let i = Math.round(at *
 // 手をたたく見本の、4つの続く音。12秒で1周し、終わりと始まりがつながる（音の高さとゆれを、12秒にちょうど収まる回数にし、風は前後を重ねる）
 //   notes：和音（鍵盤の番号）　P：倍音の強さ　pad：和音の強さ　air：風や波 [下のHz, 上のHz, 強さ, 12秒に何回うねるか]
 const SH_SCENE = {
-  umi: { notes: [50, 57, 62, 66, 69], P: [1, .4, .22, .1], pad: .5, air: [250, 2600, 1.5, 2] }, yukigeshiki: { notes: [71, 76, 78, 83, 88], P: [1, .12, .1, .05], pad: 1, air: [1500, 6000, .5, 1] },
-  yakei: { notes: [48, 55, 59, 64, 67], P: [1, .6, .42, .3, .2, .12], pad: 1, air: [120, 700, .3, 1] }, sougen: { notes: [53, 60, 65, 69, 72], P: [1, .5, .12, .08], pad: .8, air: [500, 3200, .8, 3] },
+  umi: { notes: [50, 57, 62, 66, 69], P: [1, .4, .22, .1], pad: .5, air: [250, 2200, .9, 2] }, yukigeshiki: { notes: [71, 76, 78, 83, 88], P: [1, .12, .1, .05], pad: 1, air: [1500, 5000, .22, 1] },
+  yakei: { notes: [48, 55, 59, 64, 67], P: [1, .6, .42, .3, .2, .12], pad: 1, air: [120, 600, .2, 1] }, sougen: { notes: [53, 60, 65, 69, 72], P: [1, .5, .12, .08], pad: .8, air: [400, 2400, .45, 3] },
 };
 const shScene = (ctx, o) => shWave(ctx, 12, (x, sr, n) => {
   const W = 2 * Math.PI, { sin, cos, sqrt, abs, min } = Math, B = 60, cyc = Float32Array.from({ length: 4096 }, (_, i) => o.P.reduce((a, v, k) => a + v * sin(W * (k + 1) * i / 4096), 0)), rms = y => { let s = 0, a = 0; for (let j = 0; j < n; j += 3) { a += (y[j] - a) * .11; const v = y[j] - a; s += v * v; } return sqrt(3 * s / n) + 1e-9; }; // 150Hzより下は、小さいスピーカーでは聞こえないので数えない
   const pad = new Float32Array(n), air = new Float32Array(n); o.notes.forEach((q, i) => { for (const d of [-.06, .06]) { const f = Math.round(shHz(q + d) * 12) / n * 4096; let p = 0; for (let j = 0; j < n; j += B) { const g = (.75 + .25 * sin(W * (1 + i % 3) * j / n + i * 1.7)) / (1 + i * .15); for (let e = j; e < j + B; e++) { pad[e] += cyc[p & 4095] * g; p += f; if (p > 4096) p -= 4096; } } } });
   const [lo, hi, vol, w] = o.air, F = Math.round(1.5 * sr), y = new Float32Array(n + F); shNoise(y, sr, 0, 14, lo, hi, 1, () => 1); for (let j = 0, g = 0; j < n; j++) { if (!(j % B)) g = .2 + .8 * (.5 - .5 * cos(W * (w * j / n + .2))) ** 1.5; air[j] = (j < F ? y[j] * sqrt(j / F) + y[n + j] * sqrt(1 - j / F) : y[j]) * g; }
-  const a = o.pad / rms(pad), b = vol * .5 / rms(air); let k = 0, m = 0; for (let j = 0; j < n; j++) { x[j] = pad[j] * a + air[j] * b; m = Math.max(m, abs(x[j])); } k = min(.2 / rms(x), .9 / m); for (let j = 0; j < n; j++) x[j] *= k;
+  const a = o.pad / rms(pad), b = vol * .5 / rms(air); let k = 0, m = 0; for (let j = 0; j < n; j++) { x[j] = pad[j] * a + air[j] * b; m = Math.max(m, abs(x[j])); } k = min(.17 / rms(x), .9 / m); const ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q); for (let j = 0, g = 1; j < n; j++) { if (!(j % B)) { const t = j / sr; g = 1 - .45 * ease((t - 1.5) / 2) * ease((12 - t) / .8); } x[j] *= k * g; } // 出だしのあとは控えめにして、次の手をたたく音を聞き取りやすくする
 });
 const SH_TUNE = {
   scene: (c, k) => shScene(c, SH_SCENE[k]), // 手をたたく見本の、続く音
