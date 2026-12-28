@@ -7299,7 +7299,7 @@ const force = v => clamp((v - .05) / .47) ** .8, follow = (a, s) => a + (s - a) 
 /* ===== store.js ===== */
 // 作品の置き場（ブラウザの中の IndexedDB）。作品1つは「組み立て（軽い）」と「部品（素材・見本。重い）」に分けて置き、変わった部品だけを書く。
 // 1回の保存は1つのまとまり（トランザクション）なので、途中で閉じられても、前の状態か新しい状態のどちらかが必ず残る
-const DB_NAME = 'kankaku-henkan-t48b', FILE_TAG = 'kankaku-henkan', EXT_TAG = 'kankaku-henkan-ext'; // EXT_TAG：拡張機能を使った作品の印。試作版8までのアプリは、この印の作品を開かず、一覧に残したままにする
+const DB_NAME = 'kankaku-henkan-t48old', FILE_TAG = 'kankaku-henkan', EXT_TAG = 'kankaku-henkan-ext'; // EXT_TAG：拡張機能を使った作品の印。試作版8までのアプリは、この印の作品を開かず、一覧に残したままにする
 const ask = r => new Promise((ok, ng) => { r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }), done_ = tx => new Promise((ok, ng) => { tx.oncomplete = () => ok(); tx.onabort = () => ng(tx.error || Error('保存が中断されました')); tx.onerror = () => 0; });
 const partsOf = id => IDBKeyRange.bound(id + '/', id + '/\uffff');
 class Shelf {
@@ -8402,7 +8402,7 @@ function litRow(c, o, upd, test) { // カードの、光る出力の行の下に
 //   ブリッジが受け取れるのは、電球あわせて毎秒10回ほど。震えはならして、大きな変わりめだけを送る
 //   つながっていないときも、画面の電球で同じように試せる（同じ間引き、同じなめらかさ）
 //   接続の鍵、ブリッジの番号、どの電球を使うかは、このブラウザだけに覚える。作品にも、書き出すファイルにも入れない
-const HUE_KEEP = 'kankaku-henkan-t48b' + '/hue', HUE_GAP = .12, HUE_STEP = .06, HUE_BLINK = 2, HUE_WARM = '#ffd9a8'; // 送る間隔（秒）、送り直す明るさの差、1秒に明るくなり直してよい回数
+const HUE_KEEP = 'kankaku-henkan-t48old' + '/hue', HUE_GAP = .12, HUE_STEP = .06, HUE_BLINK = 2, HUE_WARM = '#ffd9a8'; // 送る間隔（秒）、送り直す明るさの差、1秒に明るくなり直してよい回数
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgbHex = a => '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 function hueXY(hex) { // 画面の色 → 電球の色（CIE xy）。明るさは別に送る
   const [r, g, b] = hexRgb(hex).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), X = .4124 * r + .3576 * g + .1805 * b, Y = .2126 * r + .7152 * g + .0722 * b, Z = .0193 * r + .1192 * g + .9505 * b, s = X + Y + Z; return s < 1e-6 ? [.3127, .329] : [+(X / s).toFixed(4), +(Y / s).toFixed(4)];
@@ -8906,7 +8906,7 @@ const DEMOS = [['なでると鳴く毛布', 'dog', () => { S.bg.pic = 'nadete'; 
 async function demoWork([name, , make, then, ext = { device: true }]) { if (!await leaveWork()) return confirmLoss(); if (Object.keys(ext).length) await extReady(); $('#dlg').open && $('#dlg').close(); await blankWork(name, () => { S.ext = { ...ext }; return make(); }); extOpened(); render(); then?.(); }
 
 /* ---------- 機器とつなぐ ---------- */
-const REMEMBER = 'kankaku-henkan-t48b' + '/serial'; let woke = false;
+const REMEMBER = 'kankaku-henkan-t48old' + '/serial'; let woke = false;
 async function wakeSerial() { // 前に許可した機器があれば、開き直したときに自動でつなぐ
   if (woke || !S.dev || SIM_ASK && SIM_HERE) return; woke = true; let o = null; try { o = JSON.parse(localStorage.getItem(REMEMBER)); } catch (e) { } if (!o) return; if (o.via) return navigator.onLine && openSim(o.via); if (!S.dev.usb.api) return; const L = S.dev.usb; L.id = o.id; L.keep = true; S.dev.use('usb'); await L.again(); if (L.state === 'off') L.set('lost'); renderSoon();
 }
@@ -9741,7 +9741,7 @@ const EAR_HELP = ['sensor("mic_low", 0, 100)', 'マイクの音の、低い音�
 //   絵：1コマずつ合図を送り、できた絵を受けとって、素材の絵（m.el）に写す。舞台から見ると「描いて動く絵」（m.live）と同じ
 //   音：①波形にして、ふつうの音の素材（m.buf）と同じに使う　②その場で合成した波を、アプリの音の出口へ流しつづける
 //   保存：絵なら止め絵（PNG）、音なら波形（WAV）のファイルの後ろにコードを付ける。スクリプトを知らない版で開くと、止め絵と録音として使え、保存し直してもコードは残る
-const hasScript = () => !!S.ext?.script, SC_MARK = 'kankaku-script/1', SC_OK = 'kankaku-henkan-t48b' + '/script-ok', SC_OK0 = 'kankaku-henkan-script/script-ok', SC_MAX = 200000, SC_BOXES = 6;
+const hasScript = () => !!S.ext?.script, SC_MARK = 'kankaku-script/1', SC_OK = 'kankaku-henkan-t48old' + '/script-ok', SC_OK0 = 'kankaku-henkan-script/script-ok', SC_MAX = 200000, SC_BOXES = 6;
 const scText = id => $('#' + id).textContent.replaceAll('<\\/script', '</' + 'script'), scLibs = {}, scLib = id => scLibs[id] ||= (async () => new Response(new Blob([b64(id)]).stream().pipeThrough(new DecompressionStream('gzip'))).text())(); // 使うときに初めて広げる
 const scMats = () => S.mats.filter(m => m.script);
 
@@ -11232,7 +11232,7 @@ DEMOS.push(['声で動くお餅（値をつなぐ）', 'mochi', () => { S.bg.pic
 //     「値をつなぐ」の to の m1〜m4 も、値を CC で送る（番号は w.cc、チャンネルは w.mch）
 //   つなぐ口（どのポートか）は作品に入れず、このブラウザに覚える。Mac が替わると名前も替わるため
 //   使わない作品には何も書かないので、前の作品の中身は変わらない
-const MIDI_KEEP = 'kankaku-henkan-t48b' + '/midi', MIDI_GATE = 150, MIDI_RATE = 30, MIDI_STAY = 300, MIDI_ROWS = 4, MIDI_KINDS = { note: 'ノート（鍵盤）', cc: 'CC（つまみ）', pc: 'プログラムチェンジ', start: '再生の始まり', stop: '再生の終わり' }, MIDI_HOLD = [0, .5, 1, 2, 3, 5, 10, 30]; // GATE：ノートを送ってから離すまでの、最低の長さ（ミリ秒）　RATE：同じ値を送る間隔（ミリ秒）
+const MIDI_KEEP = 'kankaku-henkan-t48old' + '/midi', MIDI_GATE = 150, MIDI_RATE = 30, MIDI_STAY = 300, MIDI_ROWS = 4, MIDI_KINDS = { note: 'ノート（鍵盤）', cc: 'CC（つまみ）', pc: 'プログラムチェンジ', start: '再生の始まり', stop: '再生の終わり' }, MIDI_HOLD = [0, .5, 1, 2, 3, 5, 10, 30]; // GATE：ノートを送ってから離すまでの、最低の長さ（ミリ秒）　RATE：同じ値を送る間隔（ミリ秒）
 const MI = S.midi = { state: 'off', acc: null, vals: new Map(), down: new Map(), held: new Map(), stuck: new Set(), on: new Map(), cc: new Map(), sent: [], log: [], learn: null, view: null, last: {} }; // state：off / ask 許可を待っている / on / no このブラウザでは使えない / denied 許可されていない
 MI.set = (() => { try { return JSON.parse(localStorage.getItem(MIDI_KEEP)) || {}; } catch (e) { return {}; } })(); // { in:ポートの名前（なければすべて）, out:ポートの名前（なければ IAC を自動で。''は送らない） }
 const hasMidi = () => !!S.ext.midi, isMidi = t => t?.kind === 'midi', midiBrief = t => isMidi(t) && (t.t === 'pc' || t.t === 'start' || t.t === 'stop'), midiInt = (v, a, b, d) => Number.isFinite(+v) && v !== '' && v !== null ? Math.round(clamp(+v, a, b)) : d;
@@ -11874,7 +11874,7 @@ document.addEventListener('keydown', e => { if (!S.road || e.repeat || e.metaKey
 // 描く細かさ：ふだんは1920×1080くらいまで（LIGHT.cap）。「きれいさ優先」にすると、画面の細かさいっぱい（表示の2倍まで）に描く
 //   このパソコンの設定として、ブラウザに覚える。作品には入れない：動かせる細かさはパソコンしだいで、作品をほかのパソコンに移したときや、作品から作品へ移るときに、急に重くならないように
 //   ボタンは見せる画面にだけ置く（マウスを動かすと出る）。本番の画面で、見くらべながら決められるように
-const FINE_KEEP = 'kankaku-henkan-t48b' + '/fine'; try { LIGHT.fine = localStorage.getItem(FINE_KEEP) === '1'; } catch (e) { }
+const FINE_KEEP = 'kankaku-henkan-t48old' + '/fine'; try { LIGHT.fine = localStorage.getItem(FINE_KEEP) === '1'; } catch (e) { }
 function fineShow() { // ふだんの上限より細かく描けない画面では、変わらないので出さない
   const b = $('#fine'), r = $('#stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2); b.hidden = r.width * r.height * k * k <= LIGHT.cap * 1.02; b.setAttribute('aria-pressed', LIGHT.fine); b.title = LIGHT.fine ? '画面の細かさいっぱいに描いています' : '1920×1080くらいまでの細かさで、なめらかに動かしています'; b.replaceChildren(`きれいさ優先：${LIGHT.fine ? 'オン' : 'オフ'}`, el('kbd', { textContent: 'Q' }));
 }
@@ -12572,12 +12572,12 @@ if(n==='clap'||n==='level'||n==='why'||n==='mix'){await shelfOpen('clap');await 
 const lev=()=>{const b=new Float32Array(M.an.fftSize);M.an.getFloatTimeDomainData(b);let s=0;for(const v of b)s+=v*v;return 10*Math.log10(s/b.length+1e-12)};
 if(n==='level'){for(let i=0;i<4;i++){S.ctx.resume();p.fire(.6);const L=[];for(let k=0;k<12;k++){await slp(500);L.push(lev().toFixed(0))}out((i+1)+' '+mat(p.sndId)?.name+' 0.5秒ごと '+L.join(' ')+' 絵 '+p.vis.toFixed(2))}out('おわり');return}
 const t={id:uid(),kind:'snd',name:'手拍子',clips:[]};const oe=S.listen.onEvent;S.listen.onEvent=e=>{if(e.type==='clip'&&!e.tonal)t.clips.push(e.clip);oe(e)};S.teaching={quiet:true,hush:true};await slp(500);for(let i=0;i<4;i++){M.clap(.45+.05*i);await slp(1300)}S.listen.onEvent=oe;out('見本 '+t.clips.length);S.trigs.push(t);c.trig=t.id;await S.listen.build(t.id,t.clips);S.teaching.hush=false;await S.listen.learnNone(4);S.none.snd=true;S.noneWith.snd=bgHum();S.teaching=null;render();await slp(500);
-if(n==='why'){const q=new URLSearchParams(location.search);if(q.get('mv')){c.move=q.get('mv')}if(q.get('v')){c.sndMax=+q.get('v')}const e=+(q.get('e')||.15);M.setEcho(e);const l=S.listen;if(n==='mix'){const l=S.listen;let go=0,str=[];const f0=p.fire.bind(p);p.fire=s=>{go++;str.push(s);f0(s)};const only=new URLSearchParams(location.search).get('only');
+if(n==='mix'){const l=S.listen;let go=0,str=[];const f0=p.fire.bind(p);p.fire=s=>{go++;str.push(s);f0(s)};const only=new URLSearchParams(location.search).get('only');
 const tap=S.ctx.createAnalyser();tap.fftSize=16384;p.bus.connect(tap);const lv=a=>{const b=new Float32Array(16384);a.getFloatTimeDomainData(b);let s=0;for(const v of b)s+=v*v;return 10*Math.log10(s/16384+1e-12)};
-for(const bg of[0,1]){if(only&&+only!==bg)continue;if(bg){S.bg.snd='cc-b-lofi';await mtNeed({a:'cc-b-lofi'});render();await slp(1500);M.setEcho(.3);S.teaching={quiet:true,hush:false};await tuneEcho(S.teaching);await S.listen.learnNone(4);S.noneWith.snd=bgHum();S.teaching=null;render();out('ローファイを流して、何もない状態を覚え直した')}
+const Y=new URLSearchParams(location.search),q=k=>Y.get(k);if(q('v'))c.sndMax=+q('v');if(q('mv'))c.move=q('mv');if(q('set')){const L=q('set').split(',');c.set.forEach((o,i)=>o.snd=L[i%L.length]);await mtNeed({L});await slp(1500);c.move=q('mv')||'suu'}out('音量 '+c.sndMax+' '+c.set.map(o=>mat(o.snd)?.name).join('、'));for(const bg of[0,1]){if(only&&+only!==bg)continue;if(bg||q('tune')){if(bg){S.bg.snd='cc-b-lofi';await mtNeed({a:'cc-b-lofi'});render();await slp(1500)}M.setEcho(.3);S.teaching={quiet:true,hush:false};await tuneEcho(S.teaching);await S.listen.learnNone(4);S.noneWith.snd=bgHum();S.teaching=null;render();out((bg?'ローファイを流して':'静かな部屋で')+'、何もない状態を覚え直した')}
 for(const e of[.15,.5]){M.setEcho(e);p.stop();await slp(2500);go=0;str=[];let hit=0;const R=[],A=[],Z=[],Q=[];for(let i=0;i<8;i++){const b=go;l.lastRank=null;M.clap(.5);let a=-99,z=-99;const T=i<6?2600:1400;for(let k=0;k<T/200;k++){await slp(200);a=Math.max(a,lv(tap));z=Math.max(z,lv(M.an))}const k=go-b;R.push(k);if(k===1)hit++;A.push(a.toFixed(0));Z.push(z.toFixed(0));if(k!==1){const g=l.lastRank?.[0];Q.push(g?g.id.slice(0,4)+g.sim.toFixed(2)+'d'+g.d.toFixed(1):'音に気づかない')}}
 go=0;await slp(8000);out((bg?'BGMあり':'BGMなし')+' 回り込み'+e+'：1回ずつ '+hit+'／8 ['+R.join('')+'] 誤反応'+go+' 強さ '+str.map(x=>x.toFixed(2)).join(' ')+' カードの音 '+A.join(' ')+'dB 全体 '+Z.join(' ')+(Q.length?' 外れ '+Q.join('、'):''))}}out('エラー '+M.err.length+' '+M.err.slice(0,3).join('|'));out('おわり');return}
-let go=0;const f0=p.fire.bind(p);p.fire=s=>{go++;f0(s)};let hit=0;for(let i=0;i<9;i++){const b=go,E0=l.ev,s0={ev:E0?E0.at:0,q:l.quiet,r:l.rs.at(-1),out:l.outLevel()};l.lastRank=null;const n0=l.n;M.clap(.5);let pk=0,ev=0;for(let k=0;k<40;k++){await slp(25);const j=Math.round((l.n-n0)/160);for(const v of l.rs.slice(-Math.max(1,Math.min(400,j))))pk=Math.max(pk,v);if(l.ev&&l.ev!==E0)ev=1}await slp(i<6?2000:600);if(go-b===1)hit++;const g=l.lastRank;out((i+1)+' 進んだ'+(go-b)+' 前:鳴り中'+s0.ev+' 静'+s0.q+' 残り'+s0.r.toFixed(4)+' 出力'+s0.out.toFixed(3)+' 結'+l.coup.toFixed(2)+'／手の最大'+pk.toFixed(3)+' 新しい鳴り'+ev+' 判定 '+(g?g.slice(0,2).map(x=>x.id.slice(0,4)+' '+x.sim.toFixed(2)+' d'+x.d.toFixed(1)).join(' , '):'なし'))}out('1回ずつ '+hit+'／9 エラー '+M.err.length);out('おわり');return}
+if(n==='why'){const q=new URLSearchParams(location.search);if(q.get('mv')){c.move=q.get('mv')}if(q.get('v')){c.sndMax=+q.get('v')}const e=+(q.get('e')||.15);M.setEcho(e);const l=S.listen;let go=0;const f0=p.fire.bind(p);p.fire=s=>{go++;f0(s)};let hit=0;for(let i=0;i<9;i++){const b=go,E0=l.ev,s0={ev:E0?E0.at:0,q:l.quiet,r:l.rs.at(-1),out:l.outLevel()};l.lastRank=null;const n0=l.n;M.clap(.5);let pk=0,ev=0;for(let k=0;k<40;k++){await slp(25);const j=Math.round((l.n-n0)/160);for(const v of l.rs.slice(-Math.max(1,Math.min(400,j))))pk=Math.max(pk,v);if(l.ev&&l.ev!==E0)ev=1}await slp(i<6?2000:600);if(go-b===1)hit++;const g=l.lastRank;out((i+1)+' 進んだ'+(go-b)+' 前:鳴り中'+s0.ev+' 静'+s0.q+' 残り'+s0.r.toFixed(4)+' 出力'+s0.out.toFixed(3)+' 結'+l.coup.toFixed(2)+'／手の最大'+pk.toFixed(3)+' 新しい鳴り'+ev+' 判定 '+(g?g.slice(0,2).map(x=>x.id.slice(0,4)+' '+x.sim.toFixed(2)+' d'+x.d.toFixed(1)).join(' , '):'なし'))}out('1回ずつ '+hit+'／9 エラー '+M.err.length);out('おわり');return}
 let go=0;const f0=p.fire.bind(p);p.fire=s=>{go++;f0(s)};for(const e of[0,.15,.5,1]){M.setEcho(e);p.stop();await slp(2500);go=0;let hit=0;const R=[];for(let i=0;i<8;i++){const b=go;M.clap(.5);await slp(i<5?3000:1300);const k=go-b;R.push(k);if(k===1)hit++}go=0;await slp(9000);out('回り込み'+e+'： 8回たたいて、1回ずつ進んだのは '+hit+'回 ['+R.join('')+']、そのあと静かな9秒の誤反応 '+go+'、音の大きさ '+lev().toFixed(0)+'dB')}}
 if(n==='fuwa'){await until(()=>S.ctx,100);if(HOME.on)await shelfOpen('clap');await until(()=>!HOME.on&&!HOME.busy,60000);const room=S.room,one=async(b,mv)=>{const c=new OfflineAudioContext(2,48000*7,48000),g=c.createGain();g.connect(c.destination);const v=playMove(c,g,makeRoom(c),b,mv,.05,{power:.5,speed:.5,hit:.75});v.off(6.05);const o=await c.startRendering(),x=o.getChannelData(0),y=o.getChannelData(1);let best=-99;for(let i=0;i+19200<x.length;i+=4800){let s=0;for(let k=i;k<i+19200;k++)s+=x[k]**2+y[k]**2;best=Math.max(best,10*Math.log10(s/38400+1e-12))}return best};
 for(const m of S.mats.filter(m=>m.pack&&m.kind==='snd'&&m.cat!=='bgm')){await mtOpen(m);const b=m.buf,a=await one(b,'fuwa'),z=await one(b,'none');let t=m.id.slice(3)+' ふわ'+a.toFixed(0)+' なし'+z.toFixed(0)+' hz'+Math.round(pitchiness(b));if(0){const was=b.long;for(const f of[250,350,500,700,1000]){b.long=f;t+=' ['+f+':'+(await one(b,'fuwa')).toFixed(1)+']'}b.long=was}out(t)}}
