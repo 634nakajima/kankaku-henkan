@@ -860,7 +860,7 @@ addEventListener('scroll',()=>{pos[location.hash]=scrollY},{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){moved=true;if(a.getAttribute('href')===(location.hash||'#home')){e.preventDefault();go()}}});
 addEventListener('hashchange',go);
 /* ページの中をさがす機能（Ctrl+F）で、ほかの画面の言葉が見つかったとき、その画面に替える */
-scr.forEach(s=>s.addEventListener('beforematch',()=>{history.pushState(null,'','#'+s.dataset.k);show(s.dataset.k)}));
+scr.forEach(s=>s.addEventListener('beforematch',()=>{if(find(decodeURIComponent(location.hash.slice(1)))[0]===s.dataset.k)return;/* リンクで開いたときも呼ばれる */history.pushState(null,'','#'+s.dataset.k);show(s.dataset.k)}));
 const say=(b,t)=>{const w=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=w,1600)};
 const text=s=>document.getElementById(s).textContent;
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='print')return print();if(!b.dataset.copy)return;
