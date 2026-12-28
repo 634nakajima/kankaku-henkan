@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>スクリプトの書き方（CrossCue）</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;background:#e8f3f4;color:#1d1a26;font:500 16px/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}header{padding:32px max(20px,calc(50vw - 440px)) 8px}h1{font-size:34px;font-weight:900;margin:8px 0 4px}main{max-width:920px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}section{background:#fff;border:2.5px solid #1d1a26;border-radius:20px;padding:18px 24px;overflow:hidden}.y{background:#ffd94a}.p{background:#ffe3e8}h2{font-size:23px;font-weight:900;margin:0 0 8px}h3,h4{font-size:18px;margin:18px 0 0}h4{font-size:17px}p{margin:8px 0}a{color:inherit;text-underline-offset:3px}svg{width:100%;height:auto;display:block;margin:6px 0;font-family:inherit}ul,ol{padding-left:1.4em;margin:8px 0}li{margin:5px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-top:1.5px solid rgba(29,26,38,.25)}th{border:0;font-weight:700}td:first-child{font-weight:700;min-width:8.5em}td:empty,th:empty{padding:0}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:rgba(29,26,38,.07);border-radius:5px;padding:1px 5px}.code{position:relative}pre{background:#1d1a26;color:#f4f1fa;border-radius:14px;padding:16px;overflow:auto;max-height:340px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}.code button{position:absolute;right:14px;top:12px;font:inherit;font-weight:700;font-size:14px;border:0;border-radius:18px;padding:6px 16px;background:#ffd94a;color:#1d1a26;cursor:pointer}@media(max-width:640px){table,tbody,tr,td{display:block}th{display:none}td{border:0;padding:2px 0}tr{border-top:1.5px solid rgba(29,26,38,.25);padding:8px 0;display:block}}.parts{display:flex;flex-wrap:wrap;gap:10px 6px;margin:14px 0}.parts>span{display:grid;gap:4px;justify-items:center;text-align:center;font-size:14px;line-height:1.4}.parts b{font:700 17px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#1d1a26;color:#f4f1fa;border-radius:10px;padding:8px 12px;white-space:pre}.parts .k b{background:#ffd94a;color:#1d1a26}
+.demo{border:2.5px solid #1d1a26;border-radius:16px;overflow:hidden;margin:14px 0}.demo pre{border-radius:0;margin:0;font-size:15px}.demo .k{color:#ffd94a}.demo .n{color:#ffb38a;font-weight:700}.demo .row{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#ffd94a;font-weight:700}.demo input{flex:1;min-width:0;height:36px;accent-color:#1d1a26;margin:0}.demo output{min-width:2.4em;text-align:right;font-variant-numeric:tabular-nums}.demo svg{margin:0;background:#fff}
+pre .c{color:#a49dbd}pre .k{color:#ffd94a}.code pre{max-height:none;font-size:14px}.kind{display:inline-block;font-size:14px;font-weight:700;border:2px solid #1d1a26;border-radius:14px;padding:0 12px;margin-right:8px;background:#fff}
+.say td:first-child{min-width:15em}table code{white-space:nowrap}.toc{columns:2;padding-left:1.2em}.toc li{margin:0 0 6px;break-inside:avoid}@media(max-width:640px){.toc{columns:1}.parts b{font-size:14px;padding:6px 8px}table code{white-space:normal}}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #d6336c;outline-offset:2px}pre i{font-style:normal}</style></head><body>
+<header><a href="./">← アプリへ</a><h1>スクリプトの書き方</h1><p>CrossCueの拡張機能「スクリプト」で、短いプログラムを絵や音の素材にするための説明です。絵は p5.js、音は Tone.js という道具の書き方を使います。</p></header>
+<main>
+<section class="y"><h2>まずは見本から</h2><ol><li>画面の上の「拡張機能」で、「スクリプト」を足す。はじめの1回だけです。</li><li>カードの素材を押し、「つまみで作る」を選ぶ。</li><li>「動き」「ばねで追う玉」のように、棚と札で見本を選ぶ。</li><li>つまみを動かし、「反応させる」を押して変わり方を見る。</li><li>「コードを見る」を押すと、コードが出る。数字や命令を、少しずつ書きかえる。書くのを止めると、自動で動き直す。「★」の行には、書きかえると何が変わるかが書いてある。はじめからコードを書くときは、「スクリプトを書く」を選ぶ。</li><li>「これでよし」を押すと、カードに入る。</li></ol>
+<ul class="toc"><li><a href="#ai">AIに書いてもらう</a></li><li><a href="#tsumami">つまみを作る</a></li><li><a href="#tsunagu">つまみに値をつなぐ</a></li><li><a href="#power">反応の強さ power</a></li><li><a href="#pic">絵を書く</a></li><li><a href="#snd">音を書く</a></li><li><a href="#fx">素材を加工する</a></li><li><a href="#names">使える名前</a></li><li><a href="#mono">物の位置を使う</a></li><li><a href="#sensor">センサの値を使う</a></li><li><a href="#p5">p5.jsの2系と1系</a></li><li><a href="#limits">使えない命令</a></li><li><a href="#errors">エラーが出たとき</a></li></ul></section>
+
+<section id="ai"><h2>AIに書いてもらう</h2><p>ChatGPT、Claude、Geminiなど、ふだん使っているAIに書いてもらえます。CrossCueの決まりをまとめた依頼文を、ボタンでコピーできます。アプリからAIへは、何も送りません。</p><ol><li>スクリプトを書く画面で、「AIへの依頼文をコピー」を押す。音のときは、先に「鳴らし方」と「作る長さ」を選んでおく。</li><li>AIの画面に貼り付け、最後の「作りたいもの：」の続きに、「音が鳴ったら花火が上がる」のように書いて送る。</li><li>返ってきたコードをコピーし、コードの欄を全部選んで貼り付ける。</li></ol>
+<p>動かないときや、変えたい所があるときは、「直しの依頼文をコピー」を押します。いまのコードとエラーが入った文になるので、最後の「困っていること：」の続きを書いて、AIに送ってください。</p></section>
+<section id="tsumami"><h2>つまみを作る</h2><p>数字を決めている行の後ろに <code>// つまみ 最小〜最大 名前</code> と書くと、つまみが出ます。</p>
+<div class="parts" aria-label="つまみの行の部品"><span><b>let</b>始まりの言葉</span><span><b>ookisa</b>コードで使う名前</span><span><b>= 60;</b>はじめの数字</span><span class="k"><b>// つまみ</b>合図</span><span class="k"><b>10〜100</b>最小〜最大</span><span class="k"><b>大きさ</b>画面に出る名前</span></div>
+<p>下のつまみを動かしてみてください。コードの数字も、いっしょに変わります。</p>
+<div class="demo"><pre>let ookisa = <span class="n" id="dn">60</span>; <span class="k">// つまみ 10〜100 大きさ</span></pre><div class="row"><label for="dr">大きさ</label><input type="range" id="dr" min="10" max="100" step="1" value="60"><output id="do" for="dr">60</output></div><svg viewBox="0 0 600 130" aria-hidden="true"><circle id="dc" cx="300" cy="65" r="36" fill="#ff9fb0" stroke="#1d1a26" stroke-width="3"/></svg></div>
+<h3>決まり</h3><ul><li><b>1行に1つ。</b><code>let</code> か <code>const</code> で始め、名前、<code>=</code>、数字の順に書きます。</li><li><b>数字は、そのままの形で。</b><code>60</code>、<code>0.5</code>、<code>-20</code> はつまみになります。<code>30 * 2</code> や <code>.5</code> はなりません。</li><li><b>書く場所は、いちばん外側。</b><code>function</code> の { } の中に書くと、つまみを動かしても、動いている絵や音にすぐには届きません。</li><li><b>画面に出る名前は、省けます。</b>省くと、コードで使う名前（上の例なら ookisa）が出ます。</li><li><b>細かさは、数字の書き方で決まります。</b>3つの数字がどれも整数なら1ずつ動きます。どれかに小数点があれば、最小から最大までを100に分けて動きます。</li><li><b>最小を先に書きます。</b><code>100〜10</code> のように逆だと、つまみは出ません。「〜」は「-」でもかまいません。</li></ul>
+<p>決めた数字はコードに残り、作品といっしょに保存されます。<code>setup()</code> の中だけで使う数字は、「はじめから動かす」を押すと効きます。</p></section>
+<section class="y" id="tsunagu"><h2>つまみに値をつなぐ</h2><p>声の大きさ、映っている動き、スマホの傾きなどで、つまみを動かしつづけられます。コードは書き換わりません。つなぎを外すと、コードの数字に戻ります。</p><ol><li>つまみの横の「値をつなぐ」を押す。カードに戻り、つなぎの欄が開く。</li><li>左の欄で、つなぐ値を選ぶ。はじめは、絵ならマイクの音の大きさ、音なら動いた場所の横になっている。</li><li>「動かして範囲を決める」を押し、いちばん小さい所からいちばん大きい所まで動かす。</li></ol><p>カードの「＋ 値をつなぐ」からも、右の欄の「つまみ：大きさ」のような項目を選べます。エフェクトのスクリプトと、「背景」に置いたスクリプトのつまみにもつなげます。</p><ul><li><b>つなげないつまみ：</b><code>setup()</code> の中や、音の部品を作る行だけで使う数字は、「つなげません」と出ます。<code>draw()</code> や <code>update()</code> の中で使うと、つなげます。</li><li><b>整数のつまみ：</b>3つの数字がどれも整数なら、届く値も整数になります。</li><li><b>「波形にして鳴らす」音：</b>反応したときの値で鳴ります。鳴っている途中では変わりません。</li><li><b>同じ素材を何枚ものカードで使うとき：</b>あとで反応したカードの値になります。</li></ul></section>
+
+<section id="power"><h2>反応の強さ power</h2><p><code>power</code> には、いまの反応の強さが、0から1の数で入っています。反応していないときは0です。</p><svg viewBox="0 0 860 270" role="img" aria-label="強い、中くらい、弱い反応が1回ずつあったときの power。反応していないときは0。合わせるがオンなら強さで高さが変わり、オフならいつも0.75"><g fill="#ffe3e8"><rect x="120" y="30" width="150" height="180"/><rect x="370" y="30" width="150" height="180"/><rect x="620" y="30" width="150" height="180"/></g><g stroke="#1d1a26" stroke-opacity=".25" stroke-width="1.5"><path d="M70 30H820M70 75H820"/></g><path d="M70 210H820" stroke="#1d1a26" stroke-width="2"/><g font-size="15" font-weight="700" fill="#1d1a26" text-anchor="end"><text x="60" y="35">1</text><text x="60" y="80">0.75</text><text x="60" y="215">0</text></g><path d="M70 210H120V75H270C276 160 284 205 300 210H370V75H520C526 160 534 205 550 210H620V75H770C776 160 784 205 800 210H820" fill="none" stroke="#1c7ed6" stroke-width="3" stroke-dasharray="7 6"/><path d="M70 210H120V32H270C276 150 284 205 300 210H370V98H520C526 170 534 206 550 210H620V148H770C776 185 784 207 800 210H820" fill="none" stroke="#d6336c" stroke-width="4.5" stroke-linejoin="round"/><g font-size="15" font-weight="700" fill="#1d1a26" text-anchor="middle"><text x="195" y="236">強い反応</text><text x="445" y="236">中くらいの反応</text><text x="695" y="236">弱い反応</text></g><g font-size="15" font-weight="700"><path d="M250 257H290" stroke="#d6336c" stroke-width="4.5"/><text x="300" y="262" fill="#1d1a26">合わせる：オン</text><path d="M470 257H510" stroke="#1c7ed6" stroke-width="3" stroke-dasharray="7 6"/><text x="520" y="262" fill="#1d1a26">合わせる：オフ</text></g></svg>
+<p>大きさは、カードの「きっかけの強さに合わせる」で変わります。覚えさせたきっかけによって、「振る強さ」「鳴らす強さ」「ふるまいの強さ」と書いてあります。</p>
+<ul><li><b>オンのとき：</b>反応している間、約0.3から1の間で変わります。弱い反応でも、0.3より下にはなりません。</li><li><b>オフのとき：</b>反応している間は、いつも約0.75です。</li><li><b>エフェクトなしのとき：</b>チェックの意味が「振るたびに、音をはじめから鳴らし直す」に変わります。<code>power</code> は、ほかのエフェクトでオフにしていなければ、強さに合わせて変わります。</li></ul>
+<p>時間のきっかけ（始まってから◯秒後、◯秒おき、ランダム）には強さがないので、<code>power</code> は、反応している間いつも約0.75です。<code>onHit()</code> は、その時間が来るたびに1回届きます。</p><h3>素材ごとの届き方</h3><table><tr><th>素材</th><th>power の届き方</th><th>向いていること</th></tr><tr><td>絵</td><td>1秒に約60回、新しい値になります。反応が終わると、すばやく0に戻ります。</td><td>動きや大きさを、反応に合わせて変えつづける</td></tr><tr><td>音：波形にして鳴らす</td><td>反応1回ぶんの音を、強さ 1、0.65、0.35 の3とおり、先に作っておきます。反応したときに、いちばん近いものが鳴ります。合わせるがオフなら、いつも0.65の音です。</td><td>たたく音、鈴、短いメロディー</td></tr><tr><td>音：その場で鳴らしつづける</td><td><code>onHit()</code> にはその瞬間の強さが、<code>update()</code> には1秒に約60回、新しい値が届きます。</td><td>鳴らしながら、音の高さや明るさを変えつづける</td></tr></table>
+<p>「背景」と「はじまり」に置いたスクリプトには、全部のカードのうち、いちばん強い反応の値が届きます。何も反応していなければ0です。</p>
+<p>書く画面では、「反応させる」の横の「強さ」で、<code>power</code> の大きさを変えて試せます。</p></section>
+
+<section id="pic"><h2>絵を書く</h2><p>いちばん短い例です。反応が強いほど、円が大きくなります。</p><div class="code"><button data-for="c1">コピー</button><pre id="c1" data-kind="pic">let ookisa = 300; <i class="k">// つまみ 50〜500 大きさ</i>
+
+function setup() {
+  createCanvas(960, 540); <i class="c">// 絵の大きさ</i>
+}
+
+function draw() {
+  clear(); <i class="c">// 背景を透明にする</i>
+  circle(width / 2, height / 2, 50 + ookisa * power);
+}</pre></div>
+<ul><li><code>setup()</code> は、はじめに1回だけ動きます。絵の大きさを決めます。</li><li><code>draw()</code> は、1秒に約60回くり返し動きます。ここで絵を描きます。</li><li><code>clear()</code> で始めると、背景が透明になり、下の絵が見えます。<code>background(0)</code> にすると、黒い背景になります。</li></ul>
+<h3>反応した瞬間だけ動かす</h3><p><code>onHit()</code> という名前で命令を作ると、反応した瞬間に1回だけ動きます。色を変える、物を1つ増やす、などに使います。</p><div class="code"><button data-for="c2">コピー</button><pre id="c2" data-kind="pic">let iro = 0;
+
+function setup() {
+  createCanvas(960, 540);
+  colorMode(HSB, 360, 100, 100);
+}
+
+function onHit() {
+  iro = random(360); <i class="c">// 反応した瞬間に、色を選び直す</i>
+}
+
+function draw() {
+  background(iro, 60, 100);
+}</pre></div>
+<h3>見つけた作例を使う</h3><p>p5.js の作例は、多くがそのまま動きます。貼り付けたら、<code>mouseX</code> のように人が動かしている数字を、<code>power * width</code> に替えると、反応で動く絵になります。新しく書くスクリプトは、p5.js の2系で動きます。1系の作例で止まったときは、<a href="#p5">p5.jsの2系と1系</a>を見てください。命令の一覧は <a href="https://p5js.org/reference/" target="_blank" rel="noopener">p5.js のページ</a>にあります。</p></section>
+
+<section id="snd"><h2>音を書く</h2><h3>波形にして鳴らす</h3><p>反応1回ぶんの音を、先に作っておく方法です。「ぽよん」などのエフェクトが、音にも掛かります。</p><div class="code"><button data-for="c3">コピー</button><pre id="c3" data-kind="snd">let takasa = 440; <i class="k">// つまみ 100〜1000 音の高さ</i>
+
+const synth = new Tone.Synth().toDestination();
+
+function onHit() {
+  synth.triggerAttackRelease(takasa, 0.3, Tone.now(), power);
+}</pre></div>
+<ul><li>音を鳴らす命令は、<code>onHit()</code> の中に書きます。</li><li><code>.toDestination()</code> を付けると、音が出口につながって聞こえます。</li><li>少しずらして鳴らすときは、<code>Tone.now() + 0.2</code> のように、秒を足します。</li><li>長い音は、「作る長さ」をのばします。8秒までです。</li><li><code>Math.random()</code>、<code>sensor()</code>、<code>mono</code> を使うと、鳴るたびに次の音を作り直します。新しい値は、次の反応から効きます。</li></ul>
+<h3>その場で鳴らしつづける</h3><p>「鳴らし方」を「その場で鳴らしつづける」にすると、反応の間じゅう、音を変えつづけられます。エフェクトは、絵にだけ掛かります。</p><div class="code"><button data-for="c4">コピー</button><pre id="c4" data-kind="snd" data-live="1">let takasa = 220; <i class="k">// つまみ 60〜800 音の高さ</i>
+
+const ryou = new Tone.Gain(0).toDestination();
+const oto = new Tone.Oscillator(takasa).connect(ryou).start();
+
+function update() {
+  oto.frequency.rampTo(takasa, 0.05);
+  ryou.gain.rampTo(power * 0.5, 0.05); <i class="c">// 反応していないときは0</i>
+}</pre></div>
+<p>書く画面で「鳴らしたままにする」を入れると、つまみを動かしながら聞けます。</p><p>コピーして使うときは、「鳴らし方」も「その場で鳴らしつづける」に替えてください。楽器や効果の一覧は <a href="https://tonejs.github.io/" target="_blank" rel="noopener">Tone.js のページ</a>にあります。</p></section>
+
+<section class="y" id="fx"><h2>素材を加工する（エフェクト）</h2><p>カードの「エフェクト」で「スクリプト」を選ぶと、いまの素材を、プログラムで加工して出せます。選ぶ画面の上の「絵」「音」で、加工するほうを切り替えます。写真、動画、音のほかに、「いまのカメラ映像」と「いまのマイクの音」も加工できます。「背景」では、「スクリプトで加工する」の欄の「絵」か「音」を押します。</p><p>選んだ見本の <code>&lt;/&gt;</code> を押すと、つまみの画面が開きます。左に、入力（もとの素材）と出力が並びます。「コードを見る」で、コードも出ます。つまみ、<code>power</code>、<code>onHit()</code>、<code>sensor()</code>、<code>mono</code> は、素材のスクリプトと同じです。加工を入れると、映像は約15ミリ秒遅れます。音は、多くの部品では遅れません。「声の高さ」は約40ミリ秒遅れます。</p>
+<h3>映像を加工する</h3><p><code>input</code> に、いまの1コマが入っています。p5.js の画像と同じに使えます。</p><div class="code"><button data-for="f1">コピー</button><pre id="f1" data-kind="fx-pic"><i class="c">// 小さく描いてから、大きく引きのばす。反応が強いほど、四角が大きい</i>
+let masu = 8;     <i class="k">// つまみ 1〜60 ふだんの四角</i>
+let arasa = 60;   <i class="k">// つまみ 0〜160 反応したときに足す大きさ</i>
+let kami;         <i class="c">// 画面には出ない、下書きの紙</i>
+
+function setup() {
+  createCanvas(input.width, input.height);
+  kami = createGraphics(width, height);
+}
+
+function draw() {
+  let m = max(1, masu + arasa * power);
+  let w = ceil(width / m);
+  let h = ceil(height / m);
+  kami.clear();
+  kami.image(input, 0, 0, w, h); <i class="c">// 下書きの紙に、小さく描く</i>
+  clear();
+  noSmooth(); <i class="c">// ぼかさずに、四角のまま広げる</i>
+  image(kami, 0, 0, width, height, 0, 0, w, h);
+}</pre></div><ul><li>キャンバスに描いたものが、そのまま出力になります。</li><li><code>input.loadPixels()</code> と <code>input.pixels</code> で、1点ずつの色を読めます。</li><li><code>createFilterShader()</code> と <code>filter()</code> で、GLSL のシェーダーも使えます。見本の「傾きでゆがむ鏡」にあります。</li></ul>
+<h3>音を加工する</h3><p><code>input</code> から始めて、部品を順につなぎ、最後に <code>output</code> へつなぎます。TouchDesigner や Max で線をつなぐのと、同じ考え方です。</p><div class="code"><button data-for="f2">コピー</button><pre id="f2" data-kind="fx-snd">let nagasa = 4; <i class="k">// つまみ 0.5〜12 響きの長さ</i>
+
+const hibiki = new Tone.Reverb({ decay: nagasa, wet: 0.3 });
+input.chain(hibiki, output); <i class="c">// 入力 → 残響 → 出力</i>
+
+function update() {
+  hibiki.wet.rampTo(0.3 + 0.5 * power, 0.1); <i class="c">// 強いほど、よく響く</i>
+}</pre></div><table class="say"><tr><th>よく使う部品</th><th>すること</th></tr><tr><td><code>Tone.Reverb</code></td><td>残響</td></tr><tr><td><code>Tone.FeedbackDelay</code></td><td>やまびこ</td></tr><tr><td><code>Tone.PingPongDelay</code></td><td>左右に跳ねるやまびこ</td></tr><tr><td><code>Tone.Filter</code></td><td>こもらせる、明るくする</td></tr><tr><td><code>Tone.EQ3</code></td><td>低、中、高の音の量</td></tr><tr><td><code>Tone.PitchShift</code></td><td>高さを変える</td></tr><tr><td><code>Tone.Distortion</code></td><td>ひずませる</td></tr><tr><td><code>Tone.BitCrusher</code></td><td>粗い音にする</td></tr><tr><td><code>Tone.Chorus</code></td><td>重ねて厚くする</td></tr><tr><td><code>Tone.Tremolo</code></td><td>大きさをふるわせる</td></tr><tr><td><code>Tone.Vibrato</code></td><td>高さをふるわせる</td></tr><tr><td><code>Tone.Panner</code></td><td>左右の位置</td></tr><tr><td><code>Tone.Gain</code></td><td>大きさ</td></tr><tr><td><code>Tone.Oscillator</code></td><td>一定の高さの音（掛け合わせに使う）</td></tr></table><p>ほかに使える部品：Volume、CrossFade、Mono、FeedbackCombFilter、Compressor、Limiter、Gate、Follower、AmplitudeEnvelope、Delay、Freeverb、Phaser、AutoFilter、AutoPanner、AutoWah、Chebyshev、FrequencyShifter、StereoWidener、LFO、Noise、Signal、Multiply、Add、Scale、WaveShaper</p><ul><li>値は <code>.rampTo(値, 秒)</code> で変えると、なめらかに変わります。</li><li><code>loud</code> に、入力のいまの音の大きさ（0〜1）が入っています。</li><li>音を出す楽器（<code>Tone.Synth</code> など）は使えません。素材のほうのスクリプトで使います。</li></ul>
+<h3>カメラとマイクのこと</h3><p>カメラの映像は、選んだ加工のプログラムにだけ、1コマずつ届きます。プログラムからは、ネットへも、保存した作品へも届きません。マイクの音は、プログラムには渡さず、アプリの中で加工します。</p></section>
+
+<section id="names"><h2>使える名前</h2><p>p5.js と Tone.js の命令のほかに、CrossCueが用意している名前です。</p><table><tr><th>名前</th><th>意味</th><th>絵</th><th>音</th></tr><tr><td><code>power</code></td><td>反応の強さ（0〜1）</td><td>○</td><td>○</td></tr><tr><td><code>onHit()</code></td><td>この名前で命令を作ると、反応した瞬間に1回動く</td><td>○</td><td>○</td></tr><tr><td><code>update()</code></td><td>この名前で命令を作ると、1秒に約60回動く</td><td></td><td>○</td></tr><tr><td><code>onEnd()</code></td><td>この名前で命令を作ると、反応が終わったときに動く</td><td></td><td>その場で鳴らすときだけ</td></tr><tr><td><code>count</code></td><td>反応した回数</td><td>○</td><td>その場で鳴らすときだけ</td></tr><tr><td><code>sensor("名前")</code></td><td>機器から届いた、いまの値。マイクの音の強さや高さも、<code>sensor("mic_low", 0, 100)</code> のように読める。スマホの画面に並べた部品の値も、<code>sensor("slider1", 0, 100)</code> のように読める</td><td>○</td><td>○</td></tr><tr><td><code>mono.x</code> <code>mono.y</code> <code>mono.size</code> <code>mono.on</code></td><td>カメラに映った物の位置と大きさ</td><td>○</td><td>○</td></tr><tr><td><code>amount</code> <code>speed</code></td><td>カードの「つよさ」と「はやさ」（0〜1）</td><td>○</td><td>○</td></tr><tr><td><code>hit</code></td><td>反応した瞬間のコマだけ true になる</td><td>○</td><td></td></tr><tr><td><code>age</code></td><td>最後に反応してからの秒数</td><td>○</td><td></td></tr><tr><td><code>loud</code></td><td>同じカードの音の、いまの大きさ（0〜1）</td><td>○</td><td></td></tr><tr><td><code>Tone</code></td><td>Tone.js の命令</td><td></td><td>○</td></tr><tr><td><code>audio</code> <code>out</code></td><td>Web Audio という仕組みを直接使うときの、本体と出口</td><td></td><td>○</td></tr><tr><td><code>console.log(…)</code></td><td>数字や文字を、書く画面の下に出して確かめる</td><td>○</td><td>○</td></tr></table>
+<h3>書き方の基本</h3><table class="say"><tr><th>書き方</th><th>意味</th></tr><tr><td><code>let kazu = 5;</code></td><td>kazu という名前の入れ物に、5を入れる。あとで変えられる</td></tr><tr><td><code>const oto = …;</code></td><td>あとで別の物に入れ替えない入れ物</td></tr><tr><td><code>function onHit() { … }</code></td><td>命令のまとまりを作る。{ } の中が、上から順に動く</td></tr><tr><td><code>if (power &gt; 0.5) { … }</code></td><td>power が0.5より大きいときだけ動く</td></tr><tr><td><code>for (let i = 0; i &lt; 10; i++) { … }</code></td><td>10回くり返す</td></tr><tr><td><code>// …</code></td><td>行の終わりまで、人のためのメモ。プログラムとしては読まれない</td></tr></table>
+<p>かっこや記号は、半角で書きます。大文字と小文字は、別の文字として区別されます。</p></section>
+
+<section class="y" id="mono"><h2>物の位置を使う</h2><p>カメラに覚えさせた物が、画面のどこに映っているかを読めます。絵を物に付いてこさせたり、音を左右に動かしたりできます。</p>
+<table><tr><th>名前</th><th>値</th></tr><tr><td><code>mono.x</code></td><td>横の位置。左が0、右が1。アプリに出ているカメラの絵の、見たままの左右です</td></tr><tr><td><code>mono.y</code></td><td>縦の位置。上が0、下が1</td></tr><tr><td><code>mono.size</code></td><td>大きさのめやす（0〜1）。カメラに近づけると大きくなる</td></tr><tr><td><code>mono.on</code></td><td>見えている間だけ true</td></tr><tr><td><code>mono("りんご").x</code></td><td>覚えさせた物を、名前で選んで読む。<code>.y</code> <code>.size</code> <code>.on</code> も同じ</td></tr></table>
+<div class="code"><button data-for="c6">コピー</button><pre id="c6" data-kind="pic">function setup() {
+  createCanvas(960, 540);
+}
+
+function draw() {
+  clear();
+  circle(mono.x * width, mono.y * height, 60 + mono.size * 300);
+}</pre></div>
+<h3>音を左右に動かす</h3><div class="code"><button data-for="c7">コピー</button><pre id="c7" data-kind="snd" data-live="1">const sayuu = new Tone.Panner(0).toDestination();
+const ryou = new Tone.Gain(0).connect(sayuu);
+const oto = new Tone.Oscillator(300).connect(ryou).start();
+
+function update() {
+  sayuu.pan.rampTo(mono.x * 2 - 1, 0.05); <i class="c">// -1が左、1が右</i>
+  ryou.gain.rampTo(power * 0.5, 0.05);
+}</pre></div><p>「鳴らし方」は「その場で鳴らしつづける」にします。「波形にして鳴らす」では、位置は次の反応から効き、音は左右に動きません。</p>
+<h3>2つの物を線でつなぐ</h3><p>「りんご」と「コップ」を、自分が覚えさせた物の名前に替えます。</p><div class="code"><button data-for="c8">コピー</button><pre id="c8" data-kind="pic">function setup() {
+  createCanvas(960, 540);
+}
+
+function draw() {
+  clear();
+  let a = mono("りんご");
+  let b = mono("コップ");
+  if (a.on &amp;&amp; b.on) { <i class="c">// 両方見えているときだけ</i>
+    stroke(255, 217, 74);
+    strokeWeight(20);
+    line(a.x * width, a.y * height, b.x * width, b.y * height);
+  }
+}</pre></div>
+<h3>決まり</h3><ul><li><b>どの物か：</b><code>mono</code> は、そのカードのきっかけの物です。音などがきっかけのカードと、「背景」「はじまり」では、いま映っている物です。いくつか映っていれば、あとから映ったほうになります。</li><li><b>見えなくなったら：</b>最後の位置と大きさのまま止まり、<code>mono.on</code> が false になります。まだ一度も映っていないときは、まん中（0.5）で、大きさは0です。</li><li><b>位置を合わせるには：</b>カードのエフェクトを「エフェクトなし」に、「出し方」を「画面いっぱい」にします。「ぽよん」などでは、絵が縮んだり動いたりするので、ずれます。</li><li><b>真上から映すとき：</b>左右が逆に感じたら、<code>1 - mono.x</code> と書きます。</li><li><b>細かさ：</b>物のまん中を、おおまかに指します。指先のような細かい位置には向きません。同じ物が2つ映ると、どちらか片方か、間を指します。</li></ul>
+<p>スクリプトに届くのは、位置と大きさの数字と、物の名前だけです。カメラの映像は届きません。映像そのものを使うときは、<a href="#fx">エフェクトのスクリプト</a>で書きます。</p></section>
+
+<section id="sensor"><h2>センサの値を使う</h2><p>拡張機能「センサと機器」で micro:bit、Arduino、スマホ、模擬の機器をつなぐと、届いている値を読めます。名前は「機器の設定」に出ているものを使います。</p><ul><li><code>sensor("ax")</code> は、届いた数字をそのまま返します。</li><li><code>sensor("ax", -1000, 1000)</code> は、-1000を0、1000を1に直して返します。はみ出した分は、0か1になります。</li><li>スマホの傾きは <code>sensor("pax", -1000, 1000)</code>、さわった場所は <code>sensor("px", -1000, 1000)</code> のように読みます。名前の一覧は<a href="../guide.html#phone">つなぎ方のページ</a>にあります。</li><li>機器がつながっていないときや、まだ届いていない名前は、0になります。</li><li>「見本から選ぶ」の「スマホやボードの値で動く」に、傾きで転がる玉、指から出る火花、傾きで変わる音があります。ボードで使うときは、<code>"pax"</code> を <code>"ax"</code> のように、名前を替えます。</li><li>音の強さと高さは、機器がなくても読めます。マイクの音は <code>mic_loud</code>（大きさ）、<code>mic_low</code>（低い音）、<code>mic_mid</code>（中くらいの音）、<code>mic_high</code>（高い音）で、0〜100です。<code>mic_pitch</code>（音の高さ）は鍵盤の番号で、60がまん中のドです。<code>mic</code> を <code>out</code> に替えると、作品の音の値になります。</li><li>拡張機能「手の動き」を足すと、カメラに映った手の値も読めます。<code>sensor("hand_x", 0, 100)</code>（人さし指の先の横）、<code>sensor("hand_y", 100, 0)</code>（縦。上が0）、<code>sensor("hand_pinch", 0, 100)</code>（親指と人さし指の開き）、<code>sensor("hand_open", 0, 100)</code>（手の開きぐあい）などです。手が見えない間は、最後の値のままです。</li><li>拡張機能「MIDI」を足すと、届いた値も読めます。つまみは <code>sensor("midi_cc20", 0, 127)</code> のように、番号を付けます。<code>midi_note</code>（押した鍵盤の番号）、<code>midi_vel</code>（押した強さ。離すと0）、<code>midi_bend</code>（ベンド）もあります。</li><li>スマホの画面でなぞった向きは、<code>sensor("pdx", -1000, 1000)</code>（横）と <code>sensor("pdy", -1000, 1000)</code>（縦）で読めます。さわり始めた点からのずれで、離すと0に戻ります。</li></ul><div class="code"><button data-for="c5">コピー</button><pre id="c5" data-kind="pic">function setup() {
+  createCanvas(960, 540);
+}
+
+function draw() {
+  clear();
+  let x = sensor("ax", -1000, 1000) * width; <i class="c">// 0〜1 に直して、横の位置にする</i>
+  circle(x, height / 2, 80 + power * 200);
+}</pre></div></section>
+
+<section id="p5"><h2>p5.jsの2系と1系</h2><p>p5.js には、2025年からの新しい2系と、前からの1系があり、命令が少し違います。このアプリには両方が入っていて、スクリプトごとに選べます。</p><ul><li>新しく書くスクリプトと見本は、2系で動きます。</li><li>試作版48までに作ったスクリプトは、1系のまま動きます。直さなくてかまいません。</li><li>書く画面の「p5.jsの版」で、いつでも切り替えられます。</li></ul>
+<p>選んだ版と合わない書き方が入っていると、コードの下に知らせが出ます。「1系で動かす」を押すと、コードを直さずに動かせます。</p><p>次の表は、左（スマホでは上）が1系、右（スマホでは下）が2系の書き方です。</p>
+<table><tr><th>1系の書き方</th><th>2系の書き方</th></tr><tr><td><code>curveVertex(x, y)</code></td><td><code>splineVertex(x, y)</code>。線は、はじめと終わりの点まで届く。1系で両はしの点を2回ずつ書いていたら、1回にする</td></tr><tr><td><code>curve(…)</code></td><td><code>spline(…)</code>。線は、4つの点を全部通る。1系では、まん中の2つの間だけだった</td></tr><tr><td><code>bezierVertex</code> に数を6つ</td><td>点を1つずつ、<code>bezierVertex(x, y)</code> と書く</td></tr><tr><td><code>quadraticVertex(…)</code></td><td><code>bezierOrder(2)</code> のあとに、<code>bezierVertex(x, y)</code></td></tr><tr><td><code>iro.levels[0]</code></td><td><code>red(iro)</code> など</td></tr><tr><td><code>mouseButton === LEFT</code></td><td><code>mouseButton.left</code></td></tr><tr><td><code>append(a, 1)</code></td><td>JavaScript の書き方で、<code>a.push(1)</code></td></tr></table>
+<p>円や四角を、色を変えながら2000個以上描くときは、1系のほうがなめらかに動くことがあります。</p></section>
+<section class="p" id="limits"><h2>使えない命令</h2><p>スクリプトは、アプリから切り離された囲いの中で動きます。ネット、カメラ、マイク、保存した作品には届きません。</p><table><tr><th>使えないもの</th><th>代わりにすること</th></tr><tr><td>絵や文字のファイルを読む<br><code>loadImage</code> <code>loadFont</code> <code>loadJSON</code></td><td>絵は、コードの中で描く。写真や動画は、ふつうの素材として別のカードに入れる</td></tr><tr><td>音のファイルを読む<br><code>loadSound</code> <code>Tone.Player</code> <code>Tone.Sampler</code></td><td>Tone.js のシンセで作る。録音は、ふつうの音の素材として入れる</td></tr><tr><td>カメラとマイク<br><code>createCapture</code> <code>Tone.UserMedia</code></td><td>アプリのきっかけとして覚えさせ、<code>power</code> で受けとる。物の位置は <a href="#mono">mono</a> で読める</td></tr><tr><td>ボタンや入力欄<br><code>createButton</code> <code>createSlider</code></td><td><a href="#tsumami">つまみ</a>を使う</td></tr><tr><td>ファイルに保存する<br><code>save</code> <code>saveCanvas</code></td><td>「作品」の「ファイルに書き出す」を使う</td></tr><tr><td>キーボード</td><td><code>onHit()</code> を使う。マウスは、書く画面の試し見の上でだけ届く</td></tr><tr><td>音のコードの中の、p5.js の命令<br><code>random</code> <code>map</code></td><td><code>Math.random()</code> など、JavaScript の書き方を使う</td></tr></table></section>
+
+<section id="errors"><h2>エラーが出たとき</h2><p>まちがいがあると、コードの下に理由が出て、その行に色が付きます。</p><table class="say"><tr><th>出る言葉</th><th>よくある理由</th></tr><tr><td>「elipse」という名前が見つかりません</td><td>つづりの間違い。大文字と小文字の違いも確かめる</td></tr><tr><td>全角の「（」があります</td><td>日本語入力のまま、記号を打っている</td></tr><tr><td>ここで開いた「{」が、閉じていません</td><td>{ と } の数が合っていない</td></tr><tr><td>「a」という名前を、2回作っています</td><td>同じ名前の let が2つある</td></tr><tr><td>const で作った物は変えられません</td><td>あとで変える物は let にする</td></tr><tr><td>まだ作られていない名前を使っています</td><td>let の行を、使う所より上へ移す</td></tr><tr><td>setup と draw が見つかりません</td><td>絵のコードに、音の見本や文章を貼っていないか確かめる</td></tr><tr><td>終わらない繰り返しがあるようなので、止めました</td><td>while や for の終わる条件を確かめる</td></tr><tr><td>1コマに時間がかかりすぎるので、止めました</td><td>数を減らすか、createCanvas の数字を小さくする</td></tr><tr><td>音がほとんど出ていません</td><td>onHit() の中で鳴らしているか、.toDestination() があるかを確かめる</td></tr></table>
+<p>直し方がわからないときは、「直しの依頼文をコピー」で<a href="#ai">AIに聞く</a>か、「見本から選ぶ」で動くコードに戻し、1か所ずつ変えてみてください。</p></section>
+
+<section><h2>ほかの人のスクリプト</h2><p>ほかの人から受けとった作品にスクリプトが入っていると、はじめは止まっています。「動かす」を押すと動きます。</p><p>使っている道具は、p5.js 2.4.0 と 1.11.13（LGPL-2.1）、Tone.js 15.1.22（MIT）です。<a href="LICENSES.txt">使用条件</a></p></section>
+</main><script>document.querySelectorAll(".code button").forEach(b=>b.onclick=async()=>{const p=document.getElementById(b.dataset.for);try{await navigator.clipboard.writeText(p.textContent);b.textContent="コピーしました";setTimeout(()=>b.textContent="コピー",1600)}catch(e){getSelection().selectAllChildren(p)}});const dr=document.getElementById("dr"),dd=()=>{document.getElementById("dn").textContent=document.getElementById("do").textContent=dr.value;document.getElementById("dc").setAttribute("r",dr.value*.6)};dr.oninput=dd;dd()</script></body></html>
