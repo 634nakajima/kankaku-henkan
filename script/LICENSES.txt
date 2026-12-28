@@ -1,6 +1,9 @@
 スクリプトの機能に同梱しているもの
 
-- p5.js 1.11.13（手を加えていません）  LGPL-2.1  https://github.com/processing/p5.js/tree/v1.11.13
+- p5.js 2.4.0（手を加えていません）  LGPL-2.1  https://github.com/processing/p5.js/tree/v2.4.0
+  もとの読みやすい形の p5.js は、この場所の source/p5-2.4.0.zip にあります。ページの中の id="lib-p5-2" の部分（gzip と base64）を入れかえると、別の版の p5.js に差しかえられます。
+  p5.js 2.4.0 が中で使っている部品：bezier-path、unicode-range、acorn、acorn-walk、colorjs.io、gifenc、omggif、tl-util、zimmerframe、zod（MIT）、pako（MIT / Zlib）、escodegen（BSD-2-Clause）、libtess（SGI-B-2.0）
+- p5.js 1.11.13（手を加えていません。試作版48までに作ったスクリプト用）  LGPL-2.1  https://github.com/processing/p5.js/tree/v1.11.13
   もとの読みやすい形の p5.js は、この場所の source/p5-1.11.13.zip にあります。ページの中の id="lib-p5" の部分（gzip と base64）を入れかえると、別の版の p5.js に差しかえられます。
 - Tone.js 15.1.22  MIT  https://github.com/Tonejs/Tone.js
 - standardized-audio-context 25.3.77、tslib、automation-events（Tone.js が使うもの）  MIT / 0BSD
