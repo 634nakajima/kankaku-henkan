@@ -7055,7 +7055,7 @@ const force = v => clamp((v - .05) / .47) ** .8, follow = (a, s) => a + (s - a) 
 /* ===== store.js ===== */
 // 作品の置き場（ブラウザの中の IndexedDB）。作品1つは「組み立て（軽い）」と「部品（素材・見本。重い）」に分けて置き、変わった部品だけを書く。
 // 1回の保存は1つのまとまり（トランザクション）なので、途中で閉じられても、前の状態か新しい状態のどちらかが必ず残る
-const DB_NAME = 'kankaku-henkan-staytest', FILE_TAG = 'kankaku-henkan', EXT_TAG = 'kankaku-henkan-ext'; // EXT_TAG：拡張機能を使った作品の印。試作版8までのアプリは、この印の作品を開かず、一覧に残したままにする
+const DB_NAME = 'kankaku-henkan-staytest-' + (location.hash.split('=')[1] || ''), FILE_TAG = 'kankaku-henkan', EXT_TAG = 'kankaku-henkan-ext'; // EXT_TAG：拡張機能を使った作品の印。試作版8までのアプリは、この印の作品を開かず、一覧に残したままにする
 const ask = r => new Promise((ok, ng) => { r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }), done_ = tx => new Promise((ok, ng) => { tx.oncomplete = () => ok(); tx.onabort = () => ng(tx.error || Error('保存が中断されました')); tx.onerror = () => 0; });
 const partsOf = id => IDBKeyRange.bound(id + '/', id + '/\uffff');
 class Shelf {
