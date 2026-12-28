@@ -12245,7 +12245,7 @@ function mtOpen(m) { // 開きはじめる。二度呼んでも、仕事は1つ
     try {
       if (m.kind === 'pic') { const cv = m.cv ||= newCanvas(m.w, m.h), im = await createImageBitmap(new Blob([b64(m.id)], { type: 'image/webp' })); if (m.job !== me) return im.close?.(); cv.getContext('2d').drawImage(im, 0, 0, m.w, m.h); im.close?.(); S.stage?.forget(m.id); }
       else { const b = await S.ctx.decodeAudioData(b64(m.id)); if (m.job !== me) return; m.ab = mtCut(b, m); }
-      m.ver++; m.on = true; if (m.kind === 'snd') { if (S.bg?.snd === m.id && bgHum() === m.id) bgSound(); for (const c of S.cards) if (c.snd === m.id && isStay(c)) relive(c); }
+      m.ver++; m.on = true; if (m.kind === 'snd') { if (S.bg?.snd === m.id && bgHum() === m.id) bgSound(); for (const c of S.cards) { const p = S.players.get(c.id); if (isStay(c) && p?.on && p.sndId === m.id && !p.voices.length) p.stop(); } }
     } catch (e) { console.error(m.id, e); if (m.job === me) { m.job = null; m.cv = null; } throw e; }
   })(); me.catch(() => 0); return me;
 }
@@ -12331,7 +12331,7 @@ const gaMk = (from, to, o0, o1, acc, s = .3, i) => ({ ...wireMk(from, to, o0, o1
 DEMOS.push(
   ['声をためて咲く花（ためる）', '', async () => { S.bg.pic = await shPic('朝の丘', SH_ART.morning()); const up = { up: 6, down: 30 }; addCard({ stay: true, pic: 'cc-hana', move: 'fuwa', power: .15, speed: .3, wires: [gaMk('mic.loud', 'size', 12, 125, up, .3, [15, 40]), gaMk('mic.loud', 'y', -58, 4, up, .3, [15, 40]), gaMk('mic.loud', 'turn', -60, 0, up, .3, [15, 40])] }); addCard({ stay: true, pic: await shPic('光の粒', SH_ART.lights(), true), move: 'fuwa', power: .4, speed: .3, wires: [gaMk('mic.loud', 'alpha', -0, 100, { up: 14, down: 30 }, .5, [15, 40]), wireMk('fix', 'size', 130, 130)], fold: true }); }, micTip('「あー」と声を出しつづけてみてください。声の長さがたまって、花が咲きます'), {}],
   ['10回でふくらむ風船（ためる）', '', () => { S.bg.pic = 'cc-aozora'; addCard({ pic: 'cc-hoshi', snd: shSnd('短い木琴', SH_TUNE.grass(S.ctx)), move: 'poyon', power: .8, speed: .8, wires: [wireMk('fix', 'size', 35, 35), wireMk('fix', 'x', -68, -68), wireMk('fix', 'y', -48, -48)] }); addCard({ stay: true, pic: 'cc-fusen', move: 'fuwa', power: .15, speed: .3, wires: [gaMk('hit.' + S.cards[0].id, 'size', 25, 165, { up: 10, again: true }, .25), gaMk('hit.' + S.cards[0].id, 'y', -45, -4, { up: 10, again: true }, .25)] }); }, shAsk('snd'), {}],
-  ['動いて朝にする（ためる）', '', async () => { S.bg.pic = await shPic('夜の丘', SH_ART.nest()); const up = { up: 8, down: 20 }; addCard({ stay: true, pic: await shPic('朝', SH_ART.sunrise()), snd: 'cc-b-asa', move: 'none', wires: [wireMk('fix', 'size', 120, 120), gaMk('cam.move', 'alpha', 0, 100, up, .4, [6, 45]), gaMk('cam.move', 'vol', 0, 70, up, .4, [6, 45])] }); }, camTip('体や手を動かしつづけてみてください。動いた分だけ、朝に近づきます'), {}]);
+  ['動いて朝にする（ためる）', '', async () => { S.bg.pic = await shPic('夜の丘', SH_ART.nest()); const up = { up: 8, down: 20 }; addCard({ stay: true, pic: await shPic('朝', SH_ART.sunrise()), snd: 'cc-b-asa', move: 'none', wires: [wireMk('fix', 'size', 120, 120), gaMk('cam.move', 'alpha', 0, 100, up, .4, [6, 45]), gaMk('cam.move', 'vol', 0, 100, up, .4, [6, 45])] }); }, camTip('体や手を動かしつづけてみてください。動いた分だけ、朝に近づきます'), {}]);
 for (const x of SHELF) if (x.star > 2) delete x.star; // おすすめは5つまで（1段に並ぶ数）
 SHELF.unshift(
   { id: 'bloom', demo: '声をためて咲く花（ためる）', by: 'voice', need: 'mic', star: .1, name: '声をためて咲く花', line: '声の長さがたまって、花が咲く', how: '「あー」と声を出しつづけると、花が大きくなります。黙ると、ゆっくりしぼみます。', next: [['「たまるまで」の秒数を変える', 'wire', 0], ['花を、自分の絵に替える', 'pic', 0], ['「止まったら」を「へらない」に変える', 'wire', 0]] },
