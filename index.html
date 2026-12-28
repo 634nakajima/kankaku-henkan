@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（試作版43）</title>
+<html lang="ja"><head><meta charset="utf-8"><title>CrossCue（試作版44）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -227,14 +227,24 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 .mrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto 112px 34px 30px;gap:4px 10px;align-items:center;font-size:13px;padding:4px 6px}.mrow>.i{width:20px;height:20px}.mrow select{font-size:14px;min-height:34px;text-overflow:ellipsis}.mrow .mnum input{min-height:34px;width:60px;font-size:14px}.mrow .follow{margin:0;font-size:13px;min-height:0;white-space:nowrap}.mlamp{height:8px;border-radius:4px;background:#c9dcde;overflow:hidden}.mlamp b{display:block;height:100%;background:#d6336c;transform-origin:0 50%;transform:scaleX(0)}.mrow .condoff{width:30px}.mwhy{margin:0 6px}.mcc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;font-weight:700}.mcc .wlabel{min-width:5.500em}.mcc input{min-height:32px}.mcc select{min-height:32px}.mcc .fine{flex:1 1 200px}
 .right .card .mids{min-width:0}@container (max-width:560px){.mrow{grid-template-columns:20px minmax(0,1fr) auto 34px 30px}}@media(max-width:1180px){.mrow{grid-template-columns:20px minmax(0,1fr) auto auto 30px}.mrow .mlamp{display:none}.mrow .follow{grid-column:2/-1;order:9}.mrow>span:empty{display:none}}
 .midilearn>.row{margin-top:16px}
+/* はじめの画面（作品の一覧） */
+#home{display:none;position:fixed;inset:0;z-index:4;overflow:auto;background:#fff}.home #home{display:block}.homego #home{display:none}.home:not(.homego) #start{display:none}.home>header,.home>main{visibility:hidden}.homebusy #home{cursor:progress}.homebusy #home>*{pointer-events:none;opacity:.6}
+.hometop{background:var(--y);padding:30px max(20px,calc((100% - 1240px)/2)) 34px;display:grid;gap:24px}.homehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 40px}.homehead h1{font-size:clamp(30px,4vw,44px);line-height:1.15}.homehead h1 small{font-size:15px}
+.homeuse{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px;font-weight:700}.homeuse .sw{align-self:center;margin:0;min-height:44px}
+#homebig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:18px}#homebig button:only-child{max-width:611px}#homebig button{display:grid;grid-template-columns:186px minmax(0,1fr);gap:22px;align-items:center;text-align:left;background:#fff;border:2.500px solid var(--ink);border-radius:22px;padding:12px}#homebig button:hover:not(:disabled){background:#fff3c0}
+#homebig img,#homebig i{width:100%;aspect-ratio:3/2;border-radius:13px;object-fit:cover;background:var(--a);display:grid;place-content:center;font-style:normal;font-size:44px;line-height:1}#homebig span{display:grid;gap:2px}#homebig b{font-size:21px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}#homebig small{font-size:14px}#homebig small:empty{display:none}
+#homelist{width:auto;padding:10px max(20px,calc((100% - 1240px)/2)) 40px}#homelist .fine{margin-top:14px}#homelist .roads .row{margin-top:8px}#homelist h3{font-size:19px;font-weight:900;margin:20px 0 8px}#homelist .works+.roads h3:last-child{display:none}#homelist .works{margin:10px 0 22px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.homesim{margin-top:18px;font-weight:700}
+#start [hidden]{display:none}
+#close{padding:0 16px 0 8px;gap:4px;flex:none}#close .i{width:22px;height:22px}
+@media(max-width:560px){#homebig button{grid-template-columns:110px minmax(0,1fr);gap:14px}}
 </style></head><body>
-<header><h1>CrossCue <small>試作版43</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
+<header><h1>CrossCue <small>試作版44</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、自分のエフェクト、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="fine" hidden></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
 <section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>エフェクト</h2><select id="soloall" aria-label="ほかのカードと重なったとき" title="ほかのカードと重なったとき。「一つだけ出す」は、あとから反応したものだけを出し、前の絵と音は止めます"><optgroup label="ほかのカードと重なったとき"><option value="all">重ねて出す</option><option value="one">一つだけ出す</option><option value="mix" hidden>カードごと</option></optgroup></select><button class="link" id="foldall"></button></div><div id="cards"></div><div id="ways"></div><div class="addrow"><button class="btn" id="add">カードを増やす</button><button class="btn" id="addway" hidden>移動を足す</button></div></div></section>
 </main>
-<div id="start"><div class="hero"><div class="blob"></div><h1>CrossCue</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go" disabled>カメラとマイクをつないで始める</button><button class="link" id="goless" disabled>つながずに、エフェクトだけ試す</button><p id="startNote" role="status">読み込んでいます…</p></div></div>
+<div id="start"><div class="hero"><div class="blob"></div><h1>CrossCue</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go" disabled hidden>カメラとマイクをつないで始める</button><button class="link" id="goless" disabled hidden>つながずに、エフェクトだけ試す</button><p id="startNote" role="status">読み込んでいます…</p></div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <!--
 このアプリに同梱しているもの
@@ -7150,13 +7160,13 @@ async function start(withDevices) {
   const note = t => { $('#startNote').textContent = t; }; document.body.classList.add('loading');
   try {
     S.ctx?.close?.(); const ctx = S.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume(); buildAudio(ctx); let streams = {};
-    if (withDevices) { note('ブラウザの確認が出たら「許可」を押してください'); streams = await openDevices(); }
+    if (withDevices) { note('ブラウザの確認が出たら「許可」を押してください'); streams = await homeStreams(); }
     note('見分ける力を準備しています…'); await sleep(60); await tf.setBackend('webgl').catch(() => false); if (tf.getBackend() !== 'webgl') { await tf.setBackend('cpu'); say('このPCでは見分ける処理が遅くなります（GPUが使えません）', true); } await tf.ready();
     S.watch = new Watcher(makeEye(tf, loadNet(tf, JSON.parse($('#mnv2-spec').textContent), b64('mnv2-bin'))), tf); await pause();
     S.listen = new Listener(makeEar(tf, loadNet(tf, JSON.parse($('#yam-spec').textContent), b64('yam-bin'))), tf); await pause();
     S.watch.g.fillRect(0, 0, EYE_W, EYE_H); await S.watch.cells(); await S.listen.embed([{ p: new Float32Array(96 * NMEL), sp: null }]); // 準備運動
-    S.stage = new Stage($('#stage')); addSamples(ctx); S.back = new Backdrop(env); S.open = new Opening(env); if (!S.cards.length) { note('作品を開いています…'); await startWorks(); await roadsRead(); }
-    S.video = $('#cam'); S.listen.outLevel = outLevel; S.listen.onEvent = onSound; if (streams.video) await camOn(streams.video); if (streams.audio) micOn(streams.audio); showDevices(); document.body.classList.remove('loading'); document.body.classList.add('ready'); requestAnimationFrame(frame); lookLoop(); render(); simAsked();
+    S.stage = new Stage($('#stage')); addSamples(ctx); S.back = new Backdrop(env); S.open = new Opening(env); if (!S.cards.length) { note('作品を開いています…'); await (HOME.first || startWorks)(); await roadsRead(); }
+    S.video = $('#cam'); S.listen.outLevel = outLevel; S.listen.onEvent = onSound; if (streams.video) await camOn(streams.video); if (streams.audio) micOn(streams.audio); showDevices(); document.body.classList.remove('loading'); document.body.classList.add('ready'); requestAnimationFrame(frame); lookLoop(); render(); if (W.cur) { if (!HOME.busy) homeLeave(); simAsked(); }
   } catch (e) { document.body.classList.remove('loading'); note(e.message || String(e)); console.error(e); }
 }
 /* カメラとマイクのスイッチ：オフの間は、見分けだけでなくカメラ・マイクの使用そのものを止める。覚えた見本は残る */
@@ -7166,7 +7176,7 @@ function micOn(st) { S.audioStream = st; S.listen.attach(S.ctx, st, S.tap); S.mi
 function micOff() { S.mic = false; S.listen.detach(); for (const t of S.audioStream?.getTracks() || []) t.stop(); S.audioStream = null; showDevices(); render(); }
 function showDevices() { document.body.classList.toggle('nocam', !S.cam); document.body.classList.toggle('nomic', !S.mic); for (const [q, on, n] of [['#camsw', S.cam, 'カメラ'], ['#micsw', S.mic, 'マイク']]) { const b = $(q); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.title = on ? `${n}を止める` : `${n}を使う`; } }
 async function flip(b, kind) { // kind: 'cam' | 'mic'
-  if (S[kind]) return kind === 'cam' ? camOff() : micOff(); b.disabled = true; try { const st = await navigator.mediaDevices.getUserMedia(kind === 'cam' ? { video: WANT_V } : { audio: WANT_A }); await (kind === 'cam' ? camOn(st) : micOn(st)); } catch (e) { say(why(e, kind === 'cam' ? 'カメラ' : 'マイク'), true); } finally { b.disabled = false; showDevices(); render(); }
+  if (S[kind]) return kind === 'cam' ? camOff() : micOff(); b.disabled = true; try { const st = await navigator.mediaDevices.getUserMedia(kind === 'cam' ? { video: WANT_V } : { audio: WANT_A }); await (kind === 'cam' ? camOn(st) : micOn(st)); if (HOME.on) homeOff(); } catch (e) { say(why(e, kind === 'cam' ? 'カメラ' : 'マイク'), true); } finally { b.disabled = false; showDevices(); render(); }
 }
 $('#camsw').onclick = e => flip(e.currentTarget, 'cam'); $('#micsw').onclick = e => flip(e.currentTarget, 'mic');
 const WANT_V = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, WANT_A = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -7361,7 +7371,7 @@ function playClip(c, b) { // 見本を聞く。小さく録れた見本も聞こ
   playClip.src?.stop(); const o = S.ctx.createBuffer(1, c.wav.length, SR); let mx = 0; for (const v of c.wav) mx = Math.max(mx, Math.abs(v)); o.copyToChannel(Float32Array.from(c.wav, (v, i) => v * Math.min(30, .6 / (mx + 1e-4)) * Math.min(1, i / 200, (c.wav.length - i) / 800)), 0);
   const s = playClip.src = S.ctx.createBufferSource(); s.buffer = o; s.connect(S.out); S.listen.played(); s.start(); b?.classList.add('on'); s.onended = () => b?.classList.remove('on');
 }
-const playRaw = buf => { const s = S.ctx.createBufferSource(); s.buffer = buf; s.connect(S.out); s.start(); };
+const playRaw = buf => { const s = playRaw.src = S.ctx.createBufferSource(); s.buffer = buf; s.connect(S.out); s.start(); };
 async function capture(box, video, set, sec = 5, talk) { // talk：「はじまり」の動画だけは、マイクの音も一緒に録る
   const v = el('video', { muted: true, playsInline: true }); v.srcObject = S.video.srcObject; await v.play().catch(() => 0); const go = el('button', { className: 'btn main', textContent: video ? `撮りはじめる（${sec}秒まで）` : 'シャッター' }); box.replaceChildren(v, go);
   go.onclick = async () => {
@@ -7411,7 +7421,7 @@ async function loadWork(o) {
 const shotOf = async j => typeof j === 'string' ? S.watch.fromJpg(j) : setKey(await S.watch.fromJpg(j.jpg), j.key);
 function show(on) { const was = document.body.classList.contains('show'); document.body.classList.toggle('show', on); document.body.classList.toggle('hasintro', on && S.open.has); layoutSim(); if (on && !was) { S.players.forEach(p => p.head()); roadEnter() || S.open.enter(); } else if (!on && was) { S.open.leave(); roadEnd(); } if (on) document.documentElement.requestFullscreen?.().catch(() => 0); else if (document.fullscreenElement) document.exitFullscreen(); }
 $('#go').onclick = () => start(true); $('#goless').onclick = () => start(false); $('#add').onclick = () => { addCard({ pic: 'marble', snd: 'glass', move: 'torori', ...soloAll() }); render(); $('#cards').lastChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
-$('#openf').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('#dlg').open && $('#dlg').close(); say('読み込んでいます…'); try { if (await importWork(f)) say(S.broke ? `読み込みましたが、ファイルの一部がこわれています：${S.broke.map(n => `素材「${n}」`).join('、')}。元のファイルから入れ直してください。` : '読み込みました。この作品もブラウザの中に保存されます', !!S.broke); } catch (x) { console.error(x); say(x instanceof FileTrouble ? x.message : 'この作品ファイルは開けませんでした', true); } };
+$('#openf').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('#dlg').open && $('#dlg').close(); say('読み込んでいます…'); try { if (await homeGo(() => importWork(f))) say(S.broke ? `読み込みましたが、ファイルの一部がこわれています：${S.broke.map(n => `素材「${n}」`).join('、')}。元のファイルから入れ直してください。` : '読み込みました。この作品もブラウザの中に保存されます', !!S.broke); } catch (x) { console.error(x); say(x instanceof FileTrouble ? x.message : 'この作品ファイルは開けませんでした', true); } };
 $('#show').onclick = async () => { S.ctx.resume(); if (lineBusy) await lineTail; show(true); nowAsk(); }; $('#again').onclick = () => S.open.play(); $('#skip').onclick = () => S.open.skip(); $('#leave').onclick = () => show(false);
 // 見せる画面：マウスを動かすと、係の人用のボタンが少しの間だけ出る
 document.addEventListener('pointermove', e => { if (!document.body.classList.contains('show') || Math.abs(e.movementX) + Math.abs(e.movementY) < 2) return; document.body.classList.add('peek'); clearTimeout(S.peek); S.peek = setTimeout(() => document.body.classList.remove('peek'), 2500); });
@@ -11172,7 +11182,7 @@ const hurry = () => { if (W.cur && !W.stop && !S.loading) saveNow(); }; document
 window.addEventListener('beforeunload', e => { if (W.fail && W.cur && W.taken !== JSON.stringify(outline().doc) && JSON.stringify(outline().doc) !== W.cur.sig) { e.preventDefault(); e.returnValue = ''; } });
 
 async function startWorks() { // はじめに：前回の続きを開く。なければ新しい作品
-  try { W.shelf = await Shelf.open(); navigator.storage?.persist?.().catch(() => 0); } catch (e) { console.error(e); W.fail = e; }
+  try { W.shelf ||= await Shelf.open(); navigator.storage?.persist?.().catch(() => 0); } catch (e) { console.error(e); W.fail = e; }
   let bad = ''; const tell = () => bad && say(`前回の「${bad}」を開けませんでした。右上の「作品」の一覧に残してあります。`, true);
   if (W.shelf) for (const m of await W.shelf.list().catch(() => [])) { const r = await openWork(m.id, true); if (r === true) return tell(); if (r === null) bad = bad || m.name; }
   await blankWork(); tell();
@@ -11192,18 +11202,18 @@ async function openWork0(id, quiet) {
 $('#wname').onchange = e => { const v = e.target.value.trim(); if (!W.cur) return; if (!v) e.target.value = W.cur.name; else W.cur.name = v.slice(0, 20); }; $('#wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('#works').onclick = () => worksDialog(); $('#exts').hidden = !EXTRA; $('#exts').onclick = () => extDialog(); // 拡張機能を隠す設定（kankaku-ext、?basic）では、ボタンも出さない
 const whenOf = t => { const d = new Date(t), n = new Date(), hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), day = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return day === 0 ? '今日 ' + hm : day === 1 ? 'きのう ' + hm : (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
-async function worksDialog() {
+async function worksDialog(home = HOME.on) { // home：はじめの画面（home.js）に並べる
   await leaveWork(); const L = W.shelf ? await W.shelf.list().catch(() => []) : [], held = await heldWorks(), again = () => worksDialog(), box = el('div', { className: 'grid works' }), act = (txt, fn) => { const b = el('button', { className: 'link', textContent: txt }); b.onclick = fn; return b; };
   box.append(el('button', { className: 'tile new', onclick: async () => { if (!await leaveWork()) return confirmLoss(); $('#dlg').close(); await blankWork(); $('#cards').scrollIntoView(); } }, el('span', { className: 'none', textContent: '＋' }), el('b', { textContent: '新しく作る' })));
   for (const m of L) {
     const mine = m.id === W.cur?.id, other = !mine && held.has(LOCK(m.id)), a = el('div', { className: 'work' + (mine ? ' sel' : '') }), show = () => {
-      const open = el('button', { className: 'tile', disabled: other, onclick: async () => { if (!mine && !await leaveWork()) return confirmLoss(); $('#dlg').close(); await openWork(m.id); } }, el('img', { src: m.thumb, alt: '' }), el('b', { textContent: m.name }), el('small', { textContent: other ? '別のタブで開いています' : mine ? 'いま開いています' : whenOf(m.at) }));
+      const open = el('button', { className: 'tile', disabled: other, onclick: async () => { if (home) return homeOpen(m.id); if (!mine && !await leaveWork()) return confirmLoss(); $('#dlg').close(); await openWork(m.id); } }, el('img', { src: m.thumb, alt: '' }), el('b', { textContent: m.name }), el('small', { textContent: other ? '別のタブで開いています' : mine ? 'いま開いています' : whenOf(m.at) }));
       a.replaceChildren(open, el('div', { className: 'acts' }, other ? null : act('名前', () => { const i = el('input', { type: 'text', value: m.name, maxLength: 20 }); i.setAttribute('aria-label', '作品の名前'); let once = false; const ok = async () => { if (once) return; once = true; const v = i.value.trim(); if (v && v !== m.name) { if (mine) { W.cur.name = v; $('#wname').value = v; await saveNow(); } else await W.shelf.rename(m.id, v); } again(); }; i.onblur = ok; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; a.replaceChildren(el('img', { src: m.thumb, alt: '' }), i); i.focus(); i.select(); }),
-        act('複製', async () => { try { const n = new Set(L.map(x => x.name)); let name = m.name + 'のコピー', k = 2; while (n.has(name)) name = m.name + 'のコピー' + k++; await W.shelf.copy(m.id, uid() + uid().slice(1), name); } catch (e) { cantSave(e); } again(); }),
+        act('複製', async () => { if (W.copying) return; W.copying = true; try { const n = new Set((await W.shelf.list()).map(x => x.name)); let name = m.name + 'のコピー', k = 2; while (n.has(name)) name = m.name + 'のコピー' + k++; await W.shelf.copy(m.id, uid() + uid().slice(1), name); } catch (e) { cantSave(e); } await again(); setTimeout(() => W.copying = false, 400); }),
         other ? null : act('消す', () => { const yes = el('button', { className: 'btn danger', textContent: '消す' }), no = el('button', { className: 'btn', textContent: 'やめる' }); no.onclick = show; yes.onclick = async () => { if (mine) { W.stop = true; await W.busy; } const f = mine ? null : await holdWork(m.id); if (!mine && !f) return again(); await W.shelf.remove(m.id); f?.(); if (mine) await blankWork(); again(); }; a.replaceChildren(el('p', { textContent: `「${m.name}」を消しますか？ 元には戻せません。` + roadsWith(m.id).map(r => `大きな作品「${r.name}」からも外れます。`).join('') }), el('div', { className: 'row' }, yes, no)); no.focus(); })));
     }; show(); box.append(a);
   }
-  openDialog('pick shelf', el('h2', { textContent: '作品' }), roadShelf(), box, el('p', { className: 'fine', textContent: W.shelf ? '作品は、このブラウザの中に自動で保存されます。同じPCとブラウザを使う人にも見えます。閲覧データを消したり、プライベートウィンドウを閉じたりすると消えます。' : 'このブラウザの中には保存できません。ファイルに書き出して残してください。' }), el('div', { className: 'row fine' }, el('span', { textContent: '別のPCへ移すとき・控えを取るとき：' }), act('ファイルに書き出す', e => download(e.currentTarget)), act('ファイルから読み込む', () => $('#openf').click())), sizeNote(), EXTRA ? el('div', { className: 'row fine' }, el('span', { textContent: 'センサや機器を使った作品をつくるとき：' }), act('拡張機能', () => extDialog())) : '', await oldSimRow(again) || '');
+  if (home) return homeFill(L, held, box, act, await oldSimRow(again), home); openDialog('pick shelf', el('h2', { textContent: '作品' }), roadShelf(), box, el('p', { className: 'fine', textContent: W.shelf ? '作品は、このブラウザの中に自動で保存されます。同じPCとブラウザを使う人にも見えます。閲覧データを消したり、プライベートウィンドウを閉じたりすると消えます。' : 'このブラウザの中には保存できません。ファイルに書き出して残してください。' }), el('div', { className: 'row fine' }, el('span', { textContent: '別のPCへ移すとき・控えを取るとき：' }), act('ファイルに書き出す', e => download(e.currentTarget)), act('ファイルから読み込む', () => $('#openf').click())), sizeNote(), EXTRA ? el('div', { className: 'row fine' }, el('span', { textContent: 'センサや機器を使った作品をつくるとき：' }), act('拡張機能', () => extDialog())) : '', await oldSimRow(again) || '');
 }
 async function importWork0(f) { // これまでの作品ファイルも読める。いまの作品はそのまま残り、新しい作品として加わる
   if (await isRoadFile(f)) return roadImport(f); const o = await readWork(f); if (!await leaveWork() && !confirmLoss()) return false; W.stop = true;
@@ -11396,8 +11406,8 @@ function roadFit(near = []) { // 入りきらないときは、いまの作品�
   two.remove('roadrow', 'roadwrap'); if (![99, 3, 2].some(draw)) { two.add('roadrow'); if (![99, 3, 2, 1, 0].some(draw)) two.add('roadwrap'); }
   roadFit.w = box.clientWidth; if (k) for (const q of [k, ...near]) { const b = q && document.querySelector(`.wbar [data-k="${CSS.escape(q)}"]`); if (b) return b.focus(); } // 描き直しても、キーの位置を失わない
 }
-async function roadOpen(id) { if (id === W.cur?.id) return; if (!await leaveWork()) return confirmLoss(); await openWork(id); }
-async function roadPlay(r) { const I = roadWorks(r); if (!I.length) return; $('#dlg').open && $('#dlg').close(); S.ctx.resume(); if (typeof lineBusy === 'number' && lineBusy) await lineTail; roadUse(r.id); roadWish = { r, start: I[0] }; show(true); roadWish = null; }
+async function roadOpen(id) { if (HOME.on) return homeOpen(id); if (id === W.cur?.id) return; if (!await leaveWork()) return confirmLoss(); await openWork(id); }
+async function roadPlay(r) { const I = roadWorks(r); if (!I.length) return; $('#dlg').open && $('#dlg').close(); if (HOME.on) return homePlay(r); S.ctx.resume(); if (typeof lineBusy === 'number' && lineBusy) await lineTail; roadUse(r.id); roadWish = { r, start: I[0] }; show(true); roadWish = null; }
 
 /* ---------- 大きな作品をつくる・並べ替える ---------- */
 async function roadStart() { // 「ほかの作品とつなぐ」：いまの作品を1つめにして、新しい大きな作品をつくる。もうあれば、どれに入れるかを選ぶ
@@ -11408,7 +11418,7 @@ async function roadKeep() { // いまの作品を、一覧に残る形で保存�
   if (!W.cur.rev) W.cur.sig = ''; if (await saveNow() !== true && !W.cur.rev) { confirmLoss(); return false; } await roadsRead(); return true;
 }
 async function roadNew(withThis) { if (withThis && !await roadKeep()) return; await roadsRead(); const used = new Set(W.roads.map(r => r.name)); let i = 1; while (used.has('大きな作品' + i)) i++; const r = { v: 1, id: uid() + uid().slice(1), name: '大きな作品' + i, at: Date.now(), works: withThis ? [W.cur.id] : [], idle: 60 }; try { await W.shelf.putRoad(r); } catch (e) { return cantSave(e); } roadUse(r.id); await roadsRead(); wayShow(); roadDialog(r.id, true); }
-const roadBlank = () => !W.cur?.rev && W.cur?.sig === JSON.stringify(outline().doc); // つくったばかりで、まだ何も変えていない作品か
+const roadBlank = () => !W.cur || !W.cur.rev && W.cur?.sig === JSON.stringify(outline().doc); // つくったばかりで、まだ何も変えていない作品か
 function roadShelf() { // 「作品」の画面の、大きな作品の並び。まだどこにも入れていない作品は、ここからほかの作品とつなぐ
   const box = el('div', { className: 'roads' }); if (!W.shelf) return null; const add = (txt, fn, title = '') => el('button', { className: 'btn', textContent: txt, title, onclick: fn }), draw = () => box.replaceChildren(el('h3', { textContent: '大きな作品' }), ...(W.roads.length ? [el('div', { className: 'row' }, ...W.roads.map(r => el('button', { className: 'btn', onclick: () => roadDialog(r.id) }, `${r.name}（${roadWorks(r).length}）`)), roadHere() || roadBlank() ? null : add('＋ いまの作品を入れる', () => roadStart(), `「${W.cur.name}」を、大きな作品に入れます`), add('＋ 新しくつくる', () => roadNew()))] : [el('p', { textContent: 'いくつかの作品を並べて、きっかけや時間で、作品から作品へ移れるようにします。' }), el('div', { className: 'row' }, add('ほかの作品とつなぐ', () => roadStart()))]), el('h3', { textContent: '作品' })); draw(); roadsRead().then(() => { draw(); wayShow(); }); return box;
 }
@@ -11725,4 +11735,81 @@ const avFrom = (b, pic) => { const m = mat(pic); return avSame(m, b) && isFinite
 setInterval(() => { // きらきらの高い音と、ばらばらの刻みは、作るのに0.1秒ほどかかり、はじめの1回だけ音が遅れる。静かなうちに作っておく
   if (!S.ctx || S.teaching || S.sketch || document.hidden || S.cards.some(c => S.players.get(c.id)?.busy)) return; for (const c of S.cards) { if (c.on === false || c.move !== 'kira' && c.move !== 'bara') continue; for (const x of c.many && c.set?.length ? c.set : [c]) { const buf = mat(x.snd)?.buf; if (!avSame(mat(x.pic), buf)) continue; if (c.move === 'kira') { chimes(S.ctx, c.speed, false); chimes(S.ctx, c.speed, true); } else for (const h of c.follow ? [.75, .5, 1] : [.75]) chopped(S.ctx, buf, clamp(clamp(c.power) * mix(.6, 1.15, h)), c.speed); } }
 }, 400);
+
+/* ===== home.js ===== */
+// はじめの画面：作品の一覧。作品を選ぶと編集画面へ、「作品を閉じる」でここへ戻る
+//   見分ける部品（重い）は、はじめに作品を選んだときに一度だけ用意する。それまでは、置き場（store.js）だけで一覧を出す
+//   開いている作品は、このタブだけの覚え（sessionStorage）に書いておき、再読み込みしたときはその作品へまっすぐ戻る。新しいタブやアドレスから開いたときは、一覧から始める
+//   閉じるとき止めるもの：カメラ、マイク、音、機器への出力。機器の接続は切らない（次に開いた作品でそのまま使える。作品を切り替えたときと同じ）
+const HOME = { on: true, busy: false, use: { cam: true, mic: true }, first: null, why: '', got: null }; // on 一覧を出している　use 開いたときに使うもの　first はじめて用意するとき、最初に開くもの　why カメラやマイクが使えなかったわけ　got はじめに受け取った映像と音
+const HOME_WAIT = '開いています…', HOME_OPEN = DB_NAME + '/open', HOME_LAST = DB_NAME + '/last'; Object.assign(ICON, { back: 'M15 5l-7 7 7 7' });
+
+/* ---------- 画面 ---------- */
+$('header').prepend(el('button', { className: 'btn', id: 'close', title: '保存して、作品の一覧に戻ります', onclick: () => homeClose() }, icon('back'), '作品を閉じる'));
+$('#start').before(el('div', { id: 'home', role: 'region', 'aria-label': '作品の一覧' }, el('div', { className: 'hometop' },
+  el('div', { className: 'homehead' }, el('div', {}, el('h1', { innerHTML: $('header h1').innerHTML }), el('p', { textContent: $('#start p').textContent })), el('div', { className: 'homeuse' }, el('span', { textContent: '作品を開いたときに使う' }), homeSwitch('cam', 'カメラ'), homeSwitch('mic', 'マイク'))),
+  el('div', { id: 'homebig' })), el('div', { id: 'homelist', className: 'pick shelf' })));
+$('#go').hidden = $('#goless').hidden = true; document.body.classList.add('home');
+function homeSwitch(k, name) { const b = el('button', { className: 'sw', id: 'home' + k }, el('i'), el('span', { textContent: name })); b.setAttribute('role', 'switch'); b.onclick = () => { HOME.use[k] = !HOME.use[k]; homeUse(); }; return b; }
+function homeUse() { for (const k of ['cam', 'mic']) { $('#home' + k).classList.toggle('on', HOME.use[k]); $('#home' + k).setAttribute('aria-checked', HOME.use[k]); } }
+const homeBig = (cls, pic, name, sub, fn) => el('button', { className: cls, disabled: !fn, onclick: fn || null }, pic, el('span', {}, el('small', { textContent: sub[0] }), el('b', { textContent: name }), sub[1] ? el('small', { textContent: sub[1] }) : null));
+function homeFill(L, held, box, act, old, home) { // worksDialog（works.js）が作った一覧を、画面に並べる。名前、複製、消すは、「作品」の画面と同じもの
+  if (!HOME.on) return; if (home !== 'again') $('#dlg').open && $('#dlg').close(); box.firstChild.remove(); homeUse(); let last = ''; try { last = localStorage.getItem(HOME_LAST); } catch (e) { } const m = L.find(x => x.id === last) || L[0], other = m && held.has(LOCK(m.id)), sim = EXTRA && SIM_HERE && WAYS.find(x => x.at && x.id === SIM_ASK);
+  $('#homebig').replaceChildren(...(m ? [homeBig('', el('img', { src: m.thumb, alt: '' }), m.name, ['前回の続き', other ? '別のタブで開いています' : whenOf(m.at)], other ? null : () => homeOpen(m.id))] : []), homeBig('', el('i', { textContent: '＋' }), '新しく作る', [m ? '' : 'はじめての作品', m ? '' : '見本のカードが1枚入っています'], homeNew));
+  const load = act('ファイルから読み込む', () => $('#openf').click());
+  $('#homelist').replaceChildren(...[sim ? el('p', { className: 'homesim', textContent: `${sim.name}と一緒に使います。作品を選ぶか、新しく作ってください。` }) : null, ...(W.roads.length ? [roadShelf(), box] : L.length ? [el('h3', { textContent: '作品' }), box, roadShelf()] : []), // 大きな作品をつくるまでは、作品を先に
+    el('p', { className: 'fine', textContent: W.shelf ? '作品は、このブラウザの中に自動で保存されます。同じPCとブラウザを使う人にも見えます。閲覧データを消したり、プライベートウィンドウを閉じたりすると消えます。' : 'このブラウザの中には保存できません。作品を開いて、右上の「作品」から、ファイルに書き出して残してください。' }),
+    el('div', { className: 'row fine' }, el('span', { textContent: '別のPCでつくった作品や控えを開くとき：' }), load), old, el('p', { className: 'fine', textContent: '映像と音はこのPCの中だけで使い、どこにも送りません。' })].filter(Boolean));
+}
+const homeShow = () => HOME.on && !HOME.busy ? worksDialog('again') : null;
+$('#dlg').addEventListener('close', () => homeShow()); window.addEventListener('focus', () => { if (!$('#dlg').open && !$('#home input, #home .danger')) homeShow(); }); // 大きな作品の画面を閉じたとき、別のタブから戻ったとき
+
+/* ---------- 一覧から作品へ ---------- */
+const homeNew = () => homeGo(async () => { await blankWork(); return true; }), homeOpen = id => homeGo(async () => { const m = W.names.get(id), r = await openWork(id, true); if (r !== true) throw new FileTrouble(r === false ? 'この作品は、別のタブで開いています' : `「${m?.name || 'この作品'}」を開けませんでした。作品は消さずに、一覧に残してあります。`); return true; });
+async function homeGo(f) { // f：作品を開くこと。true を返したら、編集画面へ移る。だめなら一覧のまま
+  if (!HOME.on) return f(); if (HOME.busy) return false; HOME.busy = true; HOME.why = ''; const B = document.body.classList; const warm = B.contains('ready'); let r = false, err = null; const go = async () => { try { r = await f(); } catch (e) { err = e; } };
+  try {
+    if (warm) { B.add('homebusy'); S.ctx.resume(); say(HOME_WAIT); await go(); }
+    else { B.add('homego'); HOME.first = go; await start(HOME.use.cam || HOME.use.mic); if (!B.contains('ready')) err = new FileTrouble($('#startNote').textContent); }
+  } finally { HOME.busy = false; HOME.first = null; B.remove('homego', 'homebusy'); }
+  if (r === true && !err) { homeLeave(); if (HOME.why) say(HOME.why, true); else if ($('#toast').textContent === HOME_WAIT) $('#toast').className = ''; if (warm) for (const k of ['cam', 'mic']) if (HOME.use[k] && !S[k] && !$(`#${k}sw`).disabled) await flip($(`#${k}sw`), k); return true; }
+  homeOff(); homeClear(); await homeShow(); if (err instanceof FileTrouble) say(err.message, true); else if (err) throw err; return false;
+}
+const homeStreams = async () => HOME.got = await homeAsk();
+async function homeAsk() { // 選んだものだけを使う。使えなくても、作品は開く
+  if (!HOME.busy) return openDevices(); const { cam, mic } = HOME.use; try { if (cam && mic) return await openDevices(); const s = await navigator.mediaDevices.getUserMedia(cam ? { video: WANT_V } : { audio: WANT_A }); return cam ? { video: s } : { audio: s }; } catch (e) { HOME.why = cam && mic ? e.message : why(e, cam ? 'カメラ' : 'マイク'); return {}; }
+}
+function homeLeave() { HOME.on = false; document.body.classList.remove('home'); homeMark(); homeUnlock(); }
+async function homePlay(r) { // 大きな作品の「最初から見せる」。全画面は、押した直後でないと入れないので、先に入る
+  document.documentElement.requestFullscreen?.().catch(() => 0); if (await homeOpen(roadWorks(r)[0])) return roadPlay(r); if (document.fullscreenElement) document.exitFullscreen();
+}
+
+/* ---------- 作品を閉じる ---------- */
+async function homeClose() {
+  if (HOME.on || HOME.busy) return; HOME.busy = true; $('#close').disabled = true;
+  try {
+    if (lineBusy) await lineTail; S.open.stop(); for (let i = 0; i < 3; i++) { if (!await leaveWork()) return confirmLoss(); if (W.fail || JSON.stringify(outline().doc) === W.cur?.sig) break; } // 保存している間に変わった分も、残してから閉じる。保存できないときは閉じない
+    const kept = W.cur?.rev && !W.fail ? W.cur.name : ''; HOME.use = { cam: S.cam || $('#camsw').disabled, mic: S.mic || $('#micsw').disabled }; homeOff(); homeClear(); HOME.on = true; document.body.classList.add('home'); $('#home').scrollTop = 0; homeMark.s = ''; try { sessionStorage.removeItem(HOME_OPEN); } catch (e) { } await worksDialog(); $('#homebig button')?.focus({ preventScroll: true }); if (kept) say(`「${kept}」を保存して閉じました`);
+  } finally { HOME.busy = false; $('#close').disabled = false; }
+}
+function homeOff() { if (S.cam) camOff(); if (S.mic) micOff(); for (const s of Object.values(HOME.got || {})) for (const t of s.getTracks()) t.stop(); HOME.got = null; playClip.src?.stop(); try { playRaw.src?.stop(); } catch (e) { } } // カメラ、マイク、試しに鳴らしていた音
+function homeClear() { // 作品を持っていない状態にする。鍵を放すので、別のタブで開ける
+  const w = W.cur; W.stop = true; for (const m of S.mats) if (m.script) scEnd(m); if (S.open) { clearWork(); S.listen.setExtra([]); render(); layoutSim(); } w?.free(); W.cur = null; W.last = ''; $('#wname').value = ''; saveNote('');
+}
+
+/* ---------- 再読み込みしたとき ---------- */
+function homeMark() { // いま開いている作品と、カメラ、マイクの入り切りを、このタブに覚えておく
+  if (HOME.on || !W.cur) return; const s = JSON.stringify({ id: W.cur.id, ...(W.cur.rev ? {} : { blank: true }), cam: S.cam, mic: S.mic }); if (s === homeMark.s) return; homeMark.s = s; try { sessionStorage.setItem(HOME_OPEN, s); if (W.cur.rev) localStorage.setItem(HOME_LAST, W.cur.id); } catch (e) { }
+}
+setInterval(homeMark, 1000); window.addEventListener('pagehide', homeMark);
+function homeUnlock() { // 再読み込みで戻ったときは、まだどこも押していないので、ブラウザが音を止めている。どこかを押したら動かす
+  if (S.ctx.state === 'running') return; const E = ['pointerdown', 'keydown'], on = () => { S.ctx.resume(); for (const k of E) document.removeEventListener(k, on, true); if ($('#toast').textContent === HOME_TAP) $('#toast').className = ''; }; for (const k of E) document.addEventListener(k, on, true); setTimeout(() => { if (S.ctx.state === 'running') return; say(HOME_TAP); clearTimeout(say.t); }, 300);
+}
+const HOME_TAP = '画面のどこかを押すと、音とマイクが動きます';
+(async () => {
+  let was = null; try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') was = JSON.parse(sessionStorage.getItem(HOME_OPEN)); else sessionStorage.removeItem(HOME_OPEN); } catch (e) { } if (was) document.body.classList.add('homego'); // 一覧をちらっと見せない
+  try { W.shelf = await Shelf.open(); navigator.storage?.persist?.().catch(() => 0); } catch (e) { console.error(e); W.fail = e; } await roadsRead();
+  if (was) { HOME.use = { cam: !!was.cam, mic: !!was.mic }; for (let i = 0; i < 10 && (await heldWorks()).has(LOCK(was.id)); i++) await sleep(200); if (W.names.has(was.id)) return homeOpen(was.id); if (was.blank) return homeNew(); document.body.classList.remove('homego'); } // 前のページが鍵を放すまで、少し待つ
+  homeShow();
+})();
 </script></body></html>
