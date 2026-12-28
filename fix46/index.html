@@ -12244,7 +12244,7 @@ function mtOpen(m) { // 開きはじめる。二度呼んでも、仕事は1つ
     try {
       if (m.kind === 'pic') { const cv = m.cv ||= newCanvas(m.w, m.h), im = await createImageBitmap(new Blob([b64(m.id)], { type: 'image/webp' })); if (m.job !== me) return im.close?.(); cv.getContext('2d').drawImage(im, 0, 0, m.w, m.h); im.close?.(); S.stage?.forget(m.id); }
       else { const b = await S.ctx.decodeAudioData(b64(m.id)); if (m.job !== me) return; m.ab = mtCut(b, m); }
-      m.ver++; m.on = true; if (m.kind === 'snd') { if (S.bg?.snd === m.id && bgHum() === m.id) bgSound(); for (const c of S.cards) if (c.snd === m.id && isStay(c)) relive(c); }
+      m.ver++; m.on = true; if (m.kind === 'snd') { if (S.bg?.snd === m.id && bgHum() === m.id) bgSound(); for (const c of S.cards) { const p = S.players.get(c.id); if (isStay(c) && p?.on && p.sndId === m.id && !p.voices.length) { p.stop(); p.head(); } } }
     } catch (e) { console.error(m.id, e); if (m.job === me) { m.job = null; m.cv = null; } throw e; }
   })(); me.catch(() => 0); return me;
 }
