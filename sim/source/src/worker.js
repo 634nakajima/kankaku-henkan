@@ -12,7 +12,7 @@ onmessage = ({ data: d }) => {
   if (d.tick) { if (going) step(); return; }
   if (d.load) { B.load(d.load); B.reset(d.wait ?? 0); if (!going) { going = true; last = performance.now(); byTime(); if (typeof requestAnimationFrame === 'function') byFrame(); } }
   if (d.reset !== undefined) { buf = []; B.reset(d.reset); } if (d.rx) { step(); B.send(d.rx); }
-  if (d.sensor) { const s = B.sensors[d.sensor.i]; if (d.sensor.kind !== undefined) s.kind = d.sensor.kind; if (d.sensor.hand) Object.assign(s.hand, d.sensor.hand); }
+  if (d.sensor) { const s = B.sensors[d.sensor.i]; if (d.sensor.kind !== undefined) s.kind = d.sensor.kind; if (d.sensor.pin !== undefined) s.pin = d.sensor.pin; if (d.sensor.hand) Object.assign(s.hand, d.sensor.hand); }
   if (d.out) Object.assign(B.outs[d.out.i], d.out.set); if (d.imu) { const { on, ...o } = d.imu; if (on !== undefined && on !== B.imu.on) { B.imu.on = on; if (on) B.imu.power(); } if (o.tilt) Object.assign(B.imu.tilt, o.tilt); if (o.jolt !== undefined) B.imu.jolt = o.jolt; }
   if (d.go !== undefined) B.hand.go(d.go); if (d.echo !== undefined) B.echo = d.echo; if (d.ping) postMessage({ pong: d.ping, count: B.count });
 };

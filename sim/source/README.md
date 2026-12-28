@@ -15,3 +15,5 @@ Ubuntu 24.04 の `gcc-avr`、`avr-libc`、`arduino-core-avr` と、[Servo](https
 `npm i avr8js@0.21.1` のあと、`AVR8JS=…/avr8js/dist/cjs python3 src/bundle.py 出力フォルダ`。つなぎ方のくわしい説明は `../guide.html` にあり、`node src/page.js 出力フォルダ` は前のページからの案内を作ります。
 
 `src/fast.py` は avr8js の2か所を速くします。`test/exact.js` で、元のものと同じ結果になるかを比べます。
+
+`src/bread/` は、ブレッドボードの配線図の元です。`figs.js` の1つの表から、絵、手順、つながりの試験（`test/bread.js`）を作ります。`../guide.html` の図も、同じ元から作っています。
