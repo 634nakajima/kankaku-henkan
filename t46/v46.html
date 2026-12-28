@@ -7163,11 +7163,14 @@ class Places {
   clear() { this.prev = null; for (const q of this.at.values()) q.t = -1e9; } // カメラを止めたとき。最後の場所は残す
   use(on) { if (on === this.want) return; this.want = on; if (!on) { this.at.clear(); this.prev = null; } }
   mark() { return this.want ? new Map([...this.at].map(([id, q]) => [id, [q.dx, q.dy]])) : null; } // 見分けを始めた瞬間のしるし。結果が出るまでに動いたぶんを、あとで足す
-  seen(maps, r, mark, now, on) { // 見分けの結果が出たとき
-    if (!mark || !this.want) return; for (const [id, q] of this.at) if (id in r && (r[id] < .1 || !on(id))) { q.hold = true; q.ref = null; } /* もう見えていない（0が「何もない状態」、1が見本と同じ）：最後の場所で止める */ const ids = Object.keys(r).filter(id => maps[id] && r[id] > .33), top = {}; for (const id of ids) top[id] = Math.max(1e-6, ...maps[id]);
+  sure(id, v, on) { // この1回の見分けを、場所に使ってよいか。物が隠れると、手や背景が1回だけ物に似て見えて、そこへ跳ぶことがある。ふだんの点（lv）から急に半分ほどへ落ちた回は使わず、3回続いたら、見え方が変わっただけとみなす。使わない回からは、最後の場所で止める（hold）
+    const q = this.at.get(id); if (!q) return on && v > .33; if (on && v > .33) { if (v > q.lv * .55) q.low = 0; else q.low++; if (!q.low || q.low > 2) return true; } else q.low = 0; q.hold = true; q.ref = null; return false;
+  }
+  seen(maps, r, mark, now, on) { // 見分けの結果が出たとき。on(id)：いま見えていると決まっている物か
+    if (!mark || !this.want) return; const use = new Set(Object.keys(r).filter(id => this.sure(id, r[id], on(id)))), ids = Object.keys(r).filter(id => maps[id] && r[id] > .33), top = {}; for (const id of ids) top[id] = Math.max(1e-6, ...maps[id]);
     for (const id of ids) { // ほかの物のほうがよく似ている升は、その物にゆずる
-      if (!on(id)) continue; const p = placeOf(ids.length > 1 ? maps[id].map((v, c) => ids.some(o => o !== id && maps[o][c] > .08 && maps[o][c] / top[o] > v / top[id]) ? 0 : v) : maps[id]); if (!p) continue; let q = this.at.get(id), size = clamp((p.a - .12) / .33); if (!q) this.at.set(id, q = { dx: 0, dy: 0, t: -1e9 });
-      if (now - q.t > 500) Object.assign(q, { x: p.x, y: p.y, size, X: p.x, Y: p.y, S: size }); else { const m = mark.get(id) || [q.dx, q.dy], ex = p.x + q.dx - m[0] - q.x, ey = p.y + q.dy - m[1] - q.y, e = Math.hypot(ex, ey), k = e > .25 || q.hold ? .8 : Math.min(.8, .2 + 1.2 * Math.max(0, e - .05)); q.x = clamp(q.x + ex * k); q.y = clamp(q.y + ey * k); q.size += (size - q.size) * .35; } q.t = now; q.hold = false;
+      if (!use.has(id)) continue; const p = placeOf(ids.length > 1 ? maps[id].map((v, c) => ids.some(o => o !== id && maps[o][c] > .08 && maps[o][c] / top[o] > v / top[id]) ? 0 : v) : maps[id]); if (!p) continue; let q = this.at.get(id), size = clamp((p.a - .12) / .33); if (!q) this.at.set(id, q = { dx: 0, dy: 0, t: -1e9, lv: Math.min(1, r[id]), low: 0 });
+      if (now - q.t > 500) Object.assign(q, { x: p.x, y: p.y, size, X: p.x, Y: p.y, S: size }); else { const m = mark.get(id) || [q.dx, q.dy], ex = p.x + q.dx - m[0] - q.x, ey = p.y + q.dy - m[1] - q.y, e = Math.hypot(ex, ey), k = e > .25 || q.hold ? .8 : Math.min(.8, .2 + 1.2 * Math.max(0, e - .05)); q.x = clamp(q.x + ex * k); q.y = clamp(q.y + ey * k); q.size += (size - q.size) * .35; } q.t = now; q.hold = false; q.lv += (Math.min(1, r[id]) - q.lv) * .2;
     }
   }
   flow(rgba, now) { // カメラの新しいコマが来るたび（72×56）：物のあたりが動いたぶんだけ、場所をずらす
