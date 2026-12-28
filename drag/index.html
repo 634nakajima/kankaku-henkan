@@ -14091,7 +14091,7 @@ function dgBox(o) { // 画面の点での枠。c：絵の中心（ここを軸�
 const dgAt = (B, x, y) => { const c = Math.cos(B.a), s = Math.sin(B.a); return [B.c[0] + x * c - y * s, B.c[1] + x * s + y * c]; }, dgIn = (B, [x, y]) => { const c = Math.cos(B.a), s = Math.sin(B.a), p = x - B.c[0], q = y - B.c[1]; return [p * c + q * s, -p * s + q * c]; };
 function dgHit(o, p) { const B = dgBox(o); if (!B) return false; const [x, y] = dgIn(B, p), e = Math.max(0, (28 - Math.min(B.r - B.l, B.b - B.t)) / 2); return x > B.l - e && x < B.r + e && y > B.t - e && y < B.b + e; }
 function dgHits(p) { // その場所にある絵。手前から。物の形の絵、（出ていない）物の形の絵、画面いっぱいの絵の順
-  const seen = DG.order.filter(o => o !== S.bg).reverse(), rest = S.cards.filter(o => !seen.includes(o) && o.on !== false && dgHas(o)).reverse(), L = [...seen, ...rest].filter(o => dgHit(o, p)), big = o => dgBox(o).big; return [...L.filter(o => !big(o)), ...L.filter(big)];
+  const seen = DG.order.filter(o => o !== S.bg && o.on !== false).reverse(), rest = S.cards.filter(o => !seen.includes(o) && o.on !== false && dgHas(o)).reverse(), L = [...seen, ...rest].filter(o => dgHit(o, p)), big = o => dgBox(o).big; return [...L.filter(o => !big(o)), ...L.filter(big)];
 }
 
 /* ---------- 選ぶ ---------- */
