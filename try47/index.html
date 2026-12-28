@@ -5274,17 +5274,32 @@ const BUTTONS = true       // ボタン（a b。押すと 1）
 const TOUCH = true         // 金色のロゴをさわる（touch。さわると 1。V2 だけ）
 const LIGHT = false        // 明るさ（light。0〜255）
 const SOUND = false        // まわりの音の大きさ（sound。0〜255。V2 だけ）
-const PIN_P0 = true        // P0 につないだセンサ（s1。0〜1023）。つながないときは false
-const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。つながないときは false
+const DIRECTION = false    // 方角（north 北、east 東。そちらを向くほど大きい。-1000〜1000）。使う前に準備が要る
+const HEADING = false      // 方角を角度で（heading。0〜359。北が0、東が90）。北をまたぐと、0と359の間で値が飛ぶ
+// 端子。はじめは全部切ってある。つないでいない端子を true にすると、でたらめな値が届く
+const TOUCH_P0 = false     // P0 と GND にさわる（t0。両方にさわると 1）
+const TOUCH_P1 = false     // P1 と GND にさわる（t1。両方にさわると 1）
+const PIN_P0 = false       // P0 につないだセンサ（s1。0〜1023）
+const PIN_P1 = false       // P1 につないだセンサ（s2。0〜1023）
 // 出力。o1、o2… の順に、種類と端子の番号を、同じ数だけ書く（2 なら P2）
-const KIND = ["pwm", "light"]
-const PIN = [2, 8]
+// はじめは "none"（なし）。["screen"] にすると、本体の画面が、反応の強さで光る
+const KIND = ["none"]
+const PIN = [2]
 // "pwm"＝強さ（モーター、ペルチェなど）　"switch"＝入/切（リレーなど）　"servo"＝サーボ　"light"＝LEDや明かり
+// "screen"＝本体の画面に出した絵の明るさ　"meter"＝本体の画面の点を、下から順に増やす（どちらも PIN は使わない。画面は1つなので、どちらか1つ）
 // "neopixel"＝NeoPixel（WS2812 など。1本だけ。下の「NeoPixel を使うとき」も書きかえる）
 // "stepper"＝ステッピングモーターを回し続ける　"stepangle"＝その角度を決める。前に - を付けると逆回り
 // 使える端子は 2、8、13、14、15、16。センサをつながなければ 0 と 1 も使える
 // 強さ・サーボ・LED は、合わせて4つまで。入/切は、残りの端子ならいくつでも
 // ステッピングモーターは端子を4本使う。13 と書くと P13〜P16、0 と書くと P0・P1・P2・P8 を IN1〜IN4 へ
+// "screen" で光らせる絵。# の所が光る。. と # を書きかえると、絵が変わる
+const PICTURE = images.createImage(`
+. # . # .
+# # # # #
+# # # # #
+. # # # .
+. . # . .
+`)
 const FAST = 500           // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const TURN = 360           // "stepangle" のとき、100 で何度まで回すか
 // NeoPixel を使うとき：MakeCode の「拡張機能」で neopixel を足し、下の4行の頭の // を消す
@@ -5424,6 +5439,19 @@ function paint(value: number) {  // value％ぶんの粒を、いまの色で光
     send()
 }
 
+// 本体の画面を、value％の明るさか、点の数で光らせる
+function screen(value: number, meter: boolean) {
+    let bright = Math.idiv(255 * value, 100)
+    if (!V2 && LIGHT) bright = value >= 50 ? 255 : 0   // V1 で明るさを測るときは、点の濃さを変えられない
+    const dots = Math.idiv(25 * value + 99, 100)       // 0 のときだけ、全部消える
+    for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 5; x++) {
+            const on = meter ? (4 - y) * 5 + x < dots : PICTURE.pixel(x, y)
+            led.plotBrightness(x, y, on ? (meter ? 255 : bright) : 0)
+        }
+    }
+}
+
 function drive(i: number, value: number) {
     power[i] = Math.constrain(value, 0, 100)
     const kind = KIND[i]
@@ -5436,6 +5464,8 @@ function drive(i: number, value: number) {
         pins.digitalWritePin(pin, power[i] >= 50 ? 1 : 0)  // 50以上で入
     } else if (kind == "neopixel") {
         paint(power[i])
+    } else if (kind == "screen" || kind == "meter") {
+        screen(power[i], kind == "meter")
     } else if (kind != "none") {
         pins.analogWritePin(pin, Math.round(power[i] * 10.23))
     }
@@ -5454,12 +5484,15 @@ function read(pin: AnalogReadWritePin): number {
 function tell() {
     let outs = ""
     for (let i = 0; i < KIND.length; i++) {
-        if (KIND[i] != "none") outs += ",o" + (i + 1) + "=" + KIND[i].replace("-", "")
+        const kind = KIND[i] == "screen" || KIND[i] == "meter" ? "light" : KIND[i].replace("-", "")  // 本体の画面は、アプリでは LED と同じ扱い
+        if (kind != "none") outs += ",o" + (i + 1) + "=" + kind
     }
     if (outs) serial.writeLine("# out " + outs.substr(1))
     let ins = ""
     if (BUTTONS) ins += ",a=button,b=button"
     if (TOUCH && V2) ins += ",touch=button"
+    if (TOUCH_P0) ins += ",t0=button"
+    if (TOUCH_P1) ins += ",t1=button"
     if (ins) serial.writeLine("# in " + ins.substr(1))
 }
 
@@ -5471,6 +5504,13 @@ input.setAccelerometerRange(AcceleratorRange.FourG)
 for (let i = 0; i < KIND.length; i++) {
     if (KIND[i].indexOf("step") >= 0) motors.push(new StepMotor(i))
     else drive(i, 0)
+}
+// 方角の準備。まだのときだけ、画面に「TILT TO FILL SCREEN」と流れる。ボードを傾けて全部の点をつけると、終わって先へ進む
+// 済んだ準備はボードが覚える。やり直すときは、A を押したまま電源を入れ直す（またはリセットする）
+if (DIRECTION || HEADING) {
+    basic.pause(200)
+    if (input.buttonIsPressed(Button.A)) input.calibrateCompass()
+    else input.compassHeading()
 }
 // 強さと LED は、1秒に1000回の点滅で変える。サーボを使うときは、全部が1秒に50回になる（部品のつくりで、別々にはできない）
 if (!servos_) {
@@ -5505,8 +5545,17 @@ loops.everyInterval(20, function () {
     if (TOUCH && V2) text += ",touch:" + (input.logoIsPressed() ? 1 : 0)  // V1 で読むとプログラムが止まるので、V2 のときだけ
     if (LIGHT) text += ",light:" + input.lightLevel()
     if (SOUND && V2) text += ",sound:" + input.soundLevel()
-    if (PIN_P0) text += ",s1:" + read(AnalogReadWritePin.P0)
-    if (PIN_P1) text += ",s2:" + read(AnalogReadWritePin.P1)
+    if (DIRECTION || HEADING) {
+        const h = input.compassHeading()
+        if (h >= 0) {                  // 準備の途中は、マイナスの数が返る
+            if (DIRECTION) text += ",north:" + Math.round(1000 * Math.cos(h * Math.PI / 180)) + ",east:" + Math.round(1000 * Math.sin(h * Math.PI / 180))
+            if (HEADING) text += ",heading:" + h
+        }
+    }
+    if (TOUCH_P0) text += ",t0:" + (input.pinIsPressed(TouchPin.P0) ? 1 : 0)
+    else if (PIN_P0) text += ",s1:" + read(AnalogReadWritePin.P0)
+    if (TOUCH_P1) text += ",t1:" + (input.pinIsPressed(TouchPin.P1) ? 1 : 0)
+    else if (PIN_P1) text += ",s2:" + read(AnalogReadWritePin.P1)
     if (text) serial.writeLine(text.substr(1))
 
     let now = input.runningTime()
@@ -8829,7 +8878,7 @@ S.ext = {}; S.act = newAct(); const hasDev = () => !!S.ext.device, extMat = id =
 const extDoc = () => devUsed() ? { app: EXT_TAG, ext: { ...S.ext }, act: S.act } : S.ext.own || S.ext.script || S.ext.midi ? { ext: { ...S.ext } } : {}; // 機器を使っている作品には印を付け、前の版で開いて壊れるのを防ぐ。オノマトペだけの作品は、前の版でも「ぽよん」になって開ける
 function extClear() { S.ext = {}; S.act = newAct(); midiShow(); uiLoad(); if (!S.dev) return; S.dev.fresh(); S.dev.zero(); S.dev.outs.clear(); S.dev.M = S.dev.J = null; showDev(); }
 async function extLoad(o) { if (o.app !== EXT_TAG && !o.ext) return; if (o.app === EXT_TAG || o.ext.device) await extReady(); S.ext = { ...o.ext }; S.act = { ...newAct(), ...o.act }; uiLoad(); for (const x of S.act.outs) if (x.kind !== 'motor' || x.rest || x.lo !== .3 || x.hi !== 1) x.hand ??= !x.told; } // 前の版で種類や強さを決めてあった出力は、手で選んだものとして残す
-const actTrig = t => t.kind === 'act' ? { ...t } : { id: t.id, kind: 'act', name: t.name, how: 'show', takes: [], sense: t.sense ?? .5 }, oldCard = c => { if (c.outs) { const f = S.act.outs.find(o => c.outs[o.n]?.on); if (!!c.out !== !!f || f && (c.outCh !== f.n || c.outMax !== c.outs[f.n].max)) { c = { ...c }; delete c.outs; } } if (c.vib === undefined) return c; const { vib, vibMax, vibCh, ...o } = c; return { ...o, out: vib, outMax: vibMax ?? 1 }; }; // 拡張版の試作1の作品は、ふるまいだけ覚え直せば使える
+const actTrig = t => t.kind === 'act' ? { ...t } : { id: t.id, kind: 'act', name: t.name, how: 'show', takes: [], sense: t.sense ?? .5 }, oldCard = c => { if (c.outs) { const f = S.act.outs.find(o => c.outs[o.n]?.on); if (!!c.out !== !!f || f && (c.outCh ?? f.n) !== f.n || f && c.outMax !== undefined && c.outMax !== c.outs[f.n].max) { c = { ...c }; delete c.outs; } } if (c.vib === undefined) return c; const { vib, vibMax, vibCh, ...o } = c; return { ...o, out: vib, outMax: vibMax ?? 1 }; }; // 拡張版の試作1の作品は、ふるまいだけ覚え直せば使える
 function extOpened() { wayShow(); scriptOpened(); midiOpened(); if (!S.dev) return; showDev(); S.dev.learn().then(renderSoon); if (hasDev()) { wakeSerial(); if (hueOuts().length) S.hue.wake(); } }
 let readying = null; const extReady = () => readying ||= (async () => { await addAnimals(S.ctx); S.dev = new Device(); S.hue = new Hue(); S.dev.view = showDev; S.hue.view = () => { hueLamps(); if ($('#dlg.hue')) hueDialog(); }; buildDev(); })(); // 使うときに初めて用意する
 function extTick(now, dt) { nowRoute(); scriptTick(now, dt); if (!S.dev || !hasDev()) return; S.dev.tick(now, dt); if (!document.body.classList.contains('show') && !$('#dlg').open) paintDev(dt); }
@@ -8902,7 +8951,7 @@ function devDialog() {
     const backSel = o => { const q = el('select', {}, ...[['orig', '元の明かりに戻す'], ['dark', '消しておく']].map(([v, t]) => el('option', { value: v, textContent: t, selected: (o.back || 'orig') === v }))); q.onchange = () => { o.back = q.value; }; return el('label', {}, el('span', { textContent: '何もないとき' }), q); };
     return el('div', { className: 'outrow' }, el('div', { className: 'row gap' }, nm, kd, go('動かす', () => buzz(o.n, 1, 800)), o.kind === 'hue' ? go('Hueとつなぐ', () => hueDialog()) : null, S.act.outs.length > 1 ? go('外す', () => { S.act.outs.splice(i, 1); D.outs.delete(o.n); for (const c of S.cards) if (outsOf(c)[o.n]) setOut(c, o.n, null); list(); render(); }, 'link') : null), el('div', { className: 'three' }, ...(o.kind === 'switch' ? [sec(o, 'min', '最短の入り時間', '入ったら、少なくともこの時間は切りません', ON_MIN, 3), sec(o, 'max', 'つけっぱなしの上限', '反応が続いていても、この時間で切ります', ON_MAX, 60)] : o.kind === 'phonebuzz' ? [] : [o.kind === 'hue' ? backSel(o) : o.kind === 'phonescreen' ? null : kn('rest', '何もないとき', '止まっているときに送る値'), kn('lo', o.kind === 'motor' ? '最小の強さ' : '弱いとき', 'いちばん弱い反応のときに送る値'), kn('hi', o.kind === 'motor' ? '最大の強さ' : '強いとき', 'いちばん強い反応のときに送る値')])), o.kind === 'neopixel' ? calmSel(o) : /^phone/.test(o.kind) ? phoneNote(o) : null);
   }), S.act.outs.length < 6 ? go('出力を増やす', () => { let i = 1; while (S.act.outs.some(o => o.n === 'o' + i)) i++; S.act.outs.push({ n: 'o' + i, kind: 'motor', ...(({ rest, lo, hi }) => ({ rest, lo, hi }))(OUT_KIND.motor) }); list(); render(); }) : null, S.act.outs.length < 6 && !phoneOuts().length ? go('スマホの振動と画面を足す', () => { addPhoneOuts(); list(); render(); hueLamps(); }) : null, S.act.outs.length < 6 && !hueOuts().length ? go('Hueの電球を足す', () => { const { rest, lo, hi } = OUT_KIND.hue; S.act.outs.push({ n: 'hue1', kind: 'hue', rest, lo, hi }); list(); render(); hueLamps(); }) : null].filter(Boolean)); list();
-  d.append(outs, el('p', { className: 'fine', textContent: '機器には 0〜100 の数が届きます。Hueの電球には、機器を通さず、パソコンから直接送ります。モーターは、「最小の強さ」を少しずつ動かして、回り出した所に合わせると、弱い反応も途切れずに伝わります。ペルチェのように弱くても働く物は、0に近づけます。入/切の出力は、カードで決めた強さを超えると入ります。' }), el('h3', { textContent: '機器に入れるプログラム' }), el('div', { className: 'row gap' }, go('micro:bit 用をコピー', x => copyCode('microbit', x)), go('Arduino 用をコピー', x => copyCode('arduino', x)), el('a', { className: 'btn', href: GUIDE, target: '_blank', rel: 'noopener', textContent: 'つなぎ方と部品' })));
+  d.append(outs, el('p', { className: 'fine', textContent: '機器には 0〜100 の数が届きます。Hueの電球には、機器を通さず、パソコンから直接送ります。モーターは、「最小の強さ」を少しずつ動かして、回り出した所に合わせると、弱い反応も途切れずに伝わります。ペルチェのように弱くても働く物は、0に近づけます。入/切の出力は、カードで決めた強さを超えると入ります。' }), el('h3', { textContent: '機器に入れるプログラム' }), el('div', { className: 'row gap' }, go('micro:bit 用をコピー', x => copyCode('microbit', x)), go('Arduino 用をコピー', x => copyCode('arduino', x)), el('a', { className: 'btn', href: GUIDE, target: '_blank', rel: 'noopener', textContent: 'つなぎ方と部品' })), el('p', { className: 'fine', textContent: 'micro:bit 用は、はじめは本体のセンサだけを送ります。ボードの画面を光らせるときや、端子に物をつなぐときは、「つなぎ方と部品」で使う物を選ぶと、設定済みのプログラムをコピーできます。' }));
   D.relist = () => { if (d.open && outs.isConnected) list(); }; let ks = ''; const vals = new Map(), tm = setInterval(() => { if (!d.open || !live.isConnected) { clearInterval(tm); D.force = null; if (tms.skip) { D.learn(); } return; } const N = [...D.chans.keys()].filter(n => !isUi(n)), k = N.join(); if (k !== ks || !k) { ks = k; vals.clear(); live.replaceChildren(...(N.length ? N.map(n => { const v = el('span'), x = el('button', { className: 'chan', title: '見分けに使う・使わない' }, el('b', { textContent: n }), v), show = () => { const off = S.act.skip.includes(n); x.classList.toggle('off', off); x.setAttribute('aria-pressed', !off); }; vals.set(n, v); x.onclick = () => { S.act.skip = S.act.skip.includes(n) ? S.act.skip.filter(q => q !== n) : [...S.act.skip, n]; tms.skip = true; show(); }; show(); return x; }) : [el('span', { textContent: 'まだ届いていません' })])); } for (const [n, v] of vals) v.textContent = +D.chans.get(n)?.v.toFixed(2); }, 120);
 }
 async function copyCode(k, b) { const t = $('#code-' + k).textContent.trim() + '\n', was = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = 'コピーしました'; setTimeout(() => b.textContent = was, 1600); } catch (e) { const a = el('textarea', { value: t, className: 'code' }); b.parentElement.after(a); a.select(); } }
