@@ -14543,7 +14543,7 @@ SHELF.unshift({ id: 'hstar', demo: '指先で動かす光（手の動き）', by
 
 /* ===== dragdemo.js ===== */
 // 縦の大きさ、横の大きさに値をつなぐ見本。縦にのびた分だけ持ち上げて、足もとを動かさない
-DEMOS.push(['声で縦にのびるお餅（値をつなぐ）', '', () => { S.bg.pic = 'cc-washi'; addCard({ stay: true, pic: 'mochi', move: 'none', wires: [wireMk('mic.loud', 'sy', 50, 170, .12), wireMk('mic.loud', 'sx', 118, 80, .12), wireMk('mic.loud', 'y', -52, 0, .12), wireMk('fix', 'size', 70, 70)] }); }, micTip('声を出すと、お餅が縦にのびます。大きい声ほど、高く、細くなります'), {}]);
+DEMOS.push(['声で縦にのびるお餅（値をつなぐ）', '', () => { S.bg.pic = 'cc-washi'; addCard({ stay: true, pic: 'mochi', move: 'none', wires: [wireMk('mic.loud', 'sy', 50, 170, .12), wireMk('mic.loud', 'sx', 118, 80, .12), wireMk('mic.loud', 'y', -52, -8, .12), wireMk('fix', 'size', 70, 70)] }); }, micTip('声を出すと、お餅が縦にのびます。大きい声ほど、高く、細くなります'), {}]);
 SHELF.unshift({ id: 'nobi', demo: '声で縦にのびるお餅（値をつなぐ）', by: 'voice', need: 'mic', name: '声で縦にのびるお餅', line: '声が大きいほど、上へ細長くのびる', how: '「あー」と声を出して、だんだん大きくしてみてください。静かにすると、つぶれて平らになります。', next: [['「縦の大きさ」の範囲を広げて、もっとのばす', 'wire', 0], ['「横の大きさ」のつなぎを外して、ちがいをくらべる', 'wire', 0], ['お餅を、自分の写真に替える', 'pic', 0]] });
 
 /* ===== guest.js ===== */
@@ -14805,7 +14805,7 @@ ICON.dgmove = 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3
 const DG_AS = { poyon: 'poyon', own: 'poyon', torori: 'still', suu: 'still', none: 'none', code: 'code' };
 function dgLayers(L, dt) { // 舞台に描く直前に呼ばれる
   DG.seen.clear(); DG.order = []; for (const l of L) if (l.own && !DG.seen.has(l.own)) { DG.order.push(l.own); DG.seen.set(l.own, l); } if (DG.sel && (DG.work !== W.cur || DG.sel !== S.bg && !S.cards.includes(DG.sel) || !dgHas(DG.sel))) dgPick(null);
-  const o = DG.sel, ok = o && dgReady(); if (!ok) { DG.ghost = 0; dgPaint(); return; } const l = DG.seen.get(o), a = l ? l.alpha * (l.max ?? 1) * Math.min(1, l.rise ?? 1) : 0, to = clamp(1 - a / DG_GHOST) * DG_GHOST; DG.ghost += (to - DG.ghost) * Math.min(1, dt / .06);
+  const o = DG.sel, ok = o && dgReady(); if (!ok) { DG.ghost = 0; dgPaint(); return; } const l = DG.seen.get(o), a = l ? l.alpha * (l.max ?? 1) * Math.min(1, l.rest ? 1 : l.rise ?? 1) : 0, to = clamp(1 - a / DG_GHOST) * DG_GHOST; DG.ghost += (to - DG.ghost) * Math.min(1, dt / .06);
   if (DG.ghost > .02) { const m = env.picture(dgMat(o)?.id); if (m) { const g = o === S.bg ? { mat: m, move: 'still' } : { mat: m, move: DG_AS[o.move] || 'kira' }, q = wireLayer(o, fxLook(o, Object.assign(g, { power: 0, b1: 0, b2: 0, pop: 1, rise: 1, solid: true, alpha: DG.ghost }))); if (q) { q.max = 1; L.push(q); if (!l) DG.seen.set(o, q); } } } dgPaint();
 }
 function dgPaint() { // 枠、つまみ、案内の線、知らせ
