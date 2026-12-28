@@ -12504,7 +12504,7 @@ SHELF.unshift(
 //   手が消えたとき：0.3秒は待ち（一瞬の見失いで切れないように）、きっかけを終える。値は最後のまま待つ
 //   使わない作品には何も書かないので、前の作品の中身は変わらない
 const HAND_AT = ['../hand.js', 'https://www.634nakajima.com/kankaku-henkan/hand/hand.js'], HAND_GAP = 31, HAND_LOST = .3, HAND_HOW = { pinch: 'つまむ', open: '手を開く', grip: 'にぎる', in: '手が映る' }, HAND_SIDE = { '': 'どちらの手でも', r: '右手', l: '左手' }; // GAP：カメラの1コマごと（ミリ秒）
-const HAND_LINE = { pinch: [.3, .45], open: [.8, .6], grip: [.15, .32] }, HAND_ON = .05, HAND_OFF = .1; // LINE：[なったとみなす線, 終わったとみなす線]。間をあけて、境目でばたつかないように　ON・OFF：線を越えてから決めるまでの秒数
+const HAND_LINE = { pinch: [.3, .45], open: [.8, .6], grip: [.12, .2] }, HAND_ON = .05, HAND_OFF = .1; // LINE：[なったとみなす線, 終わったとみなす線]。間をあけて、境目でばたつかないように　ON・OFF：線を越えてから決めるまでの秒数
 const hasHand = () => !!S.ext.hand, isHand = t => t?.kind === 'hand';
 
 /* ---------- 21の点から、指の形を読む ---------- */
