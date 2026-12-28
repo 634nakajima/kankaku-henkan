@@ -13,6 +13,6 @@ onmessage = ({ data: d }) => {
   if (d.boot !== undefined) B.boot(d.boot); if (d.power !== undefined) { B.off = !d.power; if (B.off) B.stop(); else B.boot(300); } if (d.rx) { step(); if (!B.off) B.type(d.rx); }
   if (d.sensor) { const s = B.sensors[d.sensor.i]; if (d.sensor.kind !== undefined) s.kind = d.sensor.kind; if (d.sensor.hand) Object.assign(s.hand, d.sensor.hand); }
   if (d.out) Object.assign(B.outs[d.out.i], d.out.set); if (d.body) { if (d.body.tilt) Object.assign(B.imu.tilt, d.body.tilt); if (d.body.jolt !== undefined) B.imu.jolt = d.body.jolt; if (d.body.push) B.imu.push = d.body.push; }
-  if (d.btn) B.press(d.btn.k, d.btn.on); if (d.light !== undefined) B.light.v = d.light; if (d.sound !== undefined) B.sound.v = d.sound;
+  if (d.btn) B.press(d.btn.k, d.btn.on); if (d.light !== undefined) B.light.v = d.light; if (d.sound !== undefined) B.sound.v = d.sound; if (d.head !== undefined) B.head = d.head;
   if (d.go !== undefined) B.hand.go(d.go); if (d.echo !== undefined) B.echo = d.echo; if (d.ping) postMessage({ pong: d.ping, count: B.count, lost: B.count.lost });
 };

@@ -7,5 +7,5 @@ exports.board = () => { const g = base(); vm.runInContext(exports.simText() + '\
   const run = async n => { for (let i = 0; i < n; i++) { g.clock.stir = false; B.tick(); if (g.clock.stir) await new Promise(r => setImmediate(r)); } }; return { B, run, out, errs, say: s => B.type(new TextEncoder().encode(s)), cost: ms => { const S = g.SIM_.serial, f = S.writeString; S.writeString = s => { g.clock.cpu += ms; f(s); }; } }; };
 exports.R = R;
 // つなぎ方のページのプログラムを、画面と同じように書きかえる。neo：3つ目の出力を NeoPixel にし、4行の // を消す
-exports.app = () => R('fw/guide.ts').replace(/(const PIN_P[01] = )true/g, '$1false');
+exports.app = () => R('fw/guide.ts').replace(/^(const KIND = ).*/m, '$1["pwm", "light"]').replace(/^(const PIN = ).*/m, '$1[2, 8]'); // 画面のはじめの形（o1 に強さ、o2 に LED）
 exports.neo = (s, n, kind = '["pwm", "light", "neopixel"]', pin = '[2, 8, 16]') => s.replace(/^(const KIND = ).*/m, '$1' + kind).replace(/^(const PIN = ).*/m, '$1' + pin).replace(/^\/\/(?=const strip = |strip\.setB|shine = |send = )/gm, '').replace(/^(const PIXELS = )\d+/m, '$1' + n).replace(/(neopixel\.create\(.*, )\d+(, Neo)/, '$1' + n + '$2');

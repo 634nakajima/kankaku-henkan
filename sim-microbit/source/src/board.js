@@ -12,7 +12,7 @@ class Pwm {
 class Board {
   constructor(px) {
     this.px = px; this.sensors = [new Sensor(), new Sensor()]; this.imu = new Imu(); this.hand = new Hand(this.sensors, this.imu); this.outs = Array.from({ length: 6 }, () => ({ pins: [], kind: 'none', motor: new Motor(), horn: new Horn(), stepper: new Stepper(), now: 0, duty: 0, us: 0, at: 0, was: 0, on: false, px: null })); this.pwm = new Pwm();
-    this.light = { v: .5, now: 128 }; this.sound = { v: .06, now: 14 }; this.echo = 0; this.ms = 0; this.code = null; this.rt = null; this.wait = 1e12; this.onTx = () => 0; this.onError = () => 0; this.btn = {}; this.line = { in: [], out: [], end: 0, inEnd: 0 }; this.baud = 115200; this.count = { boot: 0, lost: 0 }; this.patch();
+    this.light = { v: .5, now: 128 }; this.sound = { v: .06, now: 14 }; this.head = 0; this.echo = 0; this.ms = 0; this.code = null; this.rt = null; this.wait = 1e12; this.onTx = () => 0; this.onError = () => 0; this.btn = {}; this.line = { in: [], out: [], end: 0, inEnd: 0 }; this.baud = 115200; this.count = { boot: 0, lost: 0 }; this.patch();
   }
   get b() { return this.rt?.board; }
   get alive() { return !!this.rt && !this.rt.dead && !this.crash; }
@@ -76,7 +76,7 @@ class Board {
   }
   pinsOut() { // 端子に出ている電気から、部品を動かす
     let shake = 0; const E = this.b?.edgeConnectorState, PF = this.px.PinFlags, live = this.alive || this.crash; for (const o of this.outs) {
-      if (o.kind === 'none') { o.now = 0; o.motor.step(0); continue; } if (o.kind === 'stepper') { if (!live) o.stepper.bits = 0; o.now = o.stepper.run(this.ms - 1, this.ms, this.ms); continue; } if (o.kind === 'neopixel') { o.now = o.px ? o.px.reduce((a, b) => a + b, 0) / o.px.length / 255 : 0; continue; }
+      if (!o.pins.length || o.kind === 'none') { o.now = o.duty = o.us = 0; o.motor.step(0); continue; } if (o.kind === 'stepper') { if (!live) o.stepper.bits = 0; o.now = o.stepper.run(this.ms - 1, this.ms, this.ms); continue; } if (o.kind === 'neopixel') { o.now = o.px ? o.px.reduce((a, b) => a + b, 0) / o.px.length / 255 : 0; continue; }
       const id = 100 + o.pins[0], p = live ? E?.getPin(id) : null, out = p && p.mode & PF.Output, an = out && p.mode & PF.Analog, per = this.pwm.period; o.duty = !out ? 0 : an ? this.pwm.duty(id) : p.value ? 1 : 0; const us = an ? o.duty * per : 0; o.us = per >= 10000 && per <= 30000 && us > 380 && us < 2700 ? us : 0;
       if (o.kind === 'servo') o.now = o.horn.step(544 + (o.us - 500) * .928, o.us > 0); else if (o.kind === 'pwm') { shake = Math.max(shake, o.motor.step(o.duty)); o.now = o.duty; } else if (o.kind === 'switch') { const on = o.duty >= .5; if (on !== o.on) { o.was = on ? 0 : this.ms - o.at; o.at = this.ms; o.on = on; } o.now = on ? 1 : 0; } else o.now = o.duty;
     } return shake;
@@ -85,7 +85,7 @@ class Board {
     this.ms++; clock.T = Math.max(this.ms, clock.T + clock.cpu); clock.cpu = 0; const busy = clock.T >= this.ms + 1; /* 前の仕事が、まだ終わっていない */ if (this.off) return; const e = this.pinsOut() * this.echo; this.hand.step(); for (const s of this.sensors) s.step(this.ms, e); this.imu.step(this.ms, e);
     const L = this.light, N = this.sound; L.now = follow(L.now, clamp(255 * L.v, 0, 255), 60); N.now = follow(N.now, clamp(255 * N.v + (this.hand.kind === 'tap' && this.hand.t < .06 ? 150 : 0), 0, 255), N.v * 255 > N.now ? 12 : 60);
     if (this.wait > 0) { if (--this.wait <= 0 && this.code) this.start(); return; } const b = this.b; if (!b) return;
-    if (this.ms % 20 === 0 && !this.crash) { this.pose(); const x = this.sensors; b.lightSensorState.lightLevel = clamp(Math.round(L.now + gauss() * .8), 0, 255); b.microphoneState.setLevel(clamp(Math.round(N.now + Math.abs(gauss()) * 1.5), 0, 255)); x.forEach((s, i) => { const p = b.edgeConnectorState.getPin(100 + i), on = Math.max(s.hand.on, s.act.on) > .5 && s.kind !== 'none'; if (on !== p.touched) { p.touched = on; this.event(p.id, on ? 1 : 2); if (!on) this.event(p.id, 3); } }); }
+    if (this.ms % 20 === 0 && !this.crash) { this.pose(); const x = this.sensors; if (b.compassState) b.compassState.heading = this.head; b.lightSensorState.lightLevel = clamp(Math.round(L.now + gauss() * .8), 0, 255); b.microphoneState.setLevel(clamp(Math.round(N.now + Math.abs(gauss()) * 1.5), 0, 255)); x.forEach((s, i) => { const p = b.edgeConnectorState.getPin(100 + i), on = Math.max(s.hand.on, s.act.on) > .5 && s.kind !== 'none'; if (on !== p.touched) { p.touched = on; this.event(p.id, on ? 1 : 2); if (!on) this.event(p.id, 3); } }); }
     this.hear(); if (!this.crash && !busy) clock.fire(); this.say();
   }
   leds() { const I = this.b?.ledMatrixState; if (!I || I.disabled || this.off) return null; const k = (I.brigthness ?? 255) / 255, d = I.image.data, grey = I.displayMode === this.px.DisplayMode.greyscale; return Array.from({ length: 25 }, (_, i) => d[i] ? k * (grey ? d[i] / 255 : 1) : 0); }

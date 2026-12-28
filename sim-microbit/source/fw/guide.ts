@@ -9,17 +9,32 @@ const BUTTONS = true       // ボタン（a b。押すと 1）
 const TOUCH = true         // 金色のロゴをさわる（touch。さわると 1。V2 だけ）
 const LIGHT = false        // 明るさ（light。0〜255）
 const SOUND = false        // まわりの音の大きさ（sound。0〜255。V2 だけ）
-const PIN_P0 = true        // P0 につないだセンサ（s1。0〜1023）。つながないときは false
-const PIN_P1 = true        // P1 につないだセンサ（s2。0〜1023）。つながないときは false
+const DIRECTION = false    // 方角（north 北、east 東。そちらを向くほど大きい。-1000〜1000）。使う前に準備が要る
+const HEADING = false      // 方角を角度で（heading。0〜359。北が0、東が90）。北をまたぐと、0と359の間で値が飛ぶ
+// 端子。はじめは全部切ってある。つないでいない端子を true にすると、でたらめな値が届く
+const TOUCH_P0 = false     // P0 と GND にさわる（t0。両方にさわると 1）
+const TOUCH_P1 = false     // P1 と GND にさわる（t1。両方にさわると 1）
+const PIN_P0 = false       // P0 につないだセンサ（s1。0〜1023）
+const PIN_P1 = false       // P1 につないだセンサ（s2。0〜1023）
 // 出力。o1、o2… の順に、種類と端子の番号を、同じ数だけ書く（2 なら P2）
-const KIND = ["pwm", "light"]
-const PIN = [2, 8]
+// はじめは "none"（なし）。["screen"] にすると、本体の画面が、反応の強さで光る
+const KIND = ["none"]
+const PIN = [2]
 // "pwm"＝強さ（モーター、ペルチェなど）　"switch"＝入/切（リレーなど）　"servo"＝サーボ　"light"＝LEDや明かり
+// "screen"＝本体の画面に出した絵の明るさ　"meter"＝本体の画面の点を、下から順に増やす（どちらも PIN は使わない。画面は1つなので、どちらか1つ）
 // "neopixel"＝NeoPixel（WS2812 など。1本だけ。下の「NeoPixel を使うとき」も書きかえる）
 // "stepper"＝ステッピングモーターを回し続ける　"stepangle"＝その角度を決める。前に - を付けると逆回り
 // 使える端子は 2、8、13、14、15、16。センサをつながなければ 0 と 1 も使える
 // 強さ・サーボ・LED は、合わせて4つまで。入/切は、残りの端子ならいくつでも
 // ステッピングモーターは端子を4本使う。13 と書くと P13〜P16、0 と書くと P0・P1・P2・P8 を IN1〜IN4 へ
+// "screen" で光らせる絵。# の所が光る。. と # を書きかえると、絵が変わる
+const PICTURE = images.createImage(`
+. # . # .
+# # # # #
+# # # # #
+. # # # .
+. . # . .
+`)
 const FAST = 500           // ステッピングモーターのいちばん速い速さ（段／秒。約4096段で1回転）
 const TURN = 360           // "stepangle" のとき、100 で何度まで回すか
 // NeoPixel を使うとき：MakeCode の「拡張機能」で neopixel を足し、下の4行の頭の // を消す
@@ -159,6 +174,19 @@ function paint(value: number) {  // value％ぶんの粒を、いまの色で光
     send()
 }
 
+// 本体の画面を、value％の明るさか、点の数で光らせる
+function screen(value: number, meter: boolean) {
+    let bright = Math.idiv(255 * value, 100)
+    if (!V2 && LIGHT) bright = value >= 50 ? 255 : 0   // V1 で明るさを測るときは、点の濃さを変えられない
+    const dots = Math.idiv(25 * value + 99, 100)       // 0 のときだけ、全部消える
+    for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 5; x++) {
+            const on = meter ? (4 - y) * 5 + x < dots : PICTURE.pixel(x, y)
+            led.plotBrightness(x, y, on ? (meter ? 255 : bright) : 0)
+        }
+    }
+}
+
 function drive(i: number, value: number) {
     power[i] = Math.constrain(value, 0, 100)
     const kind = KIND[i]
@@ -171,6 +199,8 @@ function drive(i: number, value: number) {
         pins.digitalWritePin(pin, power[i] >= 50 ? 1 : 0)  // 50以上で入
     } else if (kind == "neopixel") {
         paint(power[i])
+    } else if (kind == "screen" || kind == "meter") {
+        screen(power[i], kind == "meter")
     } else if (kind != "none") {
         pins.analogWritePin(pin, Math.round(power[i] * 10.23))
     }
@@ -189,12 +219,15 @@ function read(pin: AnalogReadWritePin): number {
 function tell() {
     let outs = ""
     for (let i = 0; i < KIND.length; i++) {
-        if (KIND[i] != "none") outs += ",o" + (i + 1) + "=" + KIND[i].replace("-", "")
+        const kind = KIND[i] == "screen" || KIND[i] == "meter" ? "light" : KIND[i].replace("-", "")  // 本体の画面は、アプリでは LED と同じ扱い
+        if (kind != "none") outs += ",o" + (i + 1) + "=" + kind
     }
     if (outs) serial.writeLine("# out " + outs.substr(1))
     let ins = ""
     if (BUTTONS) ins += ",a=button,b=button"
     if (TOUCH && V2) ins += ",touch=button"
+    if (TOUCH_P0) ins += ",t0=button"
+    if (TOUCH_P1) ins += ",t1=button"
     if (ins) serial.writeLine("# in " + ins.substr(1))
 }
 
@@ -206,6 +239,13 @@ input.setAccelerometerRange(AcceleratorRange.FourG)
 for (let i = 0; i < KIND.length; i++) {
     if (KIND[i].indexOf("step") >= 0) motors.push(new StepMotor(i))
     else drive(i, 0)
+}
+// 方角の準備。まだのときだけ、画面に「TILT TO FILL SCREEN」と流れる。ボードを傾けて全部の点をつけると、終わって先へ進む
+// 済んだ準備はボードが覚える。やり直すときは、A を押したまま電源を入れ直す（またはリセットする）
+if (DIRECTION || HEADING) {
+    basic.pause(200)
+    if (input.buttonIsPressed(Button.A)) input.calibrateCompass()
+    else input.compassHeading()
 }
 // 強さと LED は、1秒に1000回の点滅で変える。サーボを使うときは、全部が1秒に50回になる（部品のつくりで、別々にはできない）
 if (!servos_) {
@@ -240,8 +280,17 @@ loops.everyInterval(20, function () {
     if (TOUCH && V2) text += ",touch:" + (input.logoIsPressed() ? 1 : 0)  // V1 で読むとプログラムが止まるので、V2 のときだけ
     if (LIGHT) text += ",light:" + input.lightLevel()
     if (SOUND && V2) text += ",sound:" + input.soundLevel()
-    if (PIN_P0) text += ",s1:" + read(AnalogReadWritePin.P0)
-    if (PIN_P1) text += ",s2:" + read(AnalogReadWritePin.P1)
+    if (DIRECTION || HEADING) {
+        const h = input.compassHeading()
+        if (h >= 0) {                  // 準備の途中は、マイナスの数が返る
+            if (DIRECTION) text += ",north:" + Math.round(1000 * Math.cos(h * Math.PI / 180)) + ",east:" + Math.round(1000 * Math.sin(h * Math.PI / 180))
+            if (HEADING) text += ",heading:" + h
+        }
+    }
+    if (TOUCH_P0) text += ",t0:" + (input.pinIsPressed(TouchPin.P0) ? 1 : 0)
+    else if (PIN_P0) text += ",s1:" + read(AnalogReadWritePin.P0)
+    if (TOUCH_P1) text += ",t1:" + (input.pinIsPressed(TouchPin.P1) ? 1 : 0)
+    else if (PIN_P1) text += ",s2:" + read(AnalogReadWritePin.P1)
     if (text) serial.writeLine(text.substr(1))
 
     let now = input.runningTime()
