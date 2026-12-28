@@ -12298,7 +12298,7 @@ function mtShelf(c, kind, set, live, row, can) {
 //   しくみ：カメラの小さい絵（72×56。動きの大きさ cam.move と同じ物）で、前のコマから変わった点を 36×28 の升に集める。升の値は約0.1秒で薄れる
 //   止まったとき：最後に動いた所のまま待つ。まだ何も動いていないときと、カメラがオフのあいだは、値を変えない
 //   つないでいなければ、何も計算しない
-const SPW = 36, SPH = 28, SP_STILL = 5, SP_CAP = 24, SP_FADE = .09, SP_MIN = 60, SP_CELL = 3, SP_GAP = 3, SP_WAIT = .22, SP_SLOW = .25, SP_WIDE = .22, SP_NEAR = .45, SP_BEAT = 1.5; // STILL これより小さい変化は、映像のざらつき　CAP 色の差が大きい所だけが勝たないように　MIN これより少ない動きは、止まっているとみなす　GAP この升の数までのすき間は、1つのかたまり　WAIT・BEAT 1.5倍以上大きい別のかたまりが0.22秒つづいたら、乗りかえる　SLOW ゆっくりした動きを見るときに比べる、前のコマまでの秒数　WIDE 画面のこの割合より広く動いたら、全体を1つのかたまりとみなす　NEAR すき間が、大きいほうの長さのこの割合までなら、1つにまとめる
+const SPW = 36, SPH = 28, SP_STILL = 5, SP_CAP = 24, SP_FADE = .09, SP_MIN = 60, SP_CELL = 3, SP_GAP = 3, SP_WAIT = .3, SP_SLOW = .25, SP_WIDE = .22, SP_NEAR = .45, SP_BEAT = 1.6; // STILL これより小さい変化は、映像のざらつき　CAP 色の差が大きい所だけが勝たないように　MIN これより少ない動きは、止まっているとみなす　GAP この升の数までのすき間は、1つのかたまり　WAIT・BEAT 1.6倍以上大きい別のかたまりが0.3秒つづいたら、乗りかえる　SLOW ゆっくりした動きを見るときに比べる、前のコマまでの秒数　WIDE 画面のこの割合より広く動いたら、全体を1つのかたまりとみなす　NEAR すき間が、大きいほうの長さのこの割合までなら、1つにまとめる
 class Spots {
   constructor() { this.want = false; this.clear(); }
   clear() { this.prev = null; this.H = new Float32Array(SPW * SPH); this.old = []; this.noise = undefined; this.t = 0; this.on = false; this.other = 0; this.lost = 0; } // カメラを止めたとき。最後の場所（all、top）は残す
@@ -12345,7 +12345,7 @@ const spOpen = c => { const w = c.wires?.find(w => SP_FROM.test(w.from)); if (w 
 let spDrawn = 0; function spPaint(now = performance.now()) { // 左下のカメラの絵に、動いた升と、2つの追い方の場所を重ねる。使っている追い方を大きく出す
   if (now - spDrawn < 30) return; spDrawn = now; const old = $('#spotview'); if (!SP.want || !S.cam || document.body.classList.contains('show')) return old?.remove(); let cv = old; if (!cv) { cv = el('canvas', { id: 'spotview', width: 360, height: 280 }); cv.setAttribute('aria-hidden', 'true'); $('.cambox').append(cv); }
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, L = wireOwners().flatMap(spWires), use = { all: L.some(w => spAll([w])), top: L.some(w => !spAll([w])) }; g.clearRect(0, 0, W, H); if (SP.on) { g.fillStyle = 'rgba(255,255,255,.45)'; for (let c = 0; c < SP.H.length; c++) if (SP.H[c] > SP_CELL) { const x = c % SPW; g.fillRect((SPW - 1 - x) * W / SPW, (c - x) / SPW * H / SPH, W / SPW, H / SPH); } }
-  for (const [k, col] of [['all', '#ff9fb0'], ['top', '#ffd94a']]) { const p = SP[k]; if (!p) continue; const r = use[k] ? 26 : 11; g.globalAlpha = SP.on ? 1 : .6; g.beginPath(); g.arc(p[0] * W, (1 - p[1]) * H, k === 'all' && use.all ? r + 6 : r, 0, 7); g.lineWidth = use[k] ? 13 : 9; g.strokeStyle = '#1d1a26'; g.stroke(); g.lineWidth = use[k] ? 7 : 4; g.strokeStyle = col; g.stroke(); } g.globalAlpha = 1;
+  for (const [k, col] of [['all', '#ff9fb0'], ['top', '#ffd94a']]) { const p = SP[k]; if (!p) continue; const r = use[k] ? 20 : 9; g.globalAlpha = SP.on ? 1 : .6; g.beginPath(); g.arc(p[0] * W, (1 - p[1]) * H, k === 'all' && use.all ? r + 6 : r, 0, 7); g.lineWidth = use[k] ? 12 : 8; g.strokeStyle = '#1d1a26'; g.stroke(); g.lineWidth = use[k] ? 6 : 4; g.strokeStyle = col; g.stroke(); } g.globalAlpha = 1;
 }
 
 /* ---------- 見本 ---------- */
