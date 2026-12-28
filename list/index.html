@@ -233,7 +233,7 @@ dialog.coding{width:min(1320px,97vw);height:92vh;padding:0;overflow:hidden}.codi
 .homeuse{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px;font-weight:700}.homeuse .sw{align-self:center;margin:0;min-height:44px}
 #homebig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),440px));gap:18px}#homebig button{display:grid;grid-template-columns:156px minmax(0,1fr);gap:20px;align-items:center;text-align:left;background:#fff;border:2.500px solid var(--ink);border-radius:22px;padding:12px}#homebig button:hover:not(:disabled){background:#fff3c0}
 #homebig img,#homebig i{width:100%;aspect-ratio:3/2;border-radius:13px;object-fit:cover;background:var(--a);display:grid;place-content:center;font-style:normal;font-size:44px;line-height:1}#homebig span{display:grid;gap:2px}#homebig b{font-size:21px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}#homebig small{font-size:14px}#homebig small:empty{display:none}
-#homelist{padding:10px max(20px,calc((100% - 1240px)/2)) 40px}#homelist h3{font-size:19px;font-weight:900;margin:20px 0 8px}#homelist .works{margin:10px 0 22px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.homesim{margin-top:18px;font-weight:700}
+#homelist{padding:10px max(20px,calc((100% - 1240px)/2)) 40px}#homelist .fine{margin-top:14px}#homelist .roads .row{margin-top:8px}#homelist h3{font-size:19px;font-weight:900;margin:20px 0 8px}#homelist .works+.roads h3:last-child{display:none}#homelist .works{margin:10px 0 22px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.homesim{margin-top:18px;font-weight:700}
 #start [hidden]{display:none}
 #close{padding:0 16px 0 8px;gap:4px;flex:none}#close .i{width:22px;height:22px}
 @media(max-width:560px){#homebig button{grid-template-columns:110px minmax(0,1fr);gap:14px}}
@@ -11734,7 +11734,7 @@ function homeFill(L, held, box, act, old, home) { // worksDialog（works.js）�
   if (!HOME.on) return; if (home !== 'again') $('#dlg').open && $('#dlg').close(); box.firstChild.remove(); homeUse(); let last = ''; try { last = localStorage.getItem(HOME_LAST); } catch (e) { } const m = L.find(x => x.id === last) || L[0], other = m && held.has(LOCK(m.id)), sim = EXTRA && SIM_HERE && WAYS.find(x => x.at && x.id === SIM_ASK);
   $('#homebig').replaceChildren(...(m ? [homeBig('', el('img', { src: m.thumb, alt: '' }), m.name, ['前回の続き', other ? '別のタブで開いています' : whenOf(m.at)], other ? null : () => homeOpen(m.id))] : []), homeBig('', el('i', { textContent: '＋' }), '新しく作る', [m ? '' : 'はじめての作品', m ? '' : '見本のカードが1枚入っています'], homeNew));
   const load = act('ファイルから読み込む', () => $('#openf').click());
-  $('#homelist').replaceChildren(...[sim ? el('p', { className: 'homesim', textContent: `${sim.name}と一緒に使います。作品を選ぶか、新しく作ってください。` }) : null, L.length || W.roads.length ? roadShelf() : null, L.length ? box : null,
+  $('#homelist').replaceChildren(...[sim ? el('p', { className: 'homesim', textContent: `${sim.name}と一緒に使います。作品を選ぶか、新しく作ってください。` }) : null, ...(W.roads.length ? [roadShelf(), box] : L.length ? [el('h3', { textContent: '作品' }), box, roadShelf()] : []), // 大きな作品をつくるまでは、作品を先に
     el('p', { className: 'fine', textContent: W.shelf ? '作品は、このブラウザの中に自動で保存されます。同じPCとブラウザを使う人にも見えます。閲覧データを消したり、プライベートウィンドウを閉じたりすると消えます。' : 'このブラウザの中には保存できません。作品を開いて、右上の「作品」から、ファイルに書き出して残してください。' }),
     el('div', { className: 'row fine' }, el('span', { textContent: '別のPCでつくった作品や控えを開くとき：' }), load), old, el('p', { className: 'fine', textContent: '映像と音はこのPCの中だけで使い、どこにも送りません。' })].filter(Boolean));
 }
