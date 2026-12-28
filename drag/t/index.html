@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><title>試験</title><p>試験の用意をしています</p>
+<script>
+// ?app=old（公開中の49）、50（50の下見）、new（試作）　&t=drag（drag-test.js）か own（own-test.js）。作品の置き場は試験用。WebGLのない所では、舞台だけ2Dで描く
+(async () => {
+  const q = new URLSearchParams(location.search), at = { old: '../../index.html', 50: '../../v50/index.html' }[q.get('app')] || '../index.html', get = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw Error(u + ' ' + r.status); return r.text(); }; let s = await get(at); const t = await get((q.get('t') || 'drag') + '-test.js?x=' + Date.now());
+  s = s.replace(/DB_NAME = '[^']*'/, "DB_NAME = 'kankaku-henkan-dragtest'").replace(/SC_OK = '[^']*'/, "SC_OK = 'kankaku-henkan-dragtest/script-ok'");
+  const stub = `<script>{const g0=HTMLCanvasElement.prototype.getContext;window.G0=g0;HTMLCanvasElement.prototype.getContext=function(k,o){const r=g0.call(this,k,o);if(r||this.id!=='stage'||k!=='webgl')return r;window.NOGL=1;return new Proxy({},{get:(t,p)=>p in t?t[p]:/^[A-Z0-9_]+$/.test(p)?1:p==='getAttribLocation'?()=>0:/get.*Parameter/.test(p)?()=>1:()=>({}),set:(t,p,v)=>(t[p]=v,true)})}}<\/script>`;
+  s = s.replace(/<head>|<meta charset[^>]*>/i, m => m + stub); const i = s.lastIndexOf('</body>'), add = '<script>' + t.replace(/<\/script/g, '<\\/script') + '<\/script>'; s = s.slice(0, i) + add + s.slice(i); document.open(); document.write(s); document.close();
+})().catch(e => { document.body.textContent = '用意できません：' + e.message; });
+</script>
