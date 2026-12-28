@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>CrossCue（試作版48）</title>
+<html lang="ja"><head><meta name="robots" content="noindex"><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（試作版48）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7073,7 +7073,7 @@ class Listener {
     if (this.none && this.none[i].length) r.push({ id: 'none', sim: simTop(q, this.none[i]), d: 9 }); return r.sort((a, b) => b.sim - a.sim);
   }
   async build(id, clips) { // 見本（鳴り始めから0.4秒）から照合表をつくる。まわりの音が混ざった場合の見本も合成して加え、背景が鳴っていても見分けられるようにする
-    const N = this.noneClips, all = clips.map((c, o) => ({ c, o })); if (N.length) clips.forEach((c, o) => { for (const k of [0, 1]) all.push({ c: mixClip(c, N[(o * 2 + k) * 3 % N.length]), o }); });
+    const N = this.noneClips, all = clips.map((c, o) => ({ c, o })); if (N.length) clips.forEach((c, o) => { for (const k of [0, 1]) all.push({ c: mixClip(c, N[(o * 2 + k) * 3 % N.length]), o }); }); const H = humClips(); if (H.length) clips.forEach((c, o) => { for (const k of [0, 1, 2]) all.push({ c: mixClip(c, H[(o * 3 + k) % H.length]), o }); });
     const emb = []; for (const n of CUT) emb.push(await this.embed(all.map(({ c }) => this.features(c.f, c.bg, n))));
     const self = emb.map(e => clips.length < 2 ? .9 : e.reduce((a, x, k) => a + simTop(x, e.filter((_, j) => all[j].o !== all[k].o)), 0) / e.length);
     const o = { id, clips, emb, self, peak: clips.reduce((a, c) => a + c.peak, 0) / clips.length }; this.sounds = this.sounds.filter(s => s.id !== id).concat(o); o.tonal = !!this.tones.model(id, clips.map(c => c.tone)); o.like = this.alike(clips, emb[1], o.tonal); return o;
@@ -7526,6 +7526,10 @@ function bgView() { if (S.bg.fold) return foldFrame(S.bg, 'bg', '背景', bgSoun
 async function tuneEcho(T) { // 小さな「サー」という音で、この部屋でのスピーカーの響き方を先に学ぶ。背景が音楽でも、よく差し引けるようになる
   const { ctx } = S, n = Math.round(2 * ctx.sampleRate), b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { p += (Math.random() - .5 - p) * .25; x[i] = p * .2 * Math.min(1, i / 2000, (n - i) / 2000); }
   T.hush = true; await sleep(700); const s = ctx.createBufferSource(); s.buffer = b; s.connect(S.out); s.start(); await sleep(2100); T.hush = false; await sleep(1500);
+}
+function humClips() { // カードが使う続く音の、マイクに残る分（回り込みを引いたあと）に近い見本。音ごとに、小さいのと、もう少し大きいの
+  const ids = [...new Set(S.cards.filter(c => c.on !== false).flatMap(c => [c.snd, ...(c.set || []).map(q => q.snd)]))].filter(Boolean), out = [[], []]; for (const id of ids) { const b = mat(id)?.buf; if (b?.long) [.02, .06].forEach((g, i) => { const v = backdropClips(b, g); if (v.length) out[i].push(v[0], v[v.length >> 1]); }); }
+  const [a, z] = out; return a.flatMap((x, i) => [x, z[(i + 1) % z.length]]);
 }
 async function bgSound() { const m = mat(bgHum()); await S.listen.setExtra(m?.buf ? backdropClips(m.buf, BG_GAIN * volOf(S.bg) * S.listen.coup) : []); }
 function maxKnob(o, kind, done, also) { // 素材ごとの「最大」：音は音量、絵・動画は不透明度
