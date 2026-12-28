@@ -1,4 +1,0 @@
-<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><title>試験の片づけ</title><body>片づけ中<script>
-// 試験用の置き場（kankaku-henkan-hand-t）だけを消す
-const N='kankaku-henkan-hand-t';let L=Object.keys(localStorage).filter(k=>k===N||k.startsWith(N+'/'));L.forEach(k=>localStorage.removeItem(k));const r=indexedDB.deleteDatabase(N);r.onsuccess=()=>document.body.textContent='片づけました '+L.length;r.onerror=r.onblocked=()=>document.body.textContent='消せませんでした';
-</script></body></html>
