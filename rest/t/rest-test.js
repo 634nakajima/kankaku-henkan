@@ -34,5 +34,5 @@
     async see() { await shelfOpen(q.get('id') || 'rs1'); },
   };
   if (!what) return; const go = async () => { T('版', null, document.title); for (const w of what.split(',')) try { await H[w](); } catch (e) { T('とちゅうで止まった ' + (e?.stack || e), false); } T('おわり', null, `NG ${ng}`); document.title = `終わり NG${ng}`; };
-  const start = () => { homeNew(); const t = setInterval(() => { if (document.body.classList.contains('ready') && !HOME.on && !HOME.busy && W.cur) { clearInterval(t); setTimeout(go, 500); } }, 200); }; setTimeout(start, 1500);
+  const start = () => { homeNew(); const t = setInterval(() => { if (document.body.classList.contains('ready') && !HOME.on && !HOME.busy && W.cur) { clearInterval(t); setTimeout(go, 500); } }, 200); }; { const b = document.createElement('button'); b.textContent = '試験を始める'; b.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99999;font-size:24px'; b.onclick = () => { b.remove(); start(); }; document.body.append(b); } // 音の時計は、画面を1回押すまで進まない
 })();
