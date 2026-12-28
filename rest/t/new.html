@@ -13615,7 +13615,7 @@ function roadPut(b) { // 束を、いま動いている作品にする
   if (D) { const ok = hasDev() && b.M !== undefined && b.key === devKey(); D.M = ok ? b.M : null; D.J = ok && b.M ? new Judges(b.M, id => trig(id)?.sense) : null; if (hasDev() && !ok) D.learn(); showDev(); if (hasDev() && hueOuts().length) S.hue.wake(); }
 }
 function roadHush(b) { // 離れた作品：絵はもう写してあるので止め、音は1秒ほどかけて消す
-  const t = S.ctx.currentTime; for (const p of b.players.values()) { p.wait = null; p.want = false; p.on = false; p.run = null; p.pin = null; p.voices.forEach(v => v.off(t)); if (p.gain) { p.gain.gain.cancelScheduledValues(t); p.gain.gain.setTargetAtTime(0, t, .28); } }
+  const t = S.ctx.currentTime; for (const p of b.players.values()) { p.wait = null; p.want = false; p.on = false; p.run = null; p.pin = null; if (p.rs) { restDrop(p.rs); p.rs = null; } p.voices.forEach(v => v.off(t)); if (p.gain) { p.gain.gain.cancelScheduledValues(t); p.gain.gain.setTargetAtTime(0, t, .28); } }
   for (const m of b.mats) if (m.video) { m.el.pause(); m.el.currentTime = 0; m.el.playbackRate = 1; } clearTimeout(b.bye); b.bye = setTimeout(() => roadRest(b), 1500);
 }
 function roadRest(b) { clearTimeout(b.bye); b.bye = 0; for (const p of b.players.values()) p.stop(); for (const m of b.mats) if (m.script) scEnd(m); }
