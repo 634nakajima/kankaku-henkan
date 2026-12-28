@@ -7169,7 +7169,7 @@ class Places {
   seen(maps, r, mark, now, on) { // 見分けの結果が出たとき。on(id)：いま見えていると決まっている物か
     if (!mark || !this.want) return; const use = new Set(Object.keys(r).filter(id => this.sure(id, r[id], on(id)))), ids = Object.keys(r).filter(id => maps[id] && r[id] > .33), top = {}; for (const id of ids) top[id] = Math.max(1e-6, ...maps[id]);
     for (const id of ids) { // ほかの物のほうがよく似ている升は、その物にゆずる
-      if (!use.has(id)) continue; const p = placeOf(ids.length > 1 ? maps[id].map((v, c) => ids.some(o => o !== id && maps[o][c] > .08 && maps[o][c] / top[o] > v / top[id]) ? 0 : v) : maps[id]); if (!p) continue; let q = this.at.get(id), size = clamp((p.a - .12) / .33); if (!q) this.at.set(id, q = { dx: 0, dy: 0, t: -1e9, lv: Math.min(1, r[id]), low: 0 });
+      if (!use.has(id)) continue; const p = placeOf(ids.length > 1 ? maps[id].map((v, c) => ids.some(o => o !== id && maps[o][c] > .08 && maps[o][c] / top[o] > v / top[id]) ? 0 : v) : maps[id]); if (!p) continue; let q = this.at.get(id); if (q?.low && q.low < 15 && Math.hypot(p.x - q.x, p.y - q.y) > .1) { q.hold = true; q.ref = null; continue; } /* 点が落ちたままで、場所も離れているときは、ほかの物と取り違えているとみて、1秒あまりは動かさない */ let size = clamp((p.a - .12) / .33); if (!q) this.at.set(id, q = { dx: 0, dy: 0, t: -1e9, lv: Math.min(1, r[id]), low: 0 });
       if (now - q.t > 500) Object.assign(q, { x: p.x, y: p.y, size, X: p.x, Y: p.y, S: size }); else { const m = mark.get(id) || [q.dx, q.dy], ex = p.x + q.dx - m[0] - q.x, ey = p.y + q.dy - m[1] - q.y, e = Math.hypot(ex, ey), k = e > .25 || q.hold ? .8 : Math.min(.8, .2 + 1.2 * Math.max(0, e - .05)); q.x = clamp(q.x + ex * k); q.y = clamp(q.y + ey * k); q.size += (size - q.size) * .35; } q.t = now; q.hold = false; q.lv += (Math.min(1, r[id]) - q.lv) * .2;
     }
   }
@@ -9017,7 +9017,7 @@ function check(t, M) { // 覚えた結果を見て、うまくいきそうにな
 //   小窓の中とは window.SIM_BRIDGE で受け渡す（決まりは 受け渡しの決まり.md）。同じ場所（origin）のページどうしでしか使えないので、ダウンロードして開いたファイルでは、模擬だけ選べない
 const SIM_HOME = new URL('.', GUIDE), SIM_HERE = location.origin === SIM_HOME.origin, SIM_TEST = DB_NAME !== 'kankaku-henkan', SIM_ASK = new URLSearchParams(location.search).get('sim');
 // つなぎ先。上から順に並ぶ。模擬でないものは go に、選んだときの動きを書く
-const WAYS = [{ id: 'usb', name: 'USBの機器', note: '本物の micro:bit や Arduino。USBケーブルで挿してから選びます。', go: () => plug() }, { id: 'phone', name: 'スマホ', note: 'スマホの傾き、振り、画面のタッチを使います。スマホのカメラでQRコードを読んでつなぎます。', go: () => openPhone() }, { id: 'arduino', name: '模擬Arduino', note: '画面の中で動く Arduino。圧力センサやモーターなども、画面の中でつなぎます。', at: 'sim/' }, { id: 'microbit', name: '模擬micro:bit', note: '画面の中で動く micro:bit。傾けたり、振ったり、ボタンを押したりできます。', at: 'sim-microbit/' }];
+const WAYS = [{ id: 'usb', name: 'USBの機器', note: '本物の micro:bit や Arduino。USBケーブルで挿してから選びます。', go: () => plug() }, { id: 'phone', name: 'スマホ', note: 'スマホの傾き、振り、画面のタッチを使います。スマホのカメラでQRコードを読んでつなぎます。', go: () => openPhone() }, { id: 'arduino', name: '模擬Arduino', note: '画面の中で動く Arduino。圧力センサやモーターなども、画面の中でつなぎます。', at: '../sim/' }, { id: 'microbit', name: '模擬micro:bit', note: '画面の中で動く micro:bit。傾けたり、振ったり、ボタンを押したりできます。', at: '../sim-microbit/' }];
 const SIM = { way: null, frame: null, bridge: null, turn: 0, fold: false, mode: null, w: 460 }, SIM_KEEP = REMEMBER.replace(/serial$/, 'simwin'), SIM_BAR = 132, SIM_HEAD = 40; try { Object.assign(SIM, JSON.parse(localStorage.getItem(SIM_KEEP))); } catch (e) { }
 const simKeep = () => { try { localStorage.setItem(SIM_KEEP, JSON.stringify({ mode: SIM.mode, w: SIM.w })); } catch (e) { } };
 

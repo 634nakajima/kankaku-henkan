@@ -9011,7 +9011,7 @@ function check(t, M) { // 覚えた結果を見て、うまくいきそうにな
 //   小窓の中とは window.SIM_BRIDGE で受け渡す（決まりは 受け渡しの決まり.md）。同じ場所（origin）のページどうしでしか使えないので、ダウンロードして開いたファイルでは、模擬だけ選べない
 const SIM_HOME = new URL('.', GUIDE), SIM_HERE = location.origin === SIM_HOME.origin, SIM_TEST = DB_NAME !== 'kankaku-henkan', SIM_ASK = new URLSearchParams(location.search).get('sim');
 // つなぎ先。上から順に並ぶ。模擬でないものは go に、選んだときの動きを書く
-const WAYS = [{ id: 'usb', name: 'USBの機器', note: '本物の micro:bit や Arduino。USBケーブルで挿してから選びます。', go: () => plug() }, { id: 'phone', name: 'スマホ', note: 'スマホの傾き、振り、画面のタッチを使います。スマホのカメラでQRコードを読んでつなぎます。', go: () => openPhone() }, { id: 'arduino', name: '模擬Arduino', note: '画面の中で動く Arduino。圧力センサやモーターなども、画面の中でつなぎます。', at: 'sim/' }, { id: 'microbit', name: '模擬micro:bit', note: '画面の中で動く micro:bit。傾けたり、振ったり、ボタンを押したりできます。', at: 'sim-microbit/' }];
+const WAYS = [{ id: 'usb', name: 'USBの機器', note: '本物の micro:bit や Arduino。USBケーブルで挿してから選びます。', go: () => plug() }, { id: 'phone', name: 'スマホ', note: 'スマホの傾き、振り、画面のタッチを使います。スマホのカメラでQRコードを読んでつなぎます。', go: () => openPhone() }, { id: 'arduino', name: '模擬Arduino', note: '画面の中で動く Arduino。圧力センサやモーターなども、画面の中でつなぎます。', at: '../sim/' }, { id: 'microbit', name: '模擬micro:bit', note: '画面の中で動く micro:bit。傾けたり、振ったり、ボタンを押したりできます。', at: '../sim-microbit/' }];
 const SIM = { way: null, frame: null, bridge: null, turn: 0, fold: false, mode: null, w: 460 }, SIM_KEEP = REMEMBER.replace(/serial$/, 'simwin'), SIM_BAR = 132, SIM_HEAD = 40; try { Object.assign(SIM, JSON.parse(localStorage.getItem(SIM_KEEP))); } catch (e) { }
 const simKeep = () => { try { localStorage.setItem(SIM_KEEP, JSON.stringify({ mode: SIM.mode, w: SIM.w })); } catch (e) { } };
 
