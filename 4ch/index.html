@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>4chで鳴るかの確認（CrossCue）</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;background:#e8f3f4;color:#1d1a26;font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}
+header{max-width:920px;margin:0 auto;padding:18px 20px 4px}h1{font-size:28px;font-weight:900;margin:2px 0}header p{margin:4px 0}a{color:inherit;text-underline-offset:3px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 60px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+section{background:#fff;border:2.5px solid #1d1a26;border-radius:20px;padding:16px 22px}h2{font-size:21px;font-weight:900;margin:0 0 6px}h3{font-size:17px;margin:16px 0 0}p{margin:6px 0}ul,ol{margin:6px 0;padding-left:1.5em}li{margin:5px 0}small,.sub{font-size:14px;color:#5c5768}
+button,select{font:inherit;font-weight:700;color:#1d1a26;background:#fff;border:2px solid #1d1a26;border-radius:21px;min-height:42px;padding:4px 18px;cursor:pointer}button.go,button[aria-pressed=true]{background:#ffd94a}button:disabled{opacity:.45;cursor:default}select{max-width:100%}
+:is(button,select,input,summary,a):focus-visible{outline:3px solid #1c7ed6;outline-offset:2px}[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+#note{background:#ffe3e8;font-weight:700}
+.dev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 26px;align-items:center}#ch{font-size:76px;font-weight:900;line-height:1.1;white-space:nowrap}#ch span{font-size:32px;margin-left:4px}#name{font-size:20px;font-weight:900;overflow-wrap:anywhere}#say{padding:8px 16px;border-radius:12px;background:#fff3bf;font-weight:700}#say.ok{background:#d3f5dc}#say.ng{background:#ffe3e8}
+.play{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:26px;align-items:center}
+#room{position:relative;aspect-ratio:1;border:2.5px solid #1d1a26;border-radius:18px;background:#f6fbfb}#room .edge{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;color:#5c5768}
+#ring{position:absolute;inset:0;width:100%;height:100%}#dot{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:#ff9fb0;border:2.5px solid #1d1a26;pointer-events:none}
+.sp{position:absolute;width:118px;display:grid;gap:5px;justify-items:center}.sp[data-i="0"]{left:12px;top:12px}.sp[data-i="1"]{right:12px;top:12px}.sp[data-i="2"]{left:12px;bottom:12px}.sp[data-i="3"]{right:12px;bottom:12px}
+.sp button{width:100%;height:78px;border-radius:16px;padding:2px;line-height:1.25;border-width:2.5px}.sp b{display:block;font-size:30px;font-weight:900;line-height:1.1}.sp button.on{background:#ffd94a;box-shadow:0 0 0 7px rgba(255,217,74,.55)}.sp select{width:100%;min-height:34px;font-size:14px;padding:0 6px;border-width:1.5px;border-radius:12px}
+label.vol{display:grid;gap:2px;font-weight:700;margin:12px 0}input[type=range]{width:100%;max-width:340px;height:28px;accent-color:#1d1a26}
+.big{display:grid;gap:8px;max-width:340px}.big button{min-height:50px;font-size:17px}
+fieldset{border:0;padding:0;margin:6px 0}legend{font-weight:700;padding:0}fieldset label{display:block;padding:3px 0;cursor:pointer}fieldset input{width:19px;height:19px;accent-color:#1d1a26;vertical-align:-3px;margin:0 8px 0 0}
+pre{background:#f3f1ea;border-radius:12px;padding:10px 16px;margin:8px 0;font:14.5px/1.7 inherit;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:900;font-size:19px}.un summary{font-size:16px}.now{background:#fff3bf;border-radius:8px;padding:1px 8px}
+@media(max-width:760px){header{padding:12px 14px 2px}main{padding:8px 10px 40px}section{padding:14px}.play{grid-template-columns:minmax(0,1fr);gap:12px}#ch{font-size:56px}.dev{gap:4px 16px}.sp{width:104px}}
+</style></head><body>
+<header><a href="../">← CrossCue</a><h1>4chで鳴るかの確認</h1><p>4つのスピーカーに、Chromeから別々の音を出せるかを確かめるページです。MacのChromeで開きます。</p></header>
+<main>
+<section id="note" hidden></section>
+<section><h2>1. 出力の機器</h2>
+<div class="dev"><div id="ch">–<span>ch</span></div><div><div id="name">調べています</div><p class="sub" id="how"></p></div></div>
+<p id="say" aria-live="polite">調べています。</p>
+<div class="row"><select id="pick" aria-label="出力の機器" hidden></select><button id="ask" hidden>機器の名前を出して選ぶ</button><button id="again">もう一度調べる</button></div>
+<p class="sub" id="why" hidden>Chromeは、マイクを許可したページにだけ、機器の名前を教えます。録音はしません。許可しなくても、Macでいま選んでいる出力で、このまま試せます。</p>
+</section>
+<section><h2>2. 鳴らして確かめる</h2>
+<div class="play"><div id="room"><span class="edge" style="top:8px">前</span><span class="edge" style="bottom:8px">後ろ</span>
+<svg id="ring" viewBox="0 0 440 440" aria-hidden="true"><circle cx="220" cy="220" r="96" fill="none" stroke="#1d1a26" stroke-width="2" stroke-dasharray="3 8" opacity=".5"/><g stroke="#1d1a26" stroke-width="3" stroke-linejoin="round"><path d="M212 190L220 176L228 190Z" fill="#ffe3c9"/><ellipse cx="220" cy="224" rx="46" ry="19" fill="#b9dfe4"/><circle cx="220" cy="214" r="26" fill="#6b5b52"/></g></svg>
+<div id="dot" hidden></div></div>
+<div><p>スピーカーを押すと、そこだけが、番号の数だけ鳴ります。上から見た絵です。</p>
+<label class="vol"><span>音の大きさ <span id="db" class="sub"></span></span><input type="range" id="vol" min="0" max="100"></label>
+<div class="big"><button id="seq" class="go">順番に鳴らす</button><button id="turn" class="go">1つの音をぐるぐる回す</button></div>
+<label class="vol" id="spd"><span>1周の時間 <span id="sec" class="sub"></span></span><input type="range" id="speed" min="2" max="16" step="1" value="8"></label>
+<p class="sub">絵とちがう所から鳴ったら、そばの「出力」の番号を変えます。ほかの所と番号が入れ替わります。</p><button id="reset" hidden>番号を1から4の順に戻す</button></div></div>
+</section>
+<section><h2>3. 結果をコピーする</h2>
+<fieldset><legend>どう聞こえましたか</legend><label><input type="radio" name="r" value="4つとも、絵のとおりの所から別々に鳴った">4つとも、絵のとおりの所から別々に鳴った</label><label><input type="radio" name="r" value="鳴らない所がある">鳴らない所がある</label><label><input type="radio" name="r" value="1つ押すと、ほかの所からも鳴る">1つ押すと、ほかの所からも鳴る</label></fieldset>
+<pre id="out"></pre><div class="row"><button id="copy" class="go">結果をコピー</button><span id="done" role="status" class="sub"></span></div>
+</section>
+<section><details id="help"><summary>4chにならないとき、後ろが鳴らないとき</summary>
+<h3>2chと出るとき</h3><ol>
+<li><b>機器を確かめる。</b>出力が4つ以上あるオーディオインターフェースをつなぎ、Macの「システム設定」の「サウンド」で、出力に選びます。Macの内蔵スピーカーとヘッドフォン端子は2chです。</li>
+<li><b>Chromeを新しくする。</b>メニューの「Chrome」から「Google Chromeについて」を開き、159以上にします。158までは、下の3の設定をしないと2chに見えます。<span id="ver" class="now" hidden></span></li>
+<li><b>それでも2chなら、Macの設定を4chにする。</b><ol type="a">
+<li>「アプリケーション」の「ユーティリティ」にある「Audio MIDI設定」を開き、左の一覧で機器を選びます。</li>
+<li>「出力」の「フォーマット」が2chなら、4ch以上を選びます。</li>
+<li>「スピーカーを構成」を押し、「構成」で「クアドラフォニック」（Quadraphonic）を選びます。</li>
+<li>前の左右をチャンネル1と2、後ろの左右を3と4にして、「適用」を押します。</li>
+<li>このページの「もう一度調べる」を押します。変わらなければページを開き直し、それでも変わらなければChromeを終了して開き直します。</li></ol>元に戻すときは、同じ所で「ステレオ」を選びます。</li></ol>
+<h3>4chと出るのに、後ろが鳴らないとき</h3><ul><li>オーディオインターフェースの設定ソフトで、パソコンの3と4の音が、出力3と4に送られているかを見ます。</li><li>「出力」の番号を、ほかの番号に変えて試します。</li><li>後ろのスピーカーを出力1と2につなぎ替えて、スピーカーとケーブルを確かめます。</li></ul></details></section>
+<section class="un"><details><summary>まだ確かめていないこと</summary><ul><li>4chの機器をつないだMacでは、まだ試していません。Linuxの4chの仮の機器では、押した番号の出力だけに音が入ることを、Chrome 159で録音して確かめました。</li><li>「159から変わった」は、公開されているChromeのプログラムを読んで分かったことです。</li><li>「Audio MIDI設定」の言葉は、macOSの版によって少しちがうことがあります。</li></ul></details></section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), NAMES = ['前左', '前右', '後ろ左', '後ろ右'], RING = [0, 1, 3, 2], VOL0 = 45;
+const U = navigator.userAgent, uad = navigator.userAgentData;
+const env = { os: /Mac/.test(U) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(U) ? 'iPhone' : /Android/.test(U) ? 'Android' : /Mac/.test(U) ? 'macOS' : /Windows/.test(U) ? 'Windows' : /CrOS/.test(U) ? 'ChromeOS' : /Linux/.test(U) ? 'Linux' : 'わからない', osv: '', br: '', ver: 0 };
+{ const m = /(Edg|Firefox|Chrome|Version)\/(\d+)/.exec(/Edg\//.test(U) ? U.slice(U.indexOf('Edg/')) : U); if (m) { env.br = ({ Edg: 'Edge', Version: 'Safari' })[m[1]] || m[1]; env.ver = +m[2]; } env.full = m ? m[2] : ''; }
+const isMac = env.os === 'macOS', isChrome = env.br === 'Chrome';
+
+let ctx = null, bus = [], merger = null, max = 0, sink = '', devs = [], named = false, map = [1, 2, 3, 4], playing = null, noise = null, building = 0;
+
+/* 音 */
+function pink(c, sec) { // ピンクノイズ。つなぎ目が鳴らないよう、終わりを始まりに重ねる
+  const n = Math.round(sec * c.sampleRate), x = Math.round(.05 * c.sampleRate), a = new Float32Array(n + x); let b0 = 0, b1 = 0, b2 = 0, pk = 0;
+  for (let i = -2000; i < n + x; i++) { const w = Math.random() * 2 - 1; b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; if (i >= 0) a[i] = b0 + b1 + b2 + w * .1848; }
+  for (let i = 0; i < x; i++) { const f = i / x; a[i] = a[i] * Math.sqrt(f) + a[n + i] * Math.sqrt(1 - f); }
+  const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(a[i])); for (let i = 0; i < n; i++) d[i] = a[i] / pk * .9; return buf;
+}
+function graph(c, ch, gain) { // 4つの音の道 → 出力の番号。混ぜないよう discrete にそろえる
+  const g = NAMES.map(() => { const n = c.createGain(); n.channelCount = 1; n.channelCountMode = 'explicit'; n.gain.value = gain; return n; });
+  const m = c.createChannelMerger(Math.max(1, ch)); c.destination.channelInterpretation = 'discrete'; m.channelInterpretation = 'discrete'; m.connect(c.destination); return { g, m };
+}
+function wire() { bus.forEach((b, i) => { b.disconnect(); if (map[i] <= max) b.connect(merger, 0, map[i] - 1); }); }
+function burst(c, buf, to, at, count) { // 短いノイズを count 回。終わる時刻を返す
+  const s = c.createBufferSource(), e = c.createGain(); s.buffer = buf; s.loop = true; e.gain.value = 0; s.connect(e).connect(to);
+  for (let k = 0; k < count; k++) { const t = at + k * .32; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + .012); e.gain.setValueAtTime(1, t + .15); e.gain.linearRampToValueAtTime(0, t + .19); }
+  const end = at + count * .32; s.start(at); s.stop(end); return { s, e, end };
+}
+function circle(c, buf, to, at, period) { // となり合う2つの間を、2つの大きさ（2乗の和が1）で受けわたす
+  const N = 4096, cv = c.createBuffer(4, N, c.sampleRate), s = c.createBufferSource(), p = c.createBufferSource(), sp = c.createChannelSplitter(4), e = c.createGain();
+  for (let j = 0; j < 4; j++) { const d = cv.getChannelData(RING[j]); for (let i = 0; i < N; i++) { let u = 4 * i / N - j; u -= 4 * Math.round(u / 4); d[i] = Math.abs(u) < 1 ? Math.cos(u * Math.PI / 2) : 0; } }
+  s.buffer = buf; s.loop = true; e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(1, at + .3); s.connect(e); p.buffer = cv; p.loop = true; p.playbackRate.value = N / c.sampleRate / period; p.connect(sp);
+  const vs = to.map((b, i) => { const v = c.createGain(); v.gain.value = 0; sp.connect(v.gain, i); e.connect(v).connect(b); return v; });
+  s.start(at); p.start(at); return { s, p, e, vs, N };
+}
+const level = () => { const v = $('vol').value / 100; return v * v * .7; };
+
+/* 機器を調べる */
+const clean = s => s.replace(/^\s*(default|既定|デフォルト)\s*[-–]\s*/i, '');
+async function list() {
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput' && d.deviceId !== 'communications'); } catch { devs = []; }
+  named = devs.some(d => d.label);
+  const can = !!(window.AudioContext && AudioContext.prototype.setSinkId), p = $('pick'); p.hidden = !(named && can); $('ask').hidden = $('why').hidden = named || !can || !navigator.mediaDevices;
+  if (named) { const d0 = devs.find(d => d.deviceId === 'default'); p.replaceChildren(new Option('Macで選んでいる出力' + (d0 ? '（' + clean(d0.label) + '）' : ''), ''), ...devs.filter(d => d.deviceId !== 'default' && d.deviceId).map(d => new Option(d.label, d.deviceId))); if (!isMac) p.options[0].text = p.options[0].text.replace('Mac', 'パソコン'); if (![...p.options].some(o => o.value === sink)) sink = ''; p.value = sink; }
+}
+const devName = () => { const d = devs.find(d => d.deviceId === (sink || 'default')); return d && d.label ? clean(d.label) : ''; };
+const later = ms => new Promise(r => setTimeout(r, ms));
+async function build() {
+  const my = ++building; stop(); $('again').disabled = true;
+  try { if (ctx) { const o = ctx; ctx = null; await Promise.race([o.close(), later(1500)]); } } catch { }
+  await list(); if (my !== building) return;
+  let err = '';
+  try {
+    const c = new AudioContext();
+    if (sink) { try { await Promise.race([c.setSinkId(sink), later(4000).then(() => { throw Error('時間切れ'); })]); } catch (e) { err = 'この機器には切り替えられませんでした。ほかの機器を選ぶか、つなぎ直してください。'; } }
+    if (my !== building) { c.close(); return; }
+    ctx = c; max = Math.min(32, c.destination.maxChannelCount || 0);
+    if (max) { try { c.destination.channelCount = max; } catch { try { c.destination.channelCount = max = Math.min(max, 4); } catch { max = c.destination.channelCount; } } }
+    $('vol').value = VOL0; const g = graph(c, max, level()); bus = g.g; merger = g.m; noise = pink(c, 3); wire();
+  } catch (e) { max = 0; err = 'このブラウザでは、音を出せませんでした。'; }
+  $('again').disabled = false; show(err);
+}
+
+/* 画面 */
+const room = $('room');
+NAMES.forEach((n, i) => { const d = document.createElement('div'); d.className = 'sp'; d.dataset.i = i; d.innerHTML = `<button><b>${i + 1}</b>${n}</button><select aria-label="${n}の出力の番号"></select>`; if (i > 1) d.append(d.firstChild); room.append(d); d.querySelector('button').onclick = () => one(i); d.querySelector('select').onchange = e => { const v = +e.target.value, j = map.indexOf(v); if (j >= 0) map[j] = map[i]; map[i] = v; stop(); wire(); show(); }; });
+const sps = [...document.querySelectorAll('.sp')];
+let lastErr = '';
+function show(err) {
+  if (err !== undefined) lastErr = err; const nm = devName(), ok = max >= 4;
+  $('ch').firstChild.data = max || '–'; $('name').textContent = nm || (isMac ? 'Macでいま選んでいる出力' : 'いま選んでいる出力'); $('how').textContent = max ? `Chromeから見える出力の数です。${ctx ? '（' + (ctx.sampleRate / 1000) + ' kHz）' : ''}`.replace('Chrome', env.br || 'ブラウザ') : '';
+  const s = $('say'); s.className = lastErr || !ok ? 'ng' : 'ok'; s.replaceChildren(lastErr || (ok ? '4つの出力が見えています。下で、1つずつ鳴らして確かめます。' : `${max}chにしか見えないので、後ろのスピーカーは鳴らせません。`));
+  if (!lastErr && !ok) { const a = document.createElement('a'); a.href = '#help'; a.textContent = '直し方を見る'; a.onclick = () => { $('help').open = true; }; s.append(a); $('help').open = true; }
+  sps.forEach((d, i) => { const se = d.querySelector('select'), bt = d.querySelector('button'); se.replaceChildren(...Array.from({ length: Math.max(4, max) }, (_, k) => new Option('出力' + (k + 1) + (k < max ? '' : '（なし）'), k + 1))); se.value = map[i]; bt.disabled = map[i] > max; });
+  $('seq').disabled = !max; $('turn').disabled = max < 4 || map.some(m => m > max); $('reset').hidden = map.every((m, i) => m === i + 1);
+  $('db').textContent = $('vol').value > 0 ? Math.round(20 * Math.log10(level())) + ' dB' : '消音'; $('sec').textContent = $('speed').value + '秒'; text();
+}
+function text() {
+  const r = document.querySelector('[name=r]:checked');
+  $('out').textContent = ['CrossCue 4chの確認', '機器：' + (devName() || '名前は未取得（「機器の名前を出して選ぶ」で出ます）'), 'チャンネル数：' + (max || 'わからない') + (ctx ? `（${ctx.sampleRate} Hz）` : ''), '出力の番号：' + NAMES.map((n, i) => n + map[i]).join('、'), '聞こえ方：' + (r ? r.value : 'まだ選んでいない'), 'OS：' + (env.os + ' ' + env.osv).trim(), 'ブラウザ：' + env.br + ' ' + env.full].join('\n');
+}
+
+/* 鳴らす */
+function stop() {
+  if (!playing) return; const p = playing; playing = null; cancelAnimationFrame(p.raf);
+  try { const t = p.c.currentTime; p.nodes.forEach(n => { n.e.gain.cancelScheduledValues(t); n.e.gain.setTargetAtTime(0, t, .01); n.s.stop(t + .08); n.p && n.p.stop(t + .08); }); } catch { }
+  sps.forEach(d => d.querySelector('button').classList.remove('on')); $('dot').hidden = true; $('seq').textContent = '順番に鳴らす'; $('turn').textContent = '1つの音をぐるぐる回す'; $('seq').ariaPressed = $('turn').ariaPressed = null;
+}
+async function ready() { if (!ctx) await build(); if (!ctx) return false; const c = ctx; if (c.state !== 'running') await Promise.race([c.resume(), later(2500)]); if (c.state !== 'running') { show('音を始められませんでした。「もう一度調べる」を押すか、ページを開き直してください。'); return false; } return ctx === c; }
+const heard = c => c.currentTime - (c.outputLatency || 0);
+function run(plan) { // plan＝[{i, at, end}]。鳴っている所を光らせる
+  const me = playing, f = () => { if (playing !== me) return; const t = heard(me.c); sps.forEach((d, i) => d.querySelector('button').classList.toggle('on', plan.some(p => p.i === i && t >= p.at && t < p.end))); if (t > plan.at(-1).end) stop(); else me.raf = requestAnimationFrame(f); }; f();
+}
+async function one(i) { stop(); if (!await ready()) return; stop(); const at = ctx.currentTime + .06, b = burst(ctx, noise, bus[i], at, i + 1); playing = { c: ctx, nodes: [b] }; run([{ i, at, end: b.end }]); }
+$('seq').onclick = async () => {
+  const was = playing && playing.kind === 'seq'; stop(); if (was || !await ready()) return; stop();
+  let at = ctx.currentTime + .1; const nodes = [], plan = []; for (const i of RING) if (map[i] <= max) { const b = burst(ctx, noise, bus[i], at, i + 1); nodes.push(b); plan.push({ i, at, end: b.end }); at = b.end + .45; }
+  playing = { c: ctx, nodes, kind: 'seq' }; $('seq').textContent = '止める'; $('seq').ariaPressed = 'true'; run(plan);
+};
+$('turn').onclick = async () => {
+  const was = playing && playing.kind === 'turn'; stop(); if (was || !await ready()) return; stop();
+  const at = ctx.currentTime + .06, T = +$('speed').value, n = circle(ctx, noise, bus, at, T), me = playing = { c: ctx, nodes: [n], kind: 'turn', at, T, ph: 0 }; $('turn').textContent = '止める'; $('turn').ariaPressed = 'true'; const dot = $('dot'); dot.hidden = false;
+  const f = () => { if (playing !== me) return; const a = (me.ph + Math.max(0, heard(me.c) - me.at) / me.T) * 2 * Math.PI - Math.PI * .75; dot.style.left = 50 + 21.8 * Math.cos(a) + '%'; dot.style.top = 50 + 21.8 * Math.sin(a) + '%'; me.raf = requestAnimationFrame(f); }; f();
+};
+$('speed').oninput = () => { $('sec').textContent = $('speed').value + '秒'; const p = playing; if (p && p.kind === 'turn') { const t = p.c.currentTime, n = p.nodes[0]; p.ph += Math.max(0, t - p.at) / p.T; p.at = t; p.T = +$('speed').value; n.p.playbackRate.setValueAtTime(n.N / p.c.sampleRate / p.T, t); } };
+$('vol').oninput = () => { bus.forEach(b => b.gain.setTargetAtTime(level(), ctx.currentTime, .02)); $('db').textContent = $('vol').value > 0 ? Math.round(20 * Math.log10(level())) + ' dB' : '消音'; };
+$('reset').onclick = () => { map = [1, 2, 3, 4]; stop(); wire(); show(); };
+$('again').onclick = () => build();
+$('pick').onchange = e => { sink = e.target.value; build(); };
+$('ask').onclick = async () => { $('ask').disabled = true; try { const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); s.getTracks().forEach(t => t.stop()); await build(); } catch (e) { $('why').textContent = e.name === 'NotFoundError' ? 'マイクが見つからないので、機器の名前を出せません。Macの「サウンド」で選んだ出力で、このまま試せます。' : 'マイクが許可されていないので、機器の名前は出ません。Macの「サウンド」で選んだ出力で、このまま試せます。'; } $('ask').disabled = false; };
+document.querySelectorAll('[name=r]').forEach(r => r.onchange = text);
+$('copy').onclick = async () => { const t = $('out').textContent; let ok = true; try { await navigator.clipboard.writeText(t); } catch { const s = getSelection(), g = document.createRange(); g.selectNodeContents($('out')); s.removeAllRanges(); s.addRange(g); ok = document.execCommand('copy'); } $('done').textContent = ok ? 'コピーしました。' : 'コピーできませんでした。上の文を選んでコピーしてください。'; };
+let dc; navigator.mediaDevices && navigator.mediaDevices.addEventListener('devicechange', () => { clearTimeout(dc); dc = setTimeout(build, 400); });
+if (!isMac || !isChrome) { $('note').hidden = false; $('note').textContent = isMac ? '4chの確認は、Chrome用のページです。Chromeで開き直してください。' : `4chの確認は、MacのChrome用のページです。${env.os === 'Windows' ? 'Windowsでの4chは、確かめていません。' : ''}`; }
+if (isMac && isChrome) { $('ver').hidden = false; $('ver').textContent = `いまのChromeは ${env.ver} です。`; }
+if (uad && uad.getHighEntropyValues) uad.getHighEntropyValues(['platformVersion', 'fullVersionList']).then(h => { env.osv = h.platformVersion || ''; const b = (h.fullVersionList || []).find(b => /Google Chrome|Microsoft Edge/.test(b.brand)) || (h.fullVersionList || []).find(b => b.brand === 'Chromium'); if (b) env.full = b.version; text(); }).catch(() => { });
+$('vol').value = VOL0; build();
+</script></body></html>
