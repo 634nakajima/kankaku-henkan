@@ -15083,7 +15083,7 @@ const mp4Tag = (d, p) => String.fromCharCode(d.getUint8(p + 4), d.getUint8(p + 5
 const mp4Kids = (d, a = 0, z = d.byteLength) => { const L = []; for (let p = a; p + 8 <= z;) { let n = d.getUint32(p), h = 8; if (n === 1) { n = Number(d.getBigUint64(p + 8)); h = 16; } if (n < h || p + n > z) throw Error('箱の大きさが合わない'); L.push({ t: mp4Tag(d, p), p, a: p + h, z: p + n }); p += n; } return L; };
 const mp4Join = L => { const o = new Uint8Array(L.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of L) { o.set(x, p); p += x.length; } return o; }, mp4Box = (t, ...L) => { const b = mp4Join([new Uint8Array(8), ...L]); new DataView(b.buffer).setUint32(0, b.length); for (let i = 0; i < 4; i++) b[4 + i] = t.charCodeAt(i); return b; };
 const mp4U32 = L => { const b = new Uint8Array(L.length * 4), d = new DataView(b.buffer); L.forEach((v, i) => d.setUint32(i * 4, v >>> 0)); return b; };
-async function mp4Plain(blob) { // 返り値：{ blob, sec }。知らない形なら、投げる（呼ぶ側は、元のファイルをそのまま使う）
+async function mp4Plain(blob) { // 返り値：{ blob, sec, film：絵が入っているか }。知らない形なら、投げる（呼ぶ側は、元のファイルをそのまま使う）
   const read = async (a, z) => new DataView(await blob.slice(a, z).arrayBuffer()), top = []; for (let p = 0; p + 8 <= blob.size;) { const d = await read(p, Math.min(blob.size, p + 16)); let n = d.getUint32(0), h = 8; if (n === 1) { n = Number(d.getBigUint64(8)); h = 16; } if (n < h || p + n > blob.size) break; top.push({ t: mp4Tag(d, 0), p, a: p + h, z: p + n }); p += n; } // 最後が途切れていたら、そこまでを使う
   const ft = top.find(b => b.t === 'ftyp'), mv = top.find(b => b.t === 'moov'); if (!ft || !mv || !top.some(b => b.t === 'moof')) throw Error('区切りの続く MP4 ではない');
   const M = await read(mv.a, mv.z), u8 = b => new Uint8Array(M.buffer, b.p, b.z - b.p), one = (L, t) => { const b = L.find(b => b.t === t); if (!b) throw Error(t + ' がない'); return b; }, K = b => mp4Kids(M, b.a, b.z), mk = K({ a: 0, z: M.byteLength }), T = new Map(), wide = b => M.getUint8(b.a) === 1;
@@ -15104,7 +15104,7 @@ async function mp4Plain(blob) { // 返り値：{ blob, sec }。知らない形�
     const wait = Math.round(t.late * hz), len = Math.round(t.len / t.hz * hz), edts = wait > 0 ? [mp4Box('edts', mp4Box('elst', full(0, mp4U32([2, wait, 0xffffffff, 0x10000, len, 0, 0x10000]))))] : []; // 遅れて始まるほう（ふつうは音か映像のどちらか、少しだけ）は、その分だけ待たせる
     return mp4Box('trak', long(t.tk, [20, 28], wait + len), ...edts, mp4Box('mdia', long(one(t.md, 'mdhd'), [16, 24], t.len), u8(one(t.md, 'hdlr')), mp4Box('minf', ...keep(t.mf, ['stbl']), stbl)));
   }));
-  const head = new Uint8Array(await blob.slice(ft.p, ft.z).arrayBuffer()), size = head.length + moov(0).length + 8, md = mp4U32([at + 8, 0x6d646174]); return { blob: new Blob([head, moov(size), md, ...D.map(m => blob.slice(m.a, m.z))], { type: 'video/mp4' }), sec };
+  const head = new Uint8Array(await blob.slice(ft.p, ft.z).arrayBuffer()), size = head.length + moov(0).length + 8, md = mp4U32([at + 8, 0x6d646174]); return { blob: new Blob([head, moov(size), md, ...D.map(m => blob.slice(m.a, m.z))], { type: 'video/mp4' }), sec, film: L.some(t => t.film) };
 }
 
 /* ===== rec.js ===== */
@@ -15146,8 +15146,8 @@ document.addEventListener('visibilitychange', () => document.hidden ? recRest() 
 function recStop(why) { // why：'max' 時間いっぱい　'leave' 見せる画面を終えた　'bad' 続けられなくなった
   const R = REC.on; if (!R) return REC.busy; R.sec = Math.min(REC.max, recSec(R)); R.at = 0; REC.on = null; recShow();
   return REC.busy = (async () => { try {
-    if (R.r.state !== 'inactive') R.r.stop(); await Promise.race([R.end, sleep(8000)]); const mp4 = /mp4/.test(R.r.mimeType); let blob = new Blob(R.q, { type: mp4 ? 'video/mp4' : 'video/webm' }); if (!R.q.length || blob.size < 500) throw Error('中身がありません');
-    if (mp4) try { blob = (await mp4Plain(blob)).blob; } catch (e) { console.warn('録画はそのままの形で保存します', e); } const D = R.day, z = v => String(v).padStart(2, '0');
+    if (R.r.state !== 'inactive') R.r.stop(); await Promise.race([R.end, sleep(8000)]); const mp4 = /mp4/.test(R.r.mimeType); let film = true, blob = new Blob(R.q, { type: mp4 ? 'video/mp4' : 'video/webm' }); if (!R.q.length || blob.size < 500) throw Error('短すぎて、中身が入りませんでした。もう少し長く録ってください');
+    if (mp4) try { ({ blob, film } = await mp4Plain(blob)); } catch (e) { console.warn('録画はそのままの形で保存します', e); } if (!film) throw Error('短すぎて、絵が入りませんでした。もう少し長く録ってください'); const D = R.day, z = v => String(v).padStart(2, '0');
     REC.last = { blob, mp4, w: R.w, h: R.h, sec: R.sec, rested: R.rested, why, file: `CrossCue_${R.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')}_録画_${D.getFullYear()}${z(D.getMonth() + 1)}${z(D.getDate())}-${z(D.getHours())}${z(D.getMinutes())}${z(D.getSeconds())}.${mp4 ? 'mp4' : 'webm'}` }; REC.fresh = true; recSave(); REC.busy = null; recTell();
   } catch (e) { console.error(e); say('録画を保存できませんでした：' + e.message, true); } finally { recFree(R); REC.busy = null; recShow(); } })();
 }
