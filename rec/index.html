@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（録画 試作1）</title>
+<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（録画 試作2）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -319,8 +319,9 @@ body:not(.show) .stagebox>#stage{box-shadow:0 0 0 1px rgba(255,255,255,.2);touch
 #recmark{position:absolute;left:20px;top:20px;z-index:3;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:rgba(18,16,23,.72);color:#fff;font-size:15px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}#recmark[hidden],body:not(.show) #recmark{display:none}#recmark b{font-weight:700}
 #dlg.recdlg{width:min(960px,94vw)}.recsee{display:block;width:100%;max-height:62vh;background:#000;border-radius:16px;margin:12px 0}.recdlg .row{margin:12px 0 10px}
 #ctl{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 40px)}
+#recmic[hidden],#recnote[hidden]{display:none}#recmic[aria-pressed=true]{background:var(--y)}#recnote{flex:1 0 100%;order:-1;display:flex;justify-content:flex-end;margin:0;pointer-events:none}#recnote span{padding:8px 16px;border-radius:16px;background:rgba(18,16,23,.82);color:#fff;font-size:14px;line-height:1.5}
 </style></head><body>
-<header><h1>CrossCue <small>録画 試作1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
+<header><h1>CrossCue <small>録画 試作2</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="fine" hidden></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
@@ -15111,10 +15112,11 @@ async function mp4Plain(blob) { // 返り値：{ blob, sec, film：絵が入っ�
 /* ---------- 録画：見せる画面の絵と音を、動画ファイルに残す ---------- */
 //   絵：舞台（#stage）を描いた直後に、決まった大きさの紙へ写して録る。途中で窓の大きさや全画面が変わっても、動画の形は変わらない（余りは黒）。1920×1080に収まる大きさ、毎秒30コマ
 //     写るのは作品だけ。ボタン、知らせ、録画中の印、QRコードの窓、きっかけの合図の黄色い光は写らない。四隅を合わせていても、変形する前のまっすぐな絵が残る
-//   音：スピーカーへ出しているものと同じ。出口は2つある（S.tap：カードや背景やスクリプトの音、nowBus：いまのマイクの音を素材にしたもの）ので、両方をつなぐ。素材に使っていないマイクの音は入らない
+//   音：スピーカーへ出しているものと同じ。出口は2つある（S.tap：カードや背景やスクリプトの音、nowBus：いまのマイクの音を素材にしたもの）ので、両方をつなぐ。素材に使っていないマイクの音は、ふだんは入らない
+//     「マイクの音も入れる」をオンにすると（REC.mic。ふだんはオフで、覚えておかない）、マイクの音を録画にだけ足す。スピーカーには出さない（recVoice）
 //   ファイル：このパソコンにダウンロードするだけで、どこにも送らない。作品にも、ブラウザの中の置き場にも入れない
 //   終わるとき：もう一度押す／見せる画面を終える／REC.max 秒たつ／録画できなくなる。どれでも、そこまでを保存する。タブが隠れている間は、絵が止まるので録画も休む
-const REC = { max: 300, fps: 30, side: [1920, 1080], bits: 6e6, sound: 160000, key: 'KeyV', on: null, busy: null, last: null, fresh: false,
+const REC = { max: 300, fps: 30, side: [1920, 1080], bits: 6e6, sound: 160000, key: 'KeyV', mic: false, on: null, busy: null, last: null, fresh: false,
   types: ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm'] }; // MP4（H.264とAAC）なら、パソコンでもスマホでも、そのまま開ける。書けないブラウザでは WebM
 const recType = () => { try { return HTMLCanvasElement.prototype.captureStream && window.MediaRecorder ? REC.types.find(t => MediaRecorder.isTypeSupported(t)) : undefined; } catch (e) { } };
 const recShown = () => document.body.classList.contains('show'), recTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, recMB = n => n < 1e7 ? Math.max(.1, n / 1e6).toFixed(1) + 'MB' : Math.round(n / 1e6) + 'MB';
@@ -15133,15 +15135,22 @@ function recBegin(sound) { // sound：音も録るか
     r.ondataavailable = e => { if (e.data?.size) { R.q.push(e.data); R.size += e.data.size; } }; r.onerror = e => { console.error(e.error || e); recStop('bad'); }; R.end = new Promise(ok => { r.onstop = ok; }); R.film.onended = () => recStop('bad');
     REC.on = R; recPaint(R); r.start(1000); R.at = performance.now(); if (document.hidden) recRest();
   } catch (e) { console.error(e); REC.on = null; recFree(R); recShow(); return say('録画を始められませんでした：' + e.message, true); }
-  recShow(); say(!sound ? 'このブラウザから音を出せないようなので、絵だけを録画します。音も録るときは、いったん止めて、ページを開き直してください' : usesNow('cam').length && S.cam ? '録画を始めました。カメラに映った人も、動画に残ります' : '録画を始めました', !sound);
+  recShow(); const cam = usesNow('cam').length && S.cam, mic = sound && REC.mic && S.mic; say(!sound ? 'このブラウザから音を出せないようなので、絵だけを録画します。音も録るときは、いったん止めて、ページを開き直してください' : cam || mic ? `録画を始めました。${cam && mic ? 'カメラに映った人と、まわりの声' : cam ? 'カメラに映った人' : 'まわりの声'}も、動画に残ります` : '録画を始めました', !sound);
 }
-function recFree(R) { for (const n of R.from || []) try { n.disconnect(R.to); } catch (e) { } R.from = []; try { R.hum?.stop(); R.hum?.disconnect(); } catch (e) { } if (R.film) { R.film.onended = null; R.film.stop(); } for (const t of R.to?.stream.getTracks() || []) t.stop(); }
+function recFree(R) { recVoice(R, true); for (const n of R.from || []) try { n.disconnect(R.to); } catch (e) { } R.from = []; try { R.hum?.stop(); R.hum?.disconnect(); } catch (e) { } if (R.film) { R.film.onended = null; R.film.stop(); } for (const t of R.to?.stream.getTracks() || []) t.stop(); }
+let recMouths = 0; { const open = MIC.mouth; MIC.mouth = function (...a) { // いま、作品がマイクの音を鳴らしている口の数。MIC.open は、音が消えきってからも1秒ほど残るので、別に数える
+  const m = open.apply(this, a), off = m.off; let live = true; recMouths++; m.off = (at, sec) => { off(at, sec); if (!live) return; live = false; setTimeout(() => { recMouths--; }, Math.max(0, (at - S.ctx.currentTime) * 1000) + sec * 1000); }; return m; }; }
+function recVoice(R, end) { // マイクの音を、録画にだけ足す。毎コマ見て、途中で切り替えても、マイクを入れ直しても、つなぎ直す
+  const st = !end && REC.mic && S.mic ? S.audioStream : null, t = R.ctx?.currentTime; if (R.st !== st) { const v = R.voice; if (v) { v.g.gain.setTargetAtTime(0, t, .02); setTimeout(() => { for (const n of [v.src, v.lo, v.g, v.cap]) n.disconnect(); }, end ? 0 : 200); } R.voice = null; R.st = st;
+    if (st) { const c = R.ctx, src = c.createMediaStreamSource(st), lo = c.createBiquadFilter(), g = c.createGain(), cap = c.createWaveShaper(), N = 2049, cv = new Float32Array(N); lo.type = 'highpass'; lo.frequency.value = 70; g.gain.value = 0; for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1, a = Math.abs(x); cv[i] = a < .3 ? x : Math.sign(x) * (.3 + .2 * Math.tanh((a - .3) / .2)); } cap.curve = cv; src.connect(lo).connect(g).connect(cap).connect(R.to); R.voice = { src, lo, g, cap, up: null }; } } // 作品の音と合わせても割れないように、半分の大きさまでにおさえる
+  const v = R.voice; if (!v) return; const up = recMouths > 0 ? 0 : MIC_UP; if (up !== v.up) { v.up = up; v.g.gain.setTargetAtTime(up, t, .03); } // 作品が、マイクの音を素材として鳴らしている間は、そちらが動画に入るので、足さない。同じ声が二重になるため
+}
 function recPaint(R) { // 舞台の絵を写す。形が変わっていたら、切らずに全体を入れる
   const c = S.stage.cv, k = Math.min(R.w / c.width, R.h / c.height), w = c.width * k, h = c.height * k, fit = Math.abs(w - R.w) < 3 && Math.abs(h - R.h) < 3; if (!fit) { R.g.fillStyle = '#000'; R.g.fillRect(0, 0, R.w, R.h); } fit ? R.g.drawImage(c, 0, 0, R.w, R.h) : R.g.drawImage(c, (R.w - w) / 2, (R.h - h) / 2, w, h); if (R.hand) R.film.requestFrame();
 }
 function recTick(now) { // 毎コマ、舞台を描いた直後に呼ぶ（main.js の tick）
   const R = REC.on; if (!R || R.r.state !== 'recording') return; const b = nowBus.b; if (b?.ctx === R.ctx && !R.from.includes(b.cap)) { b.cap.connect(R.to); R.from.push(b.cap); } // マイクの音の出口は、はじめて使うときにできる
-  const gap = 1000 / REC.fps; if (now >= R.due - 4) { R.due = Math.max(R.due + gap, now - gap + 4); try { recPaint(R); } catch (e) { console.error(e); return recStop('bad'); } } recMark(R); if (recSec(R) >= REC.max) recStop('max');
+  recVoice(R); const gap = 1000 / REC.fps; if (now >= R.due - 4) { R.due = Math.max(R.due + gap, now - gap + 4); try { recPaint(R); } catch (e) { console.error(e); return recStop('bad'); } } recMark(R); if (recSec(R) >= REC.max) recStop('max');
 }
 const recSec = R => R.sec + (R.at ? (performance.now() - R.at) / 1000 : 0); // 休んでいた間は数えない
 function recRest() { const R = REC.on; if (!R || R.r.state !== 'recording') return; R.r.pause(); R.sec = recSec(R); R.at = 0; R.rested = true; }
@@ -15166,10 +15175,15 @@ function recSee() { // 録ったものを、その場で見る
 }
 /* ボタン、キー、印 */
 $('#cnbtn').before(el('button', { className: 'btn', id: 'recbtn', onclick: e => { e.currentTarget.blur(); recFlip(); } }, el('i'), el('span'), el('kbd', { textContent: 'V' }))); $('.stagebox').append(el('div', { id: 'recmark', hidden: true }, el('i'), el('b', { textContent: '録画中' }), el('span')));
+$('#recbtn').after(el('button', { className: 'btn', id: 'recmic', onclick: e => { e.currentTarget.blur(); REC.mic = !REC.mic; recShow(); } })); $('#ctl').prepend(el('p', { id: 'recnote', hidden: true }, el('span')));
 const recFlip = () => REC.on ? recStop() : recStart();
-function recShow() { const b = $('#recbtn'), on = !!REC.on; b.hidden = !recType(); b.disabled = !on && !!REC.busy; b.setAttribute('aria-pressed', on); b.children[1].textContent = on ? '録画を止めて保存' : '録画'; b.title = on ? 'ここまでを、動画ファイルにして保存します' : `見せる画面の絵と音を、動画ファイルに保存します（${Math.round(REC.max / 60)}分まで）。ボタンや知らせは写りません`; $('#recmark').hidden = !on; if (on) recMark(REC.on); }
-function recMark(R) { const s = recSec(R), left = REC.max - s, t = left <= 10.5 ? `あと${Math.max(0, Math.ceil(left))}秒` : recTime(s), n = $('#recmark').lastChild; if (n.textContent !== t) n.textContent = t; }
+function recShow() { const b = $('#recbtn'), on = !!REC.on; b.hidden = !recType(); b.disabled = !on && !!REC.busy; b.setAttribute('aria-pressed', on); b.children[1].textContent = on ? '録画を止めて保存' : '録画'; b.title = on ? 'ここまでを、動画ファイルにして保存します' : `見せる画面の絵と音を、動画ファイルに保存します（${Math.round(REC.max / 60)}分まで）。ボタンや知らせは写りません`; $('#recmark').hidden = !on; recMicShow(); if (on) recMark(REC.on); }
+function recMicShow() { // 切り替えと、オンのときのひとこと
+  const b = $('#recmic'), n = $('#recnote'); b.hidden = !recType(); b.setAttribute('aria-pressed', REC.mic); b.textContent = `マイクの音も入れる：${REC.mic ? 'オン' : 'オフ'}`; b.title = REC.mic ? 'まわりの声や音も、動画に入ります' : '動画に入るのは、作品の音だけです'; n.hidden = b.hidden || !REC.mic; n.firstChild.textContent = S.mic ? '動画に、まわりの声や音も入ります。スピーカーの音と二重に聞こえるので、ヘッドホンがおすすめです。' : 'マイクがオフなので、まだ入りません。「終わる」を押して、つくる画面の左下でマイクをオンにしてください。'; $('#recmark b').textContent = REC.mic && S.mic ? '録画中（マイクの音も）' : '録画中';
+}
+function recMark(R) { if (R.heard !== S.mic) { R.heard = S.mic; recMicShow(); }  const s = recSec(R), left = REC.max - s, t = left <= 10.5 ? `あと${Math.max(0, Math.ceil(left))}秒` : recTime(s), n = $('#recmark').lastChild; if (n.textContent !== t) n.textContent = t; }
 document.addEventListener('keydown', e => { if (e.code !== REC.key || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !recShown() || CN.on || $('#dlg').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) || $('#recbtn').hidden) return; recFlip(); });
+{ const d = showDevices; showDevices = () => { d(); recMicShow(); }; } // マイクを入れたり切ったりしたら、ひとことも変える
 function recLeave() { if (REC.on) recStop('leave'); else if (REC.fresh && !REC.busy) recTell(); } // 見せる画面を終えたとき（main.js の show）
 window.addEventListener('beforeunload', e => { if (REC.on || REC.busy) { e.preventDefault(); e.returnValue = ''; } }); // 録画中にページを閉じようとしたら、ブラウザが確かめる
 recShow();
