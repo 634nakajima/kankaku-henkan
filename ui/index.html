@@ -473,6 +473,15 @@ body:not(.show) .stagebox>#stage{box-shadow:0 0 0 1px rgba(255,255,255,.2);touch
 /* きっかけの大きなボタンから開く画面（fam.js）：見出しは1つだけ */
 #dlg.famdlg .touchbox{border-top:0;padding-top:0;margin-top:8px}
 #dlg.famdlg .touchbox h3{display:none}
+/* 上の列を、画面の幅に合わせる（bar.js） */
+.barm header{flex-wrap:nowrap}.barm header>*,.barm header nav{flex:none;flex-wrap:nowrap}.barm header .wbar{flex:1 1 0;min-width:0}.barm header h1{white-space:nowrap}
+header h1{white-space:nowrap}.barshort header h1 small{display:none}.barbare header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.barrow header{flex-wrap:wrap;justify-content:flex-start;gap:8px 20px}.barrow .wbar{order:3;flex:1 0 100%}.barrow nav{margin-left:auto}.barrow header nav,.roadrow header nav{flex-wrap:wrap}
+#saved{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.inroad #saved{flex:0 1 auto;overflow:visible}#unbar,#close{flex:none}
+.inroad #wname{min-width:4em}
+/* せまい画面と、指で使う画面：カードを消す「×」と、隣のボタンを離す。画面の見出しが「閉じる」にかからない */
+@media(max-width:700px){.card:not(.fold):not(.slim):has(>.del) .foldb{right:34px}#dlg>.close+h2{padding-right:44px}}
+@media(max-width:1080px),(pointer:coarse){.card:not(.fold):has(>.del) .c3>.words:first-child{margin-top:8px}}
 </style></head><body>
 <header><h1>CrossCue <small>スライダーとスイッチ 試作1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
@@ -17147,6 +17156,26 @@ document.addEventListener('keydown', e => { if (!(UN_MAC ? e.metaKey && !e.ctrlK
 document.addEventListener('pointerdown', () => { if (UN.work !== W.cur || !unReady()) return; const s = unSnap(); if (s !== UN.base) unCommit(s); }, true); // 次の所を押したら、そこまでを1つに数える
 for (const k of ['pointerdown', 'keydown', 'input', 'change', 'drop']) document.addEventListener(k, e => { if (k !== 'keydown' || !(e.metaKey || e.ctrlKey)) UN.by = true; }, true);
 setInterval(unLook, 200);
+
+/* ===== bar.js ===== */
+// 上の列（作品を閉じる、名前、戻す・やり直す、作品、作品を見せる）を、画面の幅に合わせる
+//   入りきらないときは、版の名前をしまう → それでも入らなければ、作品の名前と「戻す」「やり直す」を2段目に下ろす
+//   幅は、置いてあるボタンの実際の大きさから数える。文字の幅が機械でちがっても、重ならない。大きな作品の中では、2段にするかは roadFit（road.js）が決める
+const BAR_NAME = 120, BAR_NOTE = 108; // 作品の名前と、「保存しています…」のために空けておく幅。知らせが出たり消えたりしても、段は変わらない
+function barFit() {
+  const h = $('header'), B = document.body.classList, w = e => e.getBoundingClientRect().width; if (!h.clientWidth || !$('#unbar').offsetWidth) return; // はじめの画面や、見せている間は数えない
+  B.remove('barshort', 'barbare', 'barrow'); roadFit(); B.add('barm'); // barm：数えている間だけ、縮まず、折り返さない形にする
+  const z = w(h) / h.offsetWidth || 1, c = getComputedStyle(h), room = h.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), gap = parseFloat(c.columnGap) || 0;
+  const top = () => { const L = [$('#close'), $('header h1'), $('header nav')].map(e => w(e) / z); if (B.contains('barbare')) L.splice(1, 1); return L.reduce((a, b) => a + b + gap, 0); }; // 1段目に並ぶもの
+  const mid = BAR_NAME + BAR_NOTE + w($('#unbar')) / z + 24, fits = () => top() + mid <= room, one = () => top() - gap <= room;
+  if (!B.contains('inroad') && !fits()) { B.add('barshort'); if (!fits()) { B.remove('barshort'); B.add('barrow'); } }
+  if ((B.contains('barrow') || B.contains('roadrow')) && !one()) { B.add('barshort'); if (!one()) { B.add('barbare'); if (!one()) B.remove('barbare'); } }
+  B.remove('barm'); barFit.k = barKey();
+}
+{ const f = roadFit; roadFit = (...a) => { const n = $('#saved'), t = roadBar.r && !n.textContent; if (t) n.textContent = '保存しました'; f(...a); if (t) n.textContent = ''; }; } // 大きな作品の番号も、保存の知らせの分を空けて並べる
+const barKey = () => [$('header').clientWidth, $('header nav').childElementCount, ...['#exts', '#roadplay'].map(q => $(q).hidden), $('#unbar').offsetWidth > 0, document.body.classList.contains('inroad'), document.body.classList.contains('roadrow'), $('#saved').className].join();
+const barSee = () => setTimeout(() => { if (barKey() !== barFit.k) barFit(); }); // 並べ直しで大きさが変わるので、知らせの外で、もとが変わったときだけ
+{ const o = new ResizeObserver(barSee); for (const q of ['header', 'header nav', '.wbar', '#unbar', '#saved']) o.observe($(q)); document.fonts?.ready.then(() => { barFit.k = ''; barSee(); }); }
 
 /* ===== drag.js ===== */
 /* ---------- 絵をさわって、位置と大きさを決める ---------- */
