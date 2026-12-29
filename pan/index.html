@@ -14777,10 +14777,10 @@ input.chain(okureR, ryouR, migi, output);
 
 function update() {
   let p = ichi * (1 - 2 * ugoku * power);              // -1が左、0がまん中、1が右
+  // ★ (p * を (-p * に変えると、大きさのちがいだけ、左右が逆になる
   let kaku = (p * ookisa + 1) * Math.PI / 4;           // 0度が左、90度が右
   ryouL.gain.rampTo(1.41 * Math.cos(kaku), 0.1);       // cosとsinで分けると、どこに置いても、全体の大きさが変わらない
   ryouR.gain.rampTo(1.41 * Math.sin(kaku), 0.1);
-  // ★ 0.0007 を 0.04 に変えると、場所のちがいではなくなり、短い音は2つに分かれて聞こえる
   let zure = p * jikan * 0.0007;                       // 頭のはばのぶん、遠い耳にはおそくとどく（いちばん長くて、約0.0007秒）
   okureL.delayTime.rampTo(Math.max(0, zure), 0.1);
   okureR.delayTime.rampTo(Math.max(0, -zure), 0.1);
@@ -14814,7 +14814,7 @@ function update() {
     S.bg.pic = 'cc-sougen'; addCard({ trig: shTime({ how: 'every', sec: 4 }), pic: 'cc-hana', snd: 'po', sndMax: .6, move: 'poyon', power: .6, speed: .7, rest: true, wires: [wireMk('fix', 'y', -52, -52), wireMk('fix', 'size', 58, 58)] });
     const n = 'hit.' + S.cards[0].id, acc = { up: 1, down: 3 }, fly = (to, a, b) => gaMk(n, to, a, b, { ...acc }, .8); addCard({ stay: true, pic: await shPic('ハチ', bee(), true), snd: shSnd('羽の音', buzz(S.ctx)), sndMax: .45, move: 'furu', power: .2, speed: .8, wires: [fly('x', -76, 76), fly('pan', -100, 100), fly('y', -4, 30), wireMk('fix', 'size', 56, 56)] });
   }, () => { shRun(); say('花がはずむたびに、ハチが右へ飛びます。羽の音も、いっしょに動きます。イヤホンか、左右のスピーカーで聞いてみてください。'); }, {}]);
-  SHELF.unshift({ id: 'pan1', star: .5, demo: '左右へ飛ぶハチ（パン）', by: 'time', need: 'none', name: '左右へ飛ぶハチ', line: 'ハチが飛ぶと、羽の音も同じ方へ動く', how: '4秒おきに花がはずんで、ハチが左から右へ飛び、ゆっくり戻ります。イヤホンか、左右のスピーカーで聞いてください。2枚目のカードで、絵の「横の位置」と、音の「左右の位置」に、同じ値がつながっています。', next: [['「左右の位置」を「逆向きにする」にして、絵と音をずらしてみる', 'wire', 1], ['つなぐ値を、カメラの「動いた場所」や手の動きに替える', 'wire', 1], ['羽の音を、自分の声に替える', 'snd', 1]] });
+  SHELF.unshift({ id: 'pan1', star: .5, demo: '左右へ飛ぶハチ（パン）', by: 'time', need: 'none', name: '左右へ飛ぶハチ', line: 'ハチといっしょに、羽の音も動く', how: '4秒おきに花がはずんで、ハチが左から右へ飛び、ゆっくり戻ります。イヤホンか、左右のスピーカーで聞いてください。2枚目のカードで、絵の「横の位置」と、音の「左右の位置」に、同じ値がつながっています。', next: [['「左右の位置」を「逆向きにする」にして、絵と音をずらしてみる', 'wire', 1], ['つなぐ値を、カメラの「動いた場所」や手の動きに替える', 'wire', 1], ['羽の音を、自分の声に替える', 'snd', 1]] });
 }
 
 /* ===== guest.js ===== */
