@@ -9626,7 +9626,7 @@ function timeTips(c, t, old) { // 時間を決める画面の、短い間隔の�
 /* ---------- 頭をそろえる（◯秒おき） ---------- */
 //   きっかけに sync:true が付いている「◯秒おき」は、作品で1つの共通の時計（TimeClock の beat）で刻む。始まった瞬間（0秒）に全部が1回目、そのあとも、数え始めた時ではなく、共通の時計の倍数で出る。0.2、0.3、0.8秒なら、2.4秒ごとに必ずそろう
 //   ・秒数を変えた、オンにした、条件を満たしたなどで途中から入るカードは、すぐには出ず、共通の時計に合う次の回から入る
-//   ・共通の時計が0に戻るとき：見せる画面の始まり、「はじまり」のあと、待機からの戻り、大きな作品での移動、「時間を動かす」、「頭から」。どれも、すべてのカードが0秒から
+//   ・共通の時計が0に戻るとき：見せる画面の始まり、「はじまり」のあと、待機からの戻り、大きな作品での移動、「時間を動かす」、「全部を頭から」。どれも、すべてのカードが0秒から
 //   ・印がなければ、52とまったく同じ数え方（始まって◯秒たってから1回目。カードごとに数える）
 //   ・「始まってから◯秒後」は、もともと始まりから数えるので、そのまま（音を出す時刻だけ、拍にそろえる）。「ランダムな間隔」は、そろわないのが持ち味なので、そのまま
 //   ・絵や光の決まり（1つのカードは0.5秒以上、別のカードどうしは0.4秒以上あける）は守る。同じ瞬間の絵は、いっしょに出せる。0.4秒より近くなる絵は、遅らせずに、その回は出さない。音のあるカードなら、音だけを拍どおりに鳴らす（blind）
@@ -9649,7 +9649,7 @@ function timeWait(now) { // 音の出口が動きだす前に始めると、1回
 }
 function timeRoad() { const T = S.time, at = S.road?.now; if (T.road !== at) { T.road = at; timeSend(T.clock.again()); } } // 大きな作品で、次の作品に移った：新しい作品の0秒から
 function timeTop() { for (const c of S.cards) if (isTime(trig(c.trig))) { S.players.get(c.id).head(); if (typeof nthZero === 'function') nthZero(c); } } // 組の順番は先頭から、「◯回目だけ反応」は0から
-function timeHead() { // 「頭から」：全部のカードを、最初からいっしょにやり直す
+function timeHead() { // 「全部を頭から」：全部のカードを、最初からいっしょにやり直す
   S.ctx.resume(); timeSend(S.time.clock.clear()); for (const c of S.cards) if (isTime(trig(c.trig))) { const p = S.players.get(c.id); if (p.on || p.run || p.voices.length) p.cut(.15); } timeTop();
 }
 /* ---------- 画面 ---------- */
@@ -9661,7 +9661,7 @@ function timeSyncBox(q, tell) { // 時間を決める画面。印は作品の「
 const timeSyncAll = (q, t) => { if (t.how === 'every' && q.synced) for (const x of S.trigs) if (isTime(x) && x.how === 'every') { if (t.sync) x.sync = true; else delete x.sync; } };
 const timeEverySay = (c, t) => { const L = [1, 2, 3].map(n => secText(timeReal(c, t) * n)).join('、'); return !t.sync ? `${L}…と、同じ間隔で反応します。` : c.only ? `共通の拍に合わせて、${secText(timeReal(c, t))}おきに反応します。` : `始まった瞬間と、そのあと${L}…に反応します。`; };
 const timeFrom = (c, t) => !c.only ? '「はじまり」があるときは、終わってから数えます。' : t.sync ? '条件を満たすと、次の拍から入ります。外れると止まります。' : '条件を満たしたところから数え、外れると止まります。';
-const timeHeadBtn = () => el('button', { className: 'btn timehead', hidden: true, textContent: '頭から', title: '時間で動く全部のカードを、最初からいっしょにやり直します', onclick: timeHead });
+const timeHeadBtn = () => el('button', { className: 'btn timehead', hidden: true, textContent: '全部を頭から', title: '時間で動く全部のカードを、最初からいっしょにやり直します', onclick: timeHead });
 
 /* ===== timer.js ===== */
 /* ---------- 時間のきっかけ：始まってから◯秒後、◯秒おき、ランダムな間隔 ---------- */
