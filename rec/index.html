@@ -318,6 +318,7 @@ body:not(.show) .stagebox>#stage{box-shadow:0 0 0 1px rgba(255,255,255,.2);touch
 #recbtn i,#recmark i{width:12px;height:12px;border-radius:50%;background:#e0123c;flex:none}#recbtn{display:inline-flex;align-items:center;gap:7px}#recbtn[hidden]{display:none}#recbtn[aria-pressed=true] i{border-radius:2px}
 #recmark{position:absolute;left:20px;top:20px;z-index:3;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:rgba(18,16,23,.72);color:#fff;font-size:15px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}#recmark[hidden],body:not(.show) #recmark{display:none}#recmark b{font-weight:700}
 #dlg.recdlg{width:min(960px,94vw)}.recsee{display:block;width:100%;max-height:62vh;background:#000;border-radius:16px;margin:12px 0}.recdlg .row{margin:12px 0 10px}
+#ctl{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 40px)}
 </style></head><body>
 <header><h1>CrossCue <small>録画 試作1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
@@ -15123,14 +15124,14 @@ function recSize(r = cnRect($('#stage'))) { // 動画の大きさ。いまの舞
 function recStart() {
   if (REC.on || REC.busy || !recShown() || !S.stage || S.road?.opening) return; const type = recType(); if (!type) return; const cv = el('canvas'), [w, h] = recSize(), R = { cv, w, h, q: [], size: 0, sec: 0, due: 0, late: 0, rested: false, name: S.road?.r.name || W.cur?.name || '作品', day: new Date(), fresh: true }; cv.width = w; cv.height = h; R.g = cv.getContext('2d', { alpha: false });
   try {
-    S.ctx.resume(); R.ctx = S.ctx; R.to = S.ctx.createMediaStreamDestination(); R.from = [S.tap]; S.tap.connect(R.to); R.film = cv.captureStream(0).getVideoTracks()[0]; R.hand = !!R.film.requestFrame; if (!R.hand) { R.film.stop(); R.film = cv.captureStream(REC.fps).getVideoTracks()[0]; }
+    S.ctx.resume(); R.ctx = S.ctx; R.to = S.ctx.createMediaStreamDestination(); R.from = [S.tap]; S.tap.connect(R.to); R.hum = S.ctx.createConstantSource(); R.hum.offset.value = 1e-6; R.hum.connect(R.to); R.hum.start(); /* 聞こえない大きさの音を流しつづける。何も鳴らさないうちは音が届かず、最初の音が動画の頭に詰まって、絵より早くなるため（Mac の Chrome 159 で確かめた） */ R.film = cv.captureStream(0).getVideoTracks()[0]; R.hand = !!R.film.requestFrame; if (!R.hand) { R.film.stop(); R.film = cv.captureStream(REC.fps).getVideoTracks()[0]; }
     const r = R.r = new MediaRecorder(new MediaStream([R.film, ...R.to.stream.getAudioTracks()]), { mimeType: type, videoBitsPerSecond: Math.round(clamp(w * h / 2073600 * REC.bits, 2e6, REC.bits)), audioBitsPerSecond: REC.sound, videoKeyFrameIntervalDuration: 2000 });
     r.ondataavailable = e => { if (e.data?.size) { R.q.push(e.data); R.size += e.data.size; } }; r.onerror = e => { console.error(e.error || e); recStop('bad'); }; R.end = new Promise(ok => { r.onstop = ok; }); R.film.onended = () => recStop('bad');
     REC.on = R; recPaint(R); r.start(1000); R.at = performance.now(); if (document.hidden) recRest();
   } catch (e) { console.error(e); REC.on = null; recFree(R); recShow(); return say('録画を始められませんでした：' + e.message, true); }
   recShow(); say(usesNow('cam').length && S.cam ? '録画を始めました。カメラに映った人も、動画に残ります' : '録画を始めました');
 }
-function recFree(R) { for (const n of R.from || []) try { n.disconnect(R.to); } catch (e) { } R.from = []; if (R.film) { R.film.onended = null; R.film.stop(); } for (const t of R.to?.stream.getTracks() || []) t.stop(); }
+function recFree(R) { for (const n of R.from || []) try { n.disconnect(R.to); } catch (e) { } R.from = []; try { R.hum?.stop(); R.hum?.disconnect(); } catch (e) { } if (R.film) { R.film.onended = null; R.film.stop(); } for (const t of R.to?.stream.getTracks() || []) t.stop(); }
 function recPaint(R) { // 舞台の絵を写す。形が変わっていたら、切らずに全体を入れる
   const c = S.stage.cv, k = Math.min(R.w / c.width, R.h / c.height), w = c.width * k, h = c.height * k, fit = Math.abs(w - R.w) < 3 && Math.abs(h - R.h) < 3; if (!fit) { R.g.fillStyle = '#000'; R.g.fillRect(0, 0, R.w, R.h); } fit ? R.g.drawImage(c, 0, 0, R.w, R.h) : R.g.drawImage(c, (R.w - w) / 2, (R.h - h) / 2, w, h); if (R.hand) R.film.requestFrame();
 }
@@ -15153,7 +15154,7 @@ function recStop(why) { // why：'max' 時間いっぱい　'leave' 見せる画
 function recSave() { const L = REC.last, a = el('a', { href: URL.createObjectURL(L.blob), download: L.file }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 function recTell() { // 保存した知らせ。見せる画面では短く、つくる画面に戻ったら、見る・保存し直す入口も付ける
   const L = REC.last, head = L.why === 'max' ? `${Math.round(REC.max / 60)}分たったので、録画を終えて保存しました` : L.why === 'bad' ? '録画が途中で止まったので、そこまでを保存しました' : '録画を保存しました'; if (recShown()) return say(head); REC.fresh = false;
-  say(`${head}（${recTime(L.sec)}、${recMB(L.blob.size)}）。ダウンロードのフォルダに入ります。`); const t = $('#toast'), b = (textContent, onclick) => el('button', { className: 'link', textContent, onclick }); t.append(b('見る', recSee), ' ', b('もう一度保存', () => { recSave(); say('もう一度、保存しました'); })); clearTimeout(say.t); say.t = setTimeout(() => { t.className = ''; }, 15000);
+  say(`${head}（${recTime(L.sec)}、${recMB(L.blob.size)}）。ダウンロードのフォルダに入ります。${L.rested ? '画面が隠れていた間は入っていません。' : ''}`); const t = $('#toast'), b = (textContent, onclick) => el('button', { className: 'link', textContent, onclick }); t.append(b('見る', recSee), ' ', b('もう一度保存', () => { recSave(); say('もう一度、保存しました'); })); clearTimeout(say.t); say.t = setTimeout(() => { t.className = ''; }, 15000);
 }
 function recSee() { // 録ったものを、その場で見る
   const L = REC.last, u = URL.createObjectURL(L.blob), v = el('video', { src: u, controls: true, playsInline: true, className: 'recsee' }), d = openDialog('recdlg', el('h2', { textContent: '録画' }), v, el('p', { className: 'fine', textContent: `${recTime(L.sec)}　${L.w}×${L.h}　${recMB(L.blob.size)}　${L.mp4 ? 'MP4' : 'WebM。このブラウザでは MP4 にできません。Google Chrome で録ると MP4 になります'}` }), L.rested ? el('p', { className: 'fine', textContent: 'この画面がほかの窓やタブに隠れていた間は、入っていません。' }) : null, el('div', { className: 'row' }, el('button', { className: 'btn main', textContent: 'もう一度保存', onclick: recSave })), el('p', { className: 'fine', textContent: 'アプリに残るのは、最後の1本だけです。ページを閉じるか、次を録ると消えます。' }));
@@ -15171,7 +15172,7 @@ recShow();
 
 /* ===== 試作ページだけ：なめらかさを測って、保存の知らせに出す（本体には入れない） ===== */
 { const T = []; const see = now => { requestAnimationFrame(see); if (!recShown() || document.hidden) { T.length = 0; return; } T.push([now, !!REC.on]); if (T.length > 60000) T.splice(0, 20000); }; requestAnimationFrame(see);
-  const rate = (L, sec) => { const E = L.slice(-1)[0], Q = E ? L.filter(t => E[0] - t[0] < sec * 1000) : []; return Q.length > 30 ? (Q.length - 1) / (Q.at(-1)[0] - Q[0][0]) * 1000 : 0; };
+  const rate = (L, sec) => { const E = L.slice(-1)[0], Q = E ? L.filter(t => E[0] - t[0] < sec * 1000) : []; const D = Q.slice(1).map((t, i) => t[0] - Q[i][0]).filter(d => d < 1000); return D.length > 30 ? D.length / D.reduce((a, b) => a + b) * 1000 : 0; }; // 隠れていて止まっていた間は除く
   let before = 0; const s0 = recStart, e0 = recStop, t0 = recTell; recStart = () => { before = rate(T.filter(t => !t[1]), 10); return s0(); }; recStop = why => { if (REC.on) REC.meter = [before, rate(T.filter(t => t[1]), 300)]; return e0(why); };
   recTell = () => { t0(); const m = REC.meter; if (!m || !m[1]) return; $('#toast').append(el('div', { style: 'margin-top:4px;font-size:13px', textContent: `画面のなめらかさ：録画中は毎秒${Math.round(m[1])}コマ${m[0] ? `、録画の前は毎秒${Math.round(m[0])}コマ` : ''}（${S.stage.cv.width}×${S.stage.cv.height}）` })); if (recShown()) { clearTimeout(say.t); say.t = setTimeout(() => { $('#toast').className = ''; }, 6000); } }; }
 </script></body></html>
