@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（グラニュラー 試作1）</title>
+<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（グラニュラー 試作2）</title>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -315,7 +315,7 @@ body:not(.show) .stagebox>#stage{box-shadow:0 0 0 1px rgba(255,255,255,.2);touch
 @container (max-width:460px){.blendgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}@container (max-width:250px){.blendb span{font-size:12px}.blendb{padding:0 6px;gap:4px}}
 @container (max-width:205px){.blendb{flex-wrap:wrap;gap:0 4px;padding:4px 8px}.blendb .i-blend{display:none}.blendb span{flex:1 0 100%}.blendb b{text-align:left;font-size:14px}}
 </style></head><body>
-<header><h1>CrossCue <small>グラニュラー 試作1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
+<header><h1>CrossCue <small>グラニュラー 試作2</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="fine" hidden></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
@@ -10512,7 +10512,7 @@ function draw() {
 { kind: 'snd', set: '物の位置で動く（カメラ）', name: '物の左右で動く音', live: true, code: `// 物を左右に動かすと音も左右へ動き、上げると高くなる。ヘッドホンだと分かりやすい
 let hikui = 160;     // つまみ 60〜400 いちばん下の高さ
 let hirogari = 2;    // つまみ 0〜4 高さの幅（オクターブ）
-let haba = 1;        // つまみ 0〜1 左右の広がり
+let haba = 1.0;      // つまみ 0〜1 左右の広がり
 let akarusa = 2500;  // つまみ 300〜6000 強く振ったときの明るさ
 
 const sayuu = new Tone.Panner(0).toDestination();
@@ -11506,7 +11506,7 @@ function update() {
 { kind: 'snd', name: '声の高さ', note: '高い声や、低い声に変える', code: `// 音の高さを変える。12で1オクターブ
 let takasa = 7;    // つまみ -12〜12 高さ（半音）
 let hane = 0;      // つまみ -12〜12 反応の強さで足す高さ
-let mazeru = 1;    // つまみ 0〜1 もとの音と混ぜる
+let mazeru = 1.0;  // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で変えた音だけ）
 
 const pitch = new Tone.PitchShift({ pitch: takasa, windowSize: 0.06 });
 input.chain(pitch, output);
@@ -12524,7 +12524,7 @@ function draw() {
 let okure = 30;     // つまみ 0〜59 いちばん下のおくれ（コマ）
 let fueru = 25;     // つまみ 0〜59 反応したときに足すおくれ
 let obi = 60;       // つまみ 2〜180 横に切る数
-let yure = 0;       // つまみ 0〜1 おくれを波打たせる
+let yure = 0.0;     // つまみ 0〜1 おくれを波打たせる
 let koma = [];      // ためておくコマ。60枚（約1秒ぶん）
 let ban = 0;        // いま入れた場所
 let tamatta = 0;    // たまった数
@@ -12684,7 +12684,7 @@ function update() {
 let hayasa = 0.2;   // つまみ 0.02〜3 うねる速さ
 let fukasa = 0.7;   // つまみ 0〜1 うねりの深さ
 let kuse = 0.5;     // つまみ 0〜0.8 くせの強さ
-let fueru = 1;      // つまみ 0〜4 反応したときに足す速さ
+let fueru = 1.0;    // つまみ 0〜4 反応したときに足す速さ
 
 const okure = new Tone.Delay(0.004, 0.05);
 const kasaneru = new Tone.Gain(0.7);             // おくれた音を重ねる量
@@ -13899,6 +13899,10 @@ function fineSet(on) { LIGHT.fine = on; try { localStorage.setItem(FINE_KEEP, on
 $('#fine').onclick = () => fineSet(!LIGHT.fine);
 document.addEventListener('keydown', e => { if (e.code !== 'KeyQ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('show') || $('#fine').hidden) return; fineSet(!LIGHT.fine); });
 
+/* ===== stepold.js ===== */
+// つまみの刻みを細かくする前の、エフェクトの見本（52まで）。前の作品に入っているので、見本として扱う（開くときに「動かす」を聞かない）
+FX_OLD.push(...[['声の高さ', ['let mazeru = 1.0;  // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で変えた音だけ）', 'let mazeru = 1;    // つまみ 0〜1 もとの音と混ぜる']], ['時間のずれ', ['let yure = 0.0;     // つまみ 0〜1 おくれを波打たせる', 'let yure = 0;       // つまみ 0〜1 おくれを波打たせる']], ['うねり', ['let fueru = 1.0;    // つまみ 0〜4 反応したときに足す速さ', 'let fueru = 1;      // つまみ 0〜4 反応したときに足す速さ']]].map(([n, ...L]) => L.reduce((s, [a, b]) => s.replace(a, b), FX_DEMOS.find(d => d.name === n).code)));
+
 /* ===== frame.js ===== */
 /* ---------- 画面の形：編集画面の左を、見せる画面と同じ縦横の比にする ---------- */
 //   絵の位置は画面の幅と高さに対する割合、大きさは画面の高さで決まる（wire.js の wireLayer、stage.js）。比がちがうと、絵どうしの間や、画面いっぱいの写真の切れ方がずれるので、作る所と見せる所の比をそろえる
@@ -14805,7 +14809,7 @@ let ryou = 25;      // つまみ 1〜120 粒の量（1秒に何個）
 let takasa = 0;     // つまみ -24〜24 粒の高さ（半音）
 let sayuu = 0.8;    // つまみ 0〜1 左右の散らばり
 let mae = 0.5;      // つまみ 0〜3 何秒前の音まで拾うか
-let mazeru = 1;     // つまみ 0〜1 混ぜ具合（1で粒だけ）
+let mazeru = 1.0;   // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で粒だけ）
 
 const tsubu = new Granular(); // CrossCue が足した部品。Tone.js にはない
 input.chain(tsubu, output);
@@ -14823,9 +14827,9 @@ function update() {
 { kind: 'snd', shelf: 'エフェクト', name: 'フリーズ', learn: '時間を止める', note: '反応している間、音を止めて引きのばす', code: `// 反応すると、その瞬間の音で時間が止まり、ずっと伸びる。反応が終わると、ほどけて消える
 // 学べること：録った音の同じ所から、粒を出しつづける。それだけで、短い音が、とぎれずに伸びる
 // 使い方の例：「ずっと出す」カードで、「止める」に手の開き具合をつなぐ。手を開くと止まり、閉じると動き出す
-let tomeru = 1;     // つまみ 0〜1 止める（0.5より大で止まる）
+let tomeru = 1;     // つまみ 0〜1 止める（0で止めない、1で止める）
 let itsu = 0.3;     // つまみ 0.05〜2 反応してから止めるまで（秒）
-let doko = 0;       // つまみ 0〜1 止めた音の、何秒前を聞くか
+let doko = 0.0;     // つまみ 0〜1 止めた音の、何秒前を聞くか
 let nagasa = 250;   // つまみ 20〜500 粒の長さ（ミリ秒）
 let takasa = 0;     // つまみ -24〜24 高さ（半音）
 let sayuu = 0.6;    // つまみ 0〜1 左右の散らばり
@@ -14845,6 +14849,8 @@ function update() {
   tsubu.spread.value = sayuu;
 }
 ` });
+// 試作1のときの見本。作品に入っていても、見本として扱う（開くときに「動かす」を聞かない）
+FX_OLD.push(...[['グラニュラー', ['let mazeru = 1.0;   // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で粒だけ）', 'let mazeru = 1;     // つまみ 0〜1 混ぜ具合（1で粒だけ）']], ['フリーズ', ['let tomeru = 1;     // つまみ 0〜1 止める（0で止めない、1で止める）', 'let tomeru = 1;     // つまみ 0〜1 止める（0.5より大で止まる）'], ['let doko = 0.0;     // つまみ', 'let doko = 0;       // つまみ']]].map(([n, ...L]) => L.reduce((s, [a, b]) => s.replace(a, b), FX_DEMOS.find(d => d.name === n).code)));
 {
   const box = ctx => shWave(ctx, 8, (x, sr) => { // オルゴール。8秒でちょうど元に戻るので、つなぎ目がない
     const N = [[0, 76], [1, 79], [2, 84], [3, 83], [4, 79], [6, 74], [7, 76], [8, 72], [9, 76], [10, 81], [11, 79], [12, 76], [14, 74], [0, 60], [2, 67], [4, 59], [6, 67], [8, 57], [10, 64], [12, 53], [14, 55]], L = x.length;
