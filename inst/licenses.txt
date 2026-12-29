@@ -1,0 +1,17 @@
+CrossCue「音源」に入っている音
+
+1. ピアノ（piano.js）、ストリングス（strings.js）、鉄琴（glock.js）
+   VSCO 2: Community Edition の録音を使っています。
+   作り手：Versilian Studios / Sam Gossner。ピアノは Ivy Audio / Simon Dalzell（Upright Piano）
+   もとの場所：https://github.com/sgossner/VSCO-2-CE
+   ライセンス：CC0 1.0 Universal（著作権の放棄。自由に使え、作り変えても配ってもよい）
+   https://creativecommons.org/publicdomain/zero/1.0/
+   変えた所：使う高さだけを選び、頭の無音と終わりを切り、大きさと高さをそろえ、圧縮（Opus）しました。ストリングスは、とぎれずにくり返せるように、読み込んだあとでつなぎ目を重ねています。
+
+   使った録音
+   ピアノ：Keys/Upright Piano の Player_dyn2_rr1、Player_dyn3_rr1
+   ストリングス：Strings/Cello Section/susvib、Strings/Violin Section/susVib
+   鉄琴：Percussion/Glock の glock_medium
+
+2. オルガン、ベース、シンセ
+   録音は使わず、アプリの中で計算してつくっています。
