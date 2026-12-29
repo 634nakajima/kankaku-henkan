@@ -10016,7 +10016,7 @@ const scMats = () => S.mats.filter(m => m.script);
 
 /* ---------- コードを読む ---------- */
 const SC_KNOB = /^(\s*(?:let|var|const)\s+([\p{ID_Start}$_][\p{ID_Continue}$]*)\s*=\s*)(-?\d+(?:\.\d+)?)(\s*;?\s*\/\/\s*(?:つまみ|knob|slider|旋钮)\s*[:：]?\s*(-?\d+(?:\.\d+)?)\s*(?:〜|～|~|-|–|to|\.\.)\s*(-?\d+(?:\.\d+)?)\s*(.*))$/u;
-const scKnobs = code => code.split('\n').map((s, i) => { const q = SC_KNOB.exec(s); return q && +q[5] < +q[6] ? { line: i, name: q[2], v: +q[3], lo: +q[5], hi: +q[6], label: q[7].trim() || q[2], step: [q[3], q[5], q[6]].every(x => !x.includes('.')) ? 1 : (+q[6] - +q[5]) / 100 } : null; }).filter(Boolean);
+const scKnobs = code => code.split('\n').map((s, i) => { const q = SC_KNOB.exec(s); return q && +q[5] < +q[6] ? { line: i, name: q[2], v: +q[3], lo: +q[5], hi: +q[6], label: q[7].trim() || q[2], step: [q[3], q[5], q[6]].every(x => !x.includes('.')) && !(+q[5] === 0 && +q[6] === 1) ? 1 : (+q[6] - +q[5]) / 100 } : null; }).filter(Boolean);
 const scTurn = (code, k, v) => { const L = code.split('\n'); L[k.line] = L[k.line].replace(SC_KNOB, (_, a, n, o, z) => a + (k.step !== 1 && Number.isInteger(+v) ? (+v).toFixed(1) : v) + z); return L.join('\n'); }; // つまみを動かすと、コードの数字そのものが変わる
 let scAcorn = null; async function scParser() { if (!scAcorn) { const m = { exports: {} }; new Function('exports', 'module', await scLib('lib-acorn'))(m.exports, m); scAcorn = m.exports; } return scAcorn; }
 async function scRead(kind, code, K) { // 書きまちがいを、動かす前に見つける。戻り値は、囲いへ渡す形にしたコード
@@ -10928,7 +10928,7 @@ const SC_ASK = { ja: {
 - はっきりしない所は、質問せずに決めて書く。プログラムが初めての人も読めるように、短い日本語の説明をコードに付ける。`,
   knobMake: '- 調節したくなる数字を3〜5個、「つまみ」にする。', knobFix: '- 調節する数字は「つまみ」になっている。数は、頼まれたときだけ増やす。', knob: `いちばん外側（関数の外）に、1行に1つ、下の形のまま書くと、アプリの画面で動かせる。
   let ookisa = 60; // つまみ 10〜100 大きさ
-  順に、変数の名前、はじめの数字、最小〜最大、画面に出る名前。数字は 0.5 や -20 でもよいが、計算式は書かない。つまみは途中で動かせるので、使うたびに変数を読む。`,
+  順に、変数の名前、はじめの数字、最小〜最大、画面に出る名前。数字は 0.5 や -20 でもよいが、計算式は書かない。つまみは途中で動かせるので、使うたびに変数を読む。0〜1 のつまみは、0.01ずつ動く。入と切の切り替えに使うときは、0.5 より大きいかどうかで分ける。`,
   sensor: `- sensor("名前", 最小, 最大) は、つないだ機器の値を0〜1に直して返す。つながっていなければ0。機器を使いたいと書いてあるときだけ使う。{names}`, sensorNow: 'いま届いている名前：{list}', sensorNone: 'micro:bitの左右の傾きは "ax"、スマホの左右の傾きは "pax"（どちらも、左-1000〜右1000）。', sensorEar: '機器がなくても、マイクの音の値はいつでも読める：sensor("mic_loud", 0, 100) 音の大きさ、"mic_low" 低い音（40〜250Hz）、"mic_mid" 中くらいの音（250〜2000Hz）、"mic_high" 高い音（2000〜7000Hz）の強さ、sensor("mic_pitch", 36, 96) 音の高さ（MIDIの番号）。"out_low" のように mic を out にすると、作品が出している音の値。', sensorHand: 'カメラに映った手の値も読める：sensor("hand_x", 0, 100) 人さし指の先の横（左0〜右1）、sensor("hand_y", 100, 0) 縦（上0〜下1）、sensor("hand_pinch", 0, 100) 親指と人さし指の開き（つまむと0）、sensor("hand_open", 0, 100) 手の開きぐあい（にぎると0）、sensor("hand_size", 0, 100) 近さ、sensor("hand_n") 手の数。手の21の点は sensor("hand_x0", 0, 100) と sensor("hand_y0", 100, 0) から hand_x20、hand_y20 まで（0は手首、4、8、12、16、20は指先）。手が見えない間は、最後の値のまま。', sensorMidi: 'MIDIの値も読める：sensor("midi_cc20", 0, 127) CC 20番のつまみ（番号は変えてよい）、sensor("midi_note", 36, 96) 押した鍵盤の番号、sensor("midi_vel", 0, 127) 押した強さ（離すと0）、sensor("midi_bend", -100, 100) ピッチベンド。',
   mono: `- mono は、カメラに映った物の位置。mono.x（左0〜右1）、mono.y（上0〜下1）、mono.size（大きさのめやす0〜1）、mono.on（見えている間だけtrue）。見えなくなると、最後の値のまま止まる。はじめはまん中の0.5。別の物は mono("覚えさせた名前").x のように読む。物の位置を使いたいと書いてあるときだけ使う。{names}`, monoNow: 'この作品で覚えさせた名前：{list}',
   pic: `【絵の決まり】
@@ -14827,7 +14827,7 @@ function update() {
 { kind: 'snd', shelf: 'エフェクト', name: 'フリーズ', learn: '時間を止める', note: '反応している間、音を止めて引きのばす', code: `// 反応すると、その瞬間の音で時間が止まり、ずっと伸びる。反応が終わると、ほどけて消える
 // 学べること：録った音の同じ所から、粒を出しつづける。それだけで、短い音が、とぎれずに伸びる
 // 使い方の例：「ずっと出す」カードで、「止める」に手の開き具合をつなぐ。手を開くと止まり、閉じると動き出す
-let tomeru = 1;     // つまみ 0〜1 止める（0で止めない、1で止める）
+let tomeru = 1.0;   // つまみ 0〜1 止める（0.5より大きいと止まる）
 let itsu = 0.3;     // つまみ 0.05〜2 反応してから止めるまで（秒）
 let doko = 0.0;     // つまみ 0〜1 止めた音の、何秒前を聞くか
 let nagasa = 250;   // つまみ 20〜500 粒の長さ（ミリ秒）
@@ -14849,8 +14849,8 @@ function update() {
   tsubu.spread.value = sayuu;
 }
 ` });
-// 試作1のときの見本。作品に入っていても、見本として扱う（開くときに「動かす」を聞かない）
-FX_OLD.push(...[['グラニュラー', ['let mazeru = 1.0;   // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で粒だけ）', 'let mazeru = 1;     // つまみ 0〜1 混ぜ具合（1で粒だけ）']], ['フリーズ', ['let tomeru = 1;     // つまみ 0〜1 止める（0で止めない、1で止める）', 'let tomeru = 1;     // つまみ 0〜1 止める（0.5より大で止まる）'], ['let doko = 0.0;     // つまみ', 'let doko = 0;       // つまみ']]].map(([n, ...L]) => L.reduce((s, [a, b]) => s.replace(a, b), FX_DEMOS.find(d => d.name === n).code)));
+// 試作1と、試作2のはじめの見本。作品に入っていても、見本として扱う（開くときに「動かす」を聞かない）
+FX_OLD.push(...[['グラニュラー', ['let mazeru = 1.0;   // つまみ 0〜1 混ぜ具合（0で元の音だけ、1で粒だけ）', 'let mazeru = 1;     // つまみ 0〜1 混ぜ具合（1で粒だけ）']], ['フリーズ', ['let tomeru = 1.0;   // つまみ 0〜1 止める（0.5より大きいと止まる）', 'let tomeru = 1;     // つまみ 0〜1 止める（0で止めない、1で止める）']], ['フリーズ', ['let tomeru = 1.0;   // つまみ 0〜1 止める（0.5より大きいと止まる）', 'let tomeru = 1;     // つまみ 0〜1 止める（0.5より大で止まる）'], ['let doko = 0.0;     // つまみ', 'let doko = 0;       // つまみ']]].map(([n, ...L]) => L.reduce((s, [a, b]) => s.replace(a, b), FX_DEMOS.find(d => d.name === n).code)));
 {
   const box = ctx => shWave(ctx, 8, (x, sr) => { // オルゴール。8秒でちょうど元に戻るので、つなぎ目がない
     const N = [[0, 76], [1, 79], [2, 84], [3, 83], [4, 79], [6, 74], [7, 76], [8, 72], [9, 76], [10, 81], [11, 79], [12, 76], [14, 74], [0, 60], [2, 67], [4, 59], [6, 67], [8, 57], [10, 64], [12, 53], [14, 55]], L = x.length;
