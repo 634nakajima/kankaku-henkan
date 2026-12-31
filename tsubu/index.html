@@ -17820,7 +17820,7 @@ void main() {
   // ほどける順番（0が早い、1がおそい）。場所のむらと、さいころの目を混ぜる
   // ★ 0.5 + 0.5 * sin(ie.x * 9.0 + sin(ie.y * 7.0) * 2.0) を ie.x に変えると、左から順にほどける
   float mura = 0.5 + 0.5 * sin(ie.x * 9.0 + sin(ie.y * 7.0) * 2.0);
-  hanare = smoothstep(0.0, 1.0, ima * 1.6 - mix(mura, sai.x, 0.5) * 0.6); // この粒の離れぐあい
+  hanare = smoothstep(0.0, 1.0, ima * 1.7 - 0.1 - mix(mura, sai.x, 0.5) * 0.6); // この粒の離れぐあい。0.06までは、どの粒も動かない
   // 渦：絵のまん中のまわりを回る
   vec2 p = (ie - 0.5) * vec2(tateyoko, 1.0);
   float kaku = uzu * 2.2 * hanare * (1.0 + 0.2 * sin(toki * 0.5 + sai.x * 6.0));
