@@ -1,5 +1,18 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（試作版61.1-L1）</title>
+<html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84b'/%3E%3Cpath d='M5 21c0-7 5-12 11-12s11 5 11 12c0 3-3 4-11 4S5 24 5 21z' fill='%23fff' stroke='%231d1a26' stroke-width='2'/%3E%3C/svg%3E"><title>CrossCue（試作版61.1-L2）</title><script>(() => { // 読み込み中の画面の言葉
+const LANGS = { ja: '日本語', zh: '中文', en: 'English' }, LANG_KEEP = 'kankaku-henkan-lang/lang';
+const LANG = (() => {
+  if (typeof CC_RUN !== 'undefined') return LANGS[CC_RUN.lang] ? CC_RUN.lang : 'ja'; // 実行専用ファイルは、書き出したときの言葉
+  const ok = v => { v = String(v || '').toLowerCase().slice(0, 2); return LANGS[v] ? v : ''; }, ask = ok(new URLSearchParams(location.search).get('lang')); let kept = ''; try { if (ask) localStorage.setItem(LANG_KEEP, ask); kept = ok(localStorage.getItem(LANG_KEEP)); } catch (e) { }
+  if (ask || kept) return ask || kept; const L = (navigator.languages?.length ? navigator.languages : [navigator.language]).map(ok).filter(Boolean); return !L.length ? /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en' : L.includes('ja') ? 'ja' : L[0]; // はじめて開いたとき：ブラウザの言葉に日本語が入っていれば日本語
+})();
+const VER_ = s => s.replace(/試作版\s*(\d[\d.]*)/, { zh: '\u8bd5\u7528\u7248$1', en: 'Prototype $1' }[LANG]).replace(/（(.*)）/, LANG === 'en' ? ' ($1)' : '（$1）'); // 版の名前
+const langFont = () => { // 中国語：もとの字体（Zen Maru Gothic）の漢字は日本の字の形なので、英数字だけに使い、漢字はパソコンの中国語の字体で出す
+  for (const s of document.styleSheets) { let R; try { R = s.cssRules; } catch (e) { continue; } for (let i = R.length - 1; i >= 0; i--) if (R[i].type === 5 && !/U\+0?0?20-7E/i.test(R[i].style.getPropertyValue('unicode-range'))) s.deleteRule(i); }
+};
+if (LANG === 'ja') return; const H = document.documentElement, D = {"zh": {"音や物をきっかけに、絵と音を動かします。": "用声音和物体，让图片和声音动起来。", "カメラとマイクをつないで始める": "连接摄像头和麦克风，开始", "つながずに、エフェクトだけ試す": "不连接，只试试效果", "読み込んでいます…": "正在加载…"}, "en": {"音や物をきっかけに、絵と音を動かします。": "Use sounds and objects to set images and sound in motion.", "カメラとマイクをつないで始める": "Connect camera and mic to start", "つながずに、エフェクトだけ試す": "Try effects without connecting", "読み込んでいます…": "Loading…"}}[LANG]; H.lang = LANG === 'zh' ? 'zh-CN' : LANG; H.dataset.boot = ''; document.title = VER_(document.title);
+self.bootText = () => { for (const e of document.querySelectorAll('#start p,#start button')) e.textContent = D[e.textContent] || e.textContent; if (LANG === 'zh') langFont(); delete H.dataset.boot; delete self.bootText; };
+})();</script>
 <meta name="claude:search" content="音や物をきっかけに、絵・動画・音をエフェクト（ぽよん・ふるふる・きらきらなど）で動かす作品をつくるアプリ「CrossCue」の試作版。カメラとマイクで見本を覚えさせる。きっかけ・素材・エフェクトの3列カードで組み立てる。">
 <meta name="kankaku-ext" content="on">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -521,19 +534,21 @@ body.pctry.rubover #stage{cursor:grab!important}body.pctry.rubhold #stage{cursor
 /* 画面の言葉の切り替え */
 .homelang{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-left:4px}.homelang svg{width:20px;height:20px;flex:none}.homelang select{font:inherit;color:inherit;background:none;border:0;border-bottom:1.500px solid currentColor;border-radius:0;padding:2px 0;cursor:pointer}
 /* 中国語と英語の画面だけ */
+html[data-boot] #start .hero{visibility:hidden}
 html[lang=zh-CN] body{font-family:"Maru","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif}
 html[lang=zh-CN] a[href*="guide.html"]::after{content:"（日语）"}html[lang=en] a[href*="guide.html"]::after{content:" (Japanese)"}
 html[lang=en] .litcol span{font-size:12px;letter-spacing:-.02em}html[lang=en] .hnow,html[lang=en] .tile small{letter-spacing:-.01em}
 @media(max-width:600px){html[lang=en] .btn,html[lang=en] .btn b{white-space:normal;line-height:1.25}html[lang=en] .sw,html[lang=en] .meters span,html[lang=en] .mnby{letter-spacing:-.03em}}@media(max-width:400px){html[lang=en] .senses{flex-direction:column;align-items:stretch}html[lang=en] .senses .cambox{align-self:flex-start}}html[lang=en] a[href*="guide.html"]{white-space:normal;flex-wrap:wrap;column-gap:5px}@media(max-width:360px){html[lang=en] .btn,html[lang=en] .sw,html[lang=en] .hnow,html[lang=en] .tile small{font-size:12px}html[lang=en] #devbox b,html[lang=en] .dev b{font-size:14px}}
 .word:has(>small){display:grid;place-content:center;line-height:1.15}.word>small{font-size:11px;font-weight:500;letter-spacing:0;line-height:1.1}
 </style></head><body>
-<header><h1>CrossCue <small>試作版61.1-L1</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
+<header><h1>CrossCue <small>試作版61.1-L2</small></h1><div class="wbar"><div id="roadbar" hidden></div><div id="wnow"><i hidden></i><input type="text" id="wname" maxlength="20" aria-label="作品の名前" title="作品の名前（押すと変えられます）"></div><div id="roadaft" hidden></div><span id="saved" role="status"></span></div><nav><button class="btn" id="works">作品</button><button class="btn" id="exts" title="センサと機器、スクリプトを足す" hidden>拡張機能</button><button class="btn" id="roadplay" title="大きな作品を、1つめの作品から見せる" hidden>最初から見せる</button><button class="btn main" id="show">作品を見せる</button><input type="file" id="openf" hidden></nav></header>
 <main>
 <section class="left"><div class="stagebox"><canvas id="stage"></canvas><p class="hint">きっかけを覚えさせると、ここで動きます。<br>「ためす」を押すと、すぐに見られます。</p><i id="notice"></i><div id="ctl"><button class="btn" id="again">はじまりをもう一度<kbd>R</kbd></button><button class="btn" id="skip">とばす<kbd>S</kbd></button><button class="btn" id="fine" hidden></button><button class="btn" id="leave">終わる<kbd>Esc</kbd></button></div></div>
 <div class="senses"><div class="cambox"><video id="cam" muted playsinline></video><span class="off">カメラはオフ</span></div><div class="bars"><div><button class="sw" id="camsw" role="switch" aria-checked="false"><i></i><span>カメラ</span></button><i class="bar" title="カメラの動き"><b id="movebar"></b></i></div><div><button class="sw" id="micsw" role="switch" aria-checked="false"><i></i><span>マイク</span></button><i class="bar" title="マイクの音"><b id="micbar"></b></i></div></div></div></section>
 <section class="right"><div class="wrap"><div class="fields" aria-hidden="true"><i></i><i></i><i></i></div><div class="heads"><h2>きっかけ</h2><h2>素材</h2><h2>エフェクト</h2><select id="soloall" aria-label="ほかのカードと重なったとき" title="ほかのカードと重なったとき。「一つだけ出す」は、あとから反応したものだけを出し、前の絵と音は止めます"><optgroup label="ほかのカードと重なったとき"><option value="all">重ねて出す</option><option value="one">一つだけ出す</option><option value="mix" hidden>カードごと</option></optgroup></select><button class="link" id="foldall"></button></div><div id="cards"></div><div id="ways"></div><div class="addrow"><button class="btn" id="add">カードを増やす</button><button class="btn" id="addway" hidden>移動を足す</button></div></div></section>
 </main>
 <div id="start"><div class="hero"><div class="blob"></div><h1>CrossCue</h1><p>音や物をきっかけに、絵と音を動かします。</p><button class="btn main huge" id="go" disabled hidden>カメラとマイクをつないで始める</button><button class="link" id="goless" disabled hidden>つながずに、エフェクトだけ試す</button><p id="startNote" role="status">読み込んでいます…</p></div></div>
+<script>self.bootText?.()</script>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <!--
 このアプリに同梱しているもの
@@ -6618,12 +6633,18 @@ document.body.append(f);
 //   日本語のときは、受けとったものをそのまま返す。切り替えは、ページを開き直して行う（だから、動いている間に言葉が変わることはない）
 //   訳の中の {0} {1} は、はめ込む値。英語の {0#card|cards} は、値が1のとき前、ほかは後ろ。同じ日本語でも所によって訳を変えるときは、O_('所の名前')('…') と書くか、表の「ファイル名|日本語」
 //   見本のコードは、変数名もコメントも言葉ごとに別。JA_(コード) で、もとの日本語のコードに戻せる（見本のままかどうかを、どの言葉で作った作品でも見分けるため）
+/*>先に*/ // ここから「先に/*<」までは、build.py が index.html の頭にも写す（読み込みの途中の画面も、同じ決まり方で選んだ言葉にするため）
 const LANGS = { ja: '日本語', zh: '中文', en: 'English' }, LANG_KEEP = 'kankaku-henkan-lang/lang';
 const LANG = (() => {
   if (typeof CC_RUN !== 'undefined') return LANGS[CC_RUN.lang] ? CC_RUN.lang : 'ja'; // 実行専用ファイルは、書き出したときの言葉
   const ok = v => { v = String(v || '').toLowerCase().slice(0, 2); return LANGS[v] ? v : ''; }, ask = ok(new URLSearchParams(location.search).get('lang')); let kept = ''; try { if (ask) localStorage.setItem(LANG_KEEP, ask); kept = ok(localStorage.getItem(LANG_KEEP)); } catch (e) { }
   if (ask || kept) return ask || kept; const L = (navigator.languages?.length ? navigator.languages : [navigator.language]).map(ok).filter(Boolean); return !L.length ? /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en' : L.includes('ja') ? 'ja' : L[0]; // はじめて開いたとき：ブラウザの言葉に日本語が入っていれば日本語
 })();
+const VER_ = s => s.replace(/試作版\s*(\d[\d.]*)/, { zh: '\u8bd5\u7528\u7248$1', en: 'Prototype $1' }[LANG]).replace(/（(.*)）/, LANG === 'en' ? ' ($1)' : '（$1）'); // 版の名前
+const langFont = () => { // 中国語：もとの字体（Zen Maru Gothic）の漢字は日本の字の形なので、英数字だけに使い、漢字はパソコンの中国語の字体で出す
+  for (const s of document.styleSheets) { let R; try { R = s.cssRules; } catch (e) { continue; } for (let i = R.length - 1; i >= 0; i--) if (R[i].type === 5 && !/U\+0?0?20-7E/i.test(R[i].style.getPropertyValue('unicode-range'))) s.deleteRule(i); }
+};
+/*先に<*/
 const L10 = { d: null, get all() { if (!this.d) { try { this.d = JSON.parse(document.getElementById('l10n')?.textContent || '{}'); } catch (e) { console.error(e); this.d = {}; } } return this.d; } };
 L10.t = LANG === 'ja' ? {} : L10.all.t?.[LANG] || {}; L10.keys = new WeakMap(); // t：日本語 → この言葉
 L10.fill = (s, v) => s.replace(/\{(\d+)(?:#([^|{}]*)\|([^{}]*))?\}/g, (q, i, one, many) => one === undefined ? String(v[i]) : v[i] == 1 ? one : many);
@@ -6633,15 +6654,13 @@ L10.at = {}; const O_ = at => LANG === 'ja' ? T_ : L10.at[at] ||= (a, ...v) => {
 const JA_ = code => { const c = String(code); if (LANG === 'ja' && !/\/\/|\/\*/.test(c)) return c; L10.back ||= new Map(Object.entries(L10.all.c || {})); return L10.back.get(c) ?? c; }; // 訳した見本のコード → 日本語の見本のコード
 const V_ = name => LANG === 'ja' ? name : L10.all.v?.[name] || name; // 見本のコードの変数名
 const RX_ = (raw, re) => { const s = L10.t[raw]; if (!s) return re; const m = /^\/(.*)\/(\w*)$/s.exec(s); return m[2].includes('g') ? new RegExp(m[1], m[2]) : L10.rx[raw] ||= new RegExp(m[1], m[2]); }; L10.rx = {}; // 画面に出ている言葉を調べる正規表現
-const langFont = () => { // 中国語：もとの字体（Zen Maru Gothic）の漢字は日本の字の形なので、英数字だけに使い、漢字はパソコンの中国語の字体で出す
-  for (const s of document.styleSheets) { let R; try { R = s.cssRules; } catch (e) { continue; } for (let i = R.length - 1; i >= 0; i--) if (R[i].type === 5 && !/U\+0?0?20-7E/i.test(R[i].style.getPropertyValue('unicode-range'))) s.deleteRule(i); }
-};
 function langTurn(l) { if (!LANGS[l] || l === LANG) return; try { localStorage.setItem(LANG_KEEP, l); } catch (e) { } const u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); location.replace(u); } else location.reload(); }
 document.documentElement.lang = { ja: 'ja', zh: 'zh-CN', en: 'en' }[LANG];
 if (LANG !== 'ja') { // index.html に書いてある言葉
-  if (LANG === 'zh') langFont(); const ver = s => s.replace(/試作版\s*(\d[\d.]*)/, { zh: '\u8bd5\u7528\u7248$1', en: 'Prototype $1' }[LANG]).replace(/（(.*)）/, LANG === 'en' ? ' ($1)' : '（$1）'); document.title = L10.t[document.title] || ver(document.title); const h = document.querySelector('h1 small'); if (h) h.textContent = ver(h.textContent);
+  if (LANG === 'zh') langFont(); document.title = L10.t[document.title] || VER_(document.title); const h = document.querySelector('h1 small'); if (h) h.textContent = VER_(h.textContent);
   const W = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeName === 'SCRIPT' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n; while (n = W.nextNode()) if (n.nodeType === 3) { const s = n.data.trim(); if (s && Object.hasOwn(L10.t, s)) n.data = n.data.replace(s, () => L10.t[s]); } else for (const a of ['title', 'aria-label', 'placeholder', 'label']) { const s = n.getAttribute(a); if (s && Object.hasOwn(L10.t, s)) n.setAttribute(a, L10.t[s]); }
 }
+delete document.documentElement.dataset.boot; // 先に入れた「訳すまで隠す」の印
 
 /* ===== runin.js ===== */
 /* ---------- 実行専用ファイル（見る側）：作品を中に入れて書き出したHTML（runout.js）を開いたとき ---------- */
